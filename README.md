@@ -155,7 +155,7 @@ The remote uses iOS media commands. **Next Track in Control Center can also plac
 | [Two short tones](DotGlasses/Vision/Sent.wav) | Message accepted |
 | [Low, long tone](DotGlasses/Vision/Stopped.wav) | Hands-free stopped or an error occurred |
 
-In Apple Shortcuts, **Call Dot** calls the last selected Dot and **Prepare glasses remote** prepares the remote without dialing. Both open the app and may require unlocking the phone.
+Dotcha provides two actions in Apple Shortcuts. **Call Dot** opens the app and calls your last selected Dot. **Auto-connect glasses** resumes unlimited standby on the same glasses in the background without placing a call.
 
 ### Restore standby without opening the app
 
@@ -164,12 +164,14 @@ Open **Settings → Auto-connect glasses → Set up Shortcuts automation**. Foll
 **Remote recovery history** shows the latest shortcut run, including its time and any reason for deferral. Manual runs count too, so success doesn’t confirm that an automation was saved. The latest shortcut result stays visible even after 20 other events. Clearing history also clears this result.
 
 1. After updating, open Dotcha once, choose **No limit** and listen for the ready tone on your glasses. Allow notifications for recovery failures.
-2. In iPhone **Shortcuts → Automation → + → Bluetooth**, select your glasses, **Is Connected** and **Run Immediately**.
-3. Add Dotcha’s **Restore glasses remote** action and save. Replace any existing **Prepare glasses remote** action in that automation. The original action opens the app and explicitly turns the remote on.
+2. In iPhone **Shortcuts → Automation → + → Bluetooth**, select your glasses and **Is Connected**. Choose **Run Immediately** or turn off **Ask Before Running**.
+3. Add Dotcha’s **Auto-connect glasses** action and save.
+
+**Upgrading an existing automation?** “Restore glasses remote” is now called “Auto-connect glasses”. If you used the removed “Prepare glasses remote” action, keep the Bluetooth trigger and replace that action with **Auto-connect glasses**. Renaming the automation alone won’t change what it runs.
 
 Set this up once. A Bluetooth automation runs on a new connection. If the glasses stay connected while off your head, Dotcha relies on wear events from Meta. iOS may suspend delivery. Leave Dotcha in the background. If the saved Dot is locked or audio is unavailable, unlock the phone and open Dotcha. Recovery alerts are limited to one per 15 minutes. Manual off, competing audio and unworn glasses stay quiet.
 
-**Settings → Remote recovery history** shows the last 20 event times, sources and outcomes. You can clear the history. It contains no account or device names. A separate fingerprint matches the previous glasses and audio output and is cleared when you turn off the remote or disconnect your Dot.
+**Settings → Auto-connect glasses → Remote recovery history** shows the last 20 event times, sources and outcomes. You can clear the history. It contains no account or device names. A separate fingerprint matches the previous glasses and audio output and is cleared when you turn off the remote or disconnect your Dot.
 
 ## Settings and diagnostics
 

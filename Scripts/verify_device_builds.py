@@ -59,12 +59,20 @@ def inspect(products, configuration):
     check(not any(app.rglob("*MWDATMock*")), "모의 SDK 포함 여부")
     metadata = app / "Metadata.appintents/extract.actionsdata"
     check(metadata.is_file() and metadata.stat().st_size > 0, "단축어")
-    actions = json.loads(metadata.read_bytes())["actions"]
-    wake = actions.get("RestoreDotRemote", {})
-    check(wake.get("isDiscoverable") and wake.get("openAppWhenRun") is False,
-          "백그라운드 리모컨 복구 단축어")
-    check(all(actions.get(name, {}).get("openAppWhenRun") for name in ("PrepareDotRemote", "CallPersonalDot")),
-          "화면을 여는 리모컨 준비 및 발신 단축어")
+    intents = json.loads(metadata.read_bytes())
+    actions = intents["actions"]
+    shortcuts = intents["autoShortcuts"]
+    expected = {"CallPersonalDot": "Dot에 전화", "RestoreDotRemote": "안경 자동 연결"}
+    check(set(actions) == set(expected), "단축어 동작 목록")
+    check(len(shortcuts) == len(expected) and
+          {s["actionIdentifier"]: s["shortTitle"]["key"] for s in shortcuts} == expected,
+          "앱 단축어 이름")
+    for identifier, title in expected.items():
+        action = actions[identifier]
+        check(action["title"]["key"] == title and action["isDiscoverable"], title)
+        check(action["openAppWhenRun"] is (identifier == "CallPersonalDot"), f"{title} 실행 방식")
+    phrase_keys = {phrase["key"] for item in shortcuts for phrase in item["phraseTemplates"]}
+    check(phrase_keys == set(read_table("en", "AppShortcuts")), "단축어 실행 문구")
     for resource in RESOURCES:
         source = ROOT / "DotGlasses" / resource
         packaged = app / source.name

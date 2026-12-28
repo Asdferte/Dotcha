@@ -12,7 +12,7 @@ import UserNotifications
             switch self {
             case .glasses: tr("안경 상태 변경")
             case .audio: tr("오디오 변경")
-            case .shortcut: tr("복구 단축어")
+            case .shortcut: tr("안경 자동 연결")
             }
         }
     }

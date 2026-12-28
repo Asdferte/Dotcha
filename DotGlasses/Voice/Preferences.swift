@@ -152,8 +152,8 @@ private struct AutomationGuide: View {
                 }.multilineTextAlignment(.center)
                 VStack(alignment: .leading, spacing: 20) {
                     step(1, tr("자동화 추가"), tr("단축어 앱에서 ‘자동화’를 열고 + 버튼을 누르세요."))
-                    step(2, tr("내 안경 선택"), tr("Bluetooth에서 안경을 선택하고 ‘연결될 때’와 ‘즉시 실행’을 선택하세요."))
-                    step(3, tr("안경 리모컨 복구"), tr("Dotcha의 ‘안경 리모컨 복구’ 동작을 추가하고 저장하세요. ‘안경 리모컨 준비’는 앱을 엽니다."))
+                    step(2, tr("내 안경 선택"), tr("Bluetooth에서 안경과 ‘연결될 때’를 선택하세요. ‘즉시 실행’을 선택하거나 ‘실행 전에 확인’을 끄세요."))
+                    step(3, tr("동작 추가"), tr("Dotcha의 ‘%@’을 추가하고 저장하세요. ‘%@’를 선택하면 전화가 걸립니다.", tr("안경 자동 연결"), tr("Dot에 전화")))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
@@ -161,7 +161,7 @@ private struct AutomationGuide: View {
                 ShortcutsLink()
                     .shortcutsLinkStyle(.automatic)
                     .accessibilityIdentifier("openShortcuts")
-                Text(tr("이미 자동화를 만들었다면 기존 동작을 교체하세요. 안경을 다시 연결한 뒤 복구 기록에서 결과를 확인할 수 있습니다."))
+                Text(tr("이미 자동화가 있다면 연결 조건은 그대로 두고 동작만 ‘%@’로 바꾸세요.", tr("안경 자동 연결")))
                     .font(.footnote).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
@@ -234,7 +234,7 @@ private struct StandbyHistoryView: View {
     var body: some View {
         List {
             Section {
-                Text(tr("단축어 앱에서 Bluetooth로 안경에 연결될 때 ‘안경 리모컨 복구’를 즉시 실행하도록 설정하세요."))
+                Text(tr("단축어 앱에서 Bluetooth로 안경에 연결될 때 ‘%@’을 즉시 실행하도록 설정하세요.", tr("안경 자동 연결")))
                     .font(.subheadline)
             }
             Section {

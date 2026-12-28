@@ -108,7 +108,7 @@ final class CaptureTests: XCTestCase {
         XCTAssertTrue(link.waitForExistence(timeout: 10))
         if !link.isHittable { app.swipeUp() }
         XCTAssertTrue(link.wait(for: \.isHittable, toEqual: true, timeout: 8))
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "안경 리모컨 복구")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Dotcha의 ‘안경 자동 연결’")).firstMatch.exists)
         snapshot(app, "AutomationGuide")
         XCTAssertFalse(app.buttons["통화 종료"].exists)
     }
@@ -124,7 +124,7 @@ final class CaptureTests: XCTestCase {
         let history = app.buttons["standbyHistory"]
         XCTAssertTrue(history.waitForExistence(timeout: 10))
         history.tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "안경 리모컨 복구")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "‘안경 자동 연결’을 즉시 실행")).firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["통화 종료"].exists)
     }
 

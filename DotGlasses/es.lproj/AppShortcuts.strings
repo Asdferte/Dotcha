@@ -1,3 +1,2 @@
 "Call Dot with ${applicationName}" = "Llamar a Dot con ${applicationName}";
-"Prepare remote with ${applicationName}" = "Preparar el mando con ${applicationName}";
-"Restore remote with ${applicationName}" = "Restaurar el mando con ${applicationName}";
+"Auto-connect glasses with ${applicationName}" = "Conectar las gafas automáticamente con ${applicationName}";

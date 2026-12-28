@@ -169,7 +169,7 @@ struct StandbyReturn {
         return session.isOtherAudioPlaying || session.secondaryAudioShouldBeSilencedHint
     }
 
-    // Only a deliberate switch/shortcut action changes the stored preference.
+    // Only the remote switch changes the stored preference.
     func setEnabledByUser(_ value: Bool) {
         defaults.set(!value, forKey: disabledKey)
         if !value { forgetRecovery(); disarm(); return }

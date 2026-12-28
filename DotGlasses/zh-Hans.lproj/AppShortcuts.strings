@@ -1,3 +1,2 @@
 "Call Dot with ${applicationName}" = "用${applicationName}呼叫Dot";
-"Prepare remote with ${applicationName}" = "用${applicationName}准备遥控器";
-"Restore remote with ${applicationName}" = "用${applicationName}恢复遥控器";
+"Auto-connect glasses with ${applicationName}" = "用${applicationName}自动连接眼镜";

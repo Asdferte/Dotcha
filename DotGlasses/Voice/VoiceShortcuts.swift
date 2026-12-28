@@ -48,7 +48,7 @@ struct SavedDot: Codable, Equatable {
 }
 
 struct VoiceRequest: Identifiable, Equatable {
-    enum Action: Equatable { case call, prepare, open, homeCall(PersonalDot) }
+    enum Action: Equatable { case call, open, homeCall(PersonalDot) }
     let action: Action
     let id = UUID()
     let deadline = ContinuousClock.now + .seconds(25)
@@ -74,19 +74,10 @@ struct CallPersonalDot: AppIntent {
     }
 }
 
-struct PrepareDotRemote: AppIntent {
-    static let title: LocalizedStringResource = "안경 리모컨 준비"
-    static let description = IntentDescription("안경 연결 후 Dot 통화 화면을 열고 Bluetooth 리모컨을 준비합니다. 전화를 걸지 않습니다.")
-    static let supportedModes: IntentModes = [.foreground(.immediate)]
-    @MainActor func perform() async throws -> some IntentResult {
-        VoiceLaunch.shared.send(.prepare)
-        return .result()
-    }
-}
-
+// Keep the existing AppIntent type so saved restore automations retain their identifier.
 // A Bluetooth automation must not enqueue a foreground launch or change user preferences.
 struct RestoreDotRemote: AppIntent {
-    static let title: LocalizedStringResource = "안경 리모컨 복구"
+    static let title: LocalizedStringResource = "안경 자동 연결"
     static let description = IntentDescription("앱 화면을 열지 않고 같은 안경에서 상시 대기를 복구합니다. 통화를 시작하지 않습니다.")
     static let supportedModes: IntentModes = [.background]
     @MainActor func perform() async throws -> some IntentResult {
@@ -99,9 +90,7 @@ struct VoiceShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: CallPersonalDot(), phrases: ["Call Dot with \(.applicationName)"],
                     shortTitle: "Dot에 전화", systemImageName: "phone.fill")
-        AppShortcut(intent: PrepareDotRemote(), phrases: ["Prepare remote with \(.applicationName)"],
-                    shortTitle: "안경 리모컨 준비", systemImageName: "eyeglasses")
-        AppShortcut(intent: RestoreDotRemote(), phrases: ["Restore remote with \(.applicationName)"],
-                    shortTitle: "안경 리모컨 복구", systemImageName: "arrow.clockwise")
+        AppShortcut(intent: RestoreDotRemote(), phrases: ["Auto-connect glasses with \(.applicationName)"],
+                    shortTitle: "안경 자동 연결", systemImageName: "eyeglasses")
     }
 }

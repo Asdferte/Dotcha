@@ -157,7 +157,6 @@ struct LoginPage: UIViewRepresentable {
             guard let selected, !browser.needsLogin, UIApplication.shared.applicationState == .active else { return }
             switch intent.action {
             case .open: break
-            case .prepare: remote.setEnabledByUser(true)
             case .call: placeCall(selected, shortcut: true)
             case .homeCall:
                 call.refreshMicrophoneAccess(.current)
