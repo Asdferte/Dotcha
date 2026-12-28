@@ -57,7 +57,7 @@ struct Diagnostics: View {
                 #if DEBUG
                 Section {
                     Toggle(tr("모의 기기 사용"), isOn: Binding(get: { model.simulated }, set: { model.useDemo($0) }))
-                        .tint(.green).disabled(model.active || model.registering)
+                        .tint(.switchTrack).disabled(model.active || model.registering)
                 } footer: { Text(tr("연결을 중단하고 전환하세요. 최근 사진과 측정 기록이 초기화됩니다.")) }
                 #endif
                 Section {

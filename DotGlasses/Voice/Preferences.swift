@@ -24,22 +24,19 @@ struct RemoteSwitch: View {
     var showDuration = false
     var body: some View {
         Toggle(isOn: Binding(get: { remote.enabled }, set: remote.setEnabledByUser)) {
-            Label {
-                ViewThatFits(in: .horizontal) {
-                    HStack { title }.fixedSize()
-                    VStack(alignment: .leading) { title }
-                }
-            } icon: { Image(systemName: "eyeglasses") }
-                .font(.headline).foregroundStyle(Color.ink)
-        }.tint(.green)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { title }.fixedSize()
+                VStack(alignment: .leading, spacing: 4) { title }
+            }
+        }.tint(.switchTrack)
     }
 
     @ViewBuilder private var title: some View {
-        Text(tr("안경 리모컨"))
+        ControlLabel(title: tr("안경 리모컨"), symbol: "eyeglasses")
         if showDuration && remote.pendingReturn != nil {
-            Text(tr("안경 연결 대기")).font(.subheadline).foregroundStyle(.secondary)
+            Text(tr("안경 연결 대기")).font(.footnote).foregroundStyle(Color.detail)
         } else if showDuration && remote.unlimitedStandby {
-            Text(tr("상시 대기")).font(.subheadline).foregroundStyle(Color.signal)
+            Text(tr("상시 대기")).font(.footnote).foregroundStyle(Color.detail)
         }
     }
 }
@@ -138,49 +135,45 @@ struct PhotoSizePicker: View {
 private struct AutomationGuide: View {
     var body: some View {
         ScrollView {
-            VStack(spacing: 24) {
-                VStack(spacing: 10) {
-                    Image(systemName: "eyeglasses")
-                        .font(.system(size: 36, weight: .medium))
-                        .frame(width: 84, height: 64)
-                        .foregroundStyle(Color.signal)
-                        .background(Color.signal.opacity(0.12), in: RoundedRectangle(cornerRadius: 20))
-                        .accessibilityHidden(true)
+            VStack(spacing: 26) {
+                VStack(spacing: 8) {
+                    DotAvatar(size: 104)
                     Text(tr("안경 자동 연결")).font(.title2.bold())
                     Text(tr("안경이 Bluetooth에 다시 연결되면 앱을 열지 않고 상시 대기를 복구합니다."))
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(Color.detail)
                 }.multilineTextAlignment(.center)
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 16) {
                     step(1, tr("자동화 추가"), tr("단축어 앱에서 ‘자동화’를 열고 + 버튼을 누르세요."))
+                    Divider().padding(.leading, 36)
                     step(2, tr("내 안경 선택"), tr("Bluetooth에서 안경과 ‘연결될 때’를 선택하세요. ‘즉시 실행’을 선택하거나 ‘실행 전에 확인’을 끄세요."))
+                    Divider().padding(.leading, 36)
                     step(3, tr("동작 추가"), tr("Dotcha의 ‘%@’을 추가하고 저장하세요. ‘%@’를 선택하면 전화가 걸립니다.", tr("안경 자동 연결"), tr("Dot에 전화")))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
                 ShortcutsLink()
                     .shortcutsLinkStyle(.automatic)
                     .accessibilityIdentifier("openShortcuts")
                 Text(tr("이미 자동화가 있다면 연결 조건은 그대로 두고 동작만 ‘%@’로 바꾸세요.", tr("안경 자동 연결")))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Color.detail)
                     .multilineTextAlignment(.center)
             }
             .padding(20)
             .frame(maxWidth: 540)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background(Color.paper.ignoresSafeArea())
         .navigationTitle(tr("단축어 자동화 설정"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private func step(_ number: Int, _ title: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "\(number).circle.fill")
-                .font(.title2).foregroundStyle(Color.signal).accessibilityHidden(true)
+            Text(number, format: .number)
+                .font(.system(.headline, design: .rounded)).monospacedDigit()
+                .frame(minWidth: 24).foregroundStyle(Color.detail)
             VStack(alignment: .leading, spacing: 5) {
                 Text(title).font(.headline)
-                Text(text).font(.subheadline).foregroundStyle(.secondary)
+                Text(text).font(.subheadline).foregroundStyle(Color.detail)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -194,7 +187,7 @@ private struct AutomationSection: View {
     @ViewBuilder private var statusIcon: some View {
         switch log.shortcutStatus {
         case .unknown: Image(systemName: "clock").foregroundStyle(.secondary)
-        case .ready: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+        case .ready: Image(systemName: "checkmark.circle").foregroundStyle(Color.ink)
         case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
         case .deferred: Image(systemName: "pause.circle").foregroundStyle(.secondary)
         }
@@ -205,7 +198,7 @@ private struct AutomationSection: View {
             NavigationLink {
                 AutomationGuide()
             } label: {
-                Label(tr("단축어 자동화 설정"), systemImage: "square.stack.3d.up.fill")
+                Label(tr("단축어 자동화 설정"), systemImage: "square.stack.3d.up")
             }.accessibilityIdentifier("automationSetup")
             NavigationLink {
                 StandbyHistoryView(log: log)
@@ -273,7 +266,7 @@ struct PreferencesView: View {
                 Section {
                     StandbyLengthPicker(remote: remote)
                     if remote.standbyLength == .unlimited { StandbyNotice() }
-                    Toggle(tr("대기 안내음 작게"), isOn: $quietStandby).tint(.green)
+                    Toggle(tr("대기 안내음 작게"), isOn: $quietStandby).tint(.switchTrack)
                 } header: { Text(tr("안경 리모컨")) } footer: {
                     Text(tr("다음 대기부터 적용됩니다. 리모컨을 직접 끄면 재착용하거나 앱을 다시 열어도 꺼져 있습니다. 핸즈프리 자동 시작은 별도로 허용하세요."))
                 }
@@ -283,7 +276,7 @@ struct PreferencesView: View {
                     Picker(tr("통화 중 안내음"), selection: $volume) {
                         ForEach(CueVolume.allCases, id: \.rawValue) { v in Text(v.title).tag(v.rawValue) }
                     }
-                    Toggle(tr("간단한 사용 안내"), isOn: $compactHints).tint(.green)
+                    Toggle(tr("간단한 사용 안내"), isOn: $compactHints).tint(.switchTrack)
                 } header: { Text(tr("핸즈프리")) } footer: {
                     Text(tr("안내음 크기는 %@에서 재생하는 소리에만 적용됩니다. 안경의 촬영 표시와 통화 음량은 그대로 유지됩니다.", AppIdentity.name))
                 }
@@ -311,8 +304,8 @@ struct DotAvatar: View {
     var body: some View {
         Image("DotAvatar").resizable().interpolation(.high).scaledToFit()
             .frame(width: size, height: size)
-            .shadow(color: .black.opacity(scheme == .light ? 0.10 : 0),
-                    radius: size * 0.055, y: size * 0.035)
+            .shadow(color: .black.opacity(scheme == .light ? 0.075 : 0),
+                    radius: size * 0.042, y: size * 0.028)
             .accessibilityHidden(true)
     }
 }
@@ -326,11 +319,14 @@ struct GlassesStatus: View {
             Text(model.simulated ? tr("모의 안경") : [model.deviceName, status].compactMap { $0 }.joined(separator: " · "))
                 .privacySensitive()
             if let battery = model.glassesBattery {
-                Label("\(battery)%", systemImage: icon(battery)).monospacedDigit()
-                    .foregroundStyle(battery <= 15 ? Color.orange : .ink)
-                    .accessibilityLabel(tr("안경 배터리 %@퍼센트", battery))
+                HStack(spacing: 4) {
+                    Image(systemName: icon(battery))
+                    Text("\(battery)%").monospacedDigit()
+                }
+                .foregroundStyle(battery <= 15 ? Color.orange : .detail)
+                .accessibilityLabel(tr("안경 배터리 %@퍼센트", battery))
             }
-        }.font(.subheadline).foregroundStyle(.secondary)
+        }.font(.subheadline).foregroundStyle(Color.detail)
             .multilineTextAlignment(.center).accessibilityElement(children: .combine)
     }
 

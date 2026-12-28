@@ -5,20 +5,47 @@ import WebKit
 extension Color {
     static let ink = Color(uiColor: .label)
     static let paper = Color(uiColor: .systemBackground)
-    static let surface = Color(uiColor: .secondarySystemBackground)
-    static let signal = Color(uiColor: UIColor { traits in
+    static let detail = Color(uiColor: UIColor { traits in
+        if traits.accessibilityContrast == .high { return .label }
+        return UIColor(white: traits.userInterfaceStyle == .dark ? 0.71 : 0.38, alpha: 1)
+    })
+    static let surface = Color(uiColor: UIColor { traits in
+        if traits.accessibilityContrast == .high { return .secondarySystemBackground }
+        return traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.105, green: 0.105, blue: 0.115, alpha: 1)
+            : UIColor(red: 0.955, green: 0.955, blue: 0.966, alpha: 1)
+    })
+
+    // Keep the white system switch thumb distinct from the track in both appearances.
+    static let switchTrack = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.46, green: 0.83, blue: 0.70, alpha: 1)
-            : UIColor(red: 0.0, green: 0.40, blue: 0.30, alpha: 1)
+            ? UIColor(red: 0.54, green: 0.55, blue: 0.66, alpha: 1)
+            : UIColor(red: 0.15, green: 0.15, blue: 0.18, alpha: 1)
     })
 }
 
 struct ToolbarIcon: View {
     let symbol: String
     var body: some View {
-        Image(systemName: symbol).font(.system(size: 19, weight: .medium))
-            .frame(width: 44, height: 44).contentShape(Circle())
-            .glassEffect(.regular.interactive(), in: Circle())
+        Image(systemName: symbol).font(.system(size: 20, weight: .regular))
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(Color.ink)
+            .frame(width: 44, height: 44).contentShape(Rectangle())
+    }
+}
+
+struct ControlLabel: View {
+    static let textInset: CGFloat = 36
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.body).dynamicTypeSize(...DynamicTypeSize.xLarge)
+                .frame(width: Self.textInset - 12).accessibilityHidden(true)
+            Text(title).font(.body.weight(.medium))
+        }.foregroundStyle(Color.ink)
     }
 }
 
@@ -36,31 +63,7 @@ struct CameraView: View {
     @Environment(\.openURL) private var openURL
     var body: some View {
         VStack(spacing: 16) {
-            HStack {
-                if connecting {
-                    Button {
-                        account.browser.web?.endEditing(true)
-                        connecting = false
-                    } label: { ToolbarIcon(symbol: "chevron.left") }
-                        .disabled(account.busy).accessibilityLabel(tr("닫기"))
-                } else {
-                    Button { diagnostics = true } label: { ToolbarIcon(symbol: "eyeglasses") }
-                        .accessibilityLabel(tr("연결 진단"))
-                }
-                Spacer()
-                VStack(spacing: 2) {
-                    Text(AppIdentity.name).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-                        .accessibilityAddTraits(.isHeader)
-                    if !model.active && !connecting {
-                        Text(verbatim: AppIdentity.slogan)
-                            .font(.caption).foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                }
-                Spacer()
-                Button { preferences = true } label: { ToolbarIcon(symbol: "gearshape") }
-                    .accessibilityLabel(tr("사용 설정")).accessibilityIdentifier("preferences")
-            }.buttonStyle(.plain)
+            header
             if connecting && !voice {
                 homeConnection
             } else if model.active {
@@ -71,7 +74,7 @@ struct CameraView: View {
                 home
             }
         }
-        .padding(.horizontal, 18).padding(.vertical, 12)
+        .padding(.horizontal, 20).padding(.vertical, 12)
         .background(Color.paper.ignoresSafeArea())
         .background {
             if !connecting, !voice, account.selected != nil || restoring, let web = account.browser.web {
@@ -161,6 +164,36 @@ struct CameraView: View {
         } message: { Text(model.issue ?? "") }
     }
 
+    private var header: some View {
+        HStack(spacing: 6) {
+            if connecting {
+                Button {
+                    account.browser.web?.endEditing(true)
+                    connecting = false
+                } label: { ToolbarIcon(symbol: "chevron.left") }
+                    .disabled(account.busy).accessibilityLabel(tr("닫기"))
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(AppIdentity.name)
+                    .font(.system(.title, design: .rounded, weight: .bold))
+                    .tracking(-0.9).lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                if !model.active && !connecting {
+                    Text(verbatim: AppIdentity.slogan)
+                        .font(.footnote).foregroundStyle(Color.detail)
+                }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            Spacer(minLength: 0)
+            if !connecting {
+                Button { diagnostics = true } label: { ToolbarIcon(symbol: "eyeglasses") }
+                    .accessibilityLabel(tr("연결 진단"))
+            }
+            Button { preferences = true } label: { ToolbarIcon(symbol: "gearshape") }
+                .accessibilityLabel(tr("사용 설정")).accessibilityIdentifier("preferences")
+        }.buttonStyle(.plain)
+    }
+
     private func showOngoingCall() {
         if account.call.busy { voice = true }
     }
@@ -168,14 +201,14 @@ struct CameraView: View {
     private var cameraStatus: some View {
         VStack(spacing: 6) {
             HStack(spacing: 8) {
-                Circle().fill(model.canShoot ? Color.signal : .secondary).frame(width: 7, height: 7)
+                Circle().fill(model.canShoot ? Color.ink : .secondary).frame(width: 7, height: 7)
                 Text(model.message).font(.subheadline.weight(.medium))
                     .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("cameraStatus")
                 Spacer(minLength: 0)
-                Text(tr(model.mode.rawValue)).font(.footnote).foregroundStyle(.secondary)
+                Text(tr(model.mode.rawValue)).font(.footnote).foregroundStyle(Color.detail)
                     .lineLimit(1).minimumScaleFactor(0.75)
             }
-            Text(model.connectionSummary).font(.caption).foregroundStyle(.secondary)
+            Text(model.connectionSummary).font(.caption).foregroundStyle(Color.detail)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("cameraConnection")
         }
@@ -267,34 +300,41 @@ struct CameraView: View {
         let ready = opensDialer && account.selected != nil
         GeometryReader { proxy in
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: 12) {
                     Spacer(minLength: 12)
-                    DotAvatar(size: textSize.isAccessibilitySize ? 96 : min(228, max(144, proxy.size.height * 0.36)))
+                    DotAvatar(size: textSize.isAccessibilitySize ? 96 : min(248, max(126, proxy.size.height * 0.38)))
                         .padding(.bottom, 4)
-                    VStack(spacing: 8) {
+                    VStack(spacing: 6) {
                         Text(account.browser.needsLogin ? tr("ChatGPT 연결 확인") : account.connectedName ?? tr("내 Dot과 통화하기"))
-                            .font(.title.weight(.semibold)).privacySensitive()
+                            .font(.title.bold()).privacySensitive()
                         Text(account.browser.needsLogin ? tr("ChatGPT에 로그인한 뒤 내 Dot을 불러오세요.") : tr("안경으로 보고, %@에게 물어보세요.", account.connectedName ?? "Dot"))
                             .privacySensitive()
-                            .font(.body).foregroundStyle(.secondary)
+                            .font(.subheadline).foregroundStyle(Color.detail)
                     }.multilineTextAlignment(.center)
                     GlassesStatus(model: model)
-                    Spacer(minLength: 8)
-                    if ready { homeRemote }
-                    controls
+                    Spacer(minLength: 20)
+                    VStack(spacing: 0) {
+                        if ready {
+                            homeRemote
+                            Divider().padding(.leading, ControlLabel.textInset)
+                        }
+                        controls
+                    }
+                    .padding(.horizontal, 18)
+                    .background(Color.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
                 .frame(minHeight: proxy.size.height)
             }.scrollIndicators(.hidden)
         }
         if !ready, !restoring, let issue = account.browser.issue ?? account.notice {
-            Text(issue).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(issue).font(.footnote).foregroundStyle(Color.detail).multilineTextAlignment(.center)
         } else if !opensDialer && account.browser.web == nil && !hasSavedDot {
             Text(tr("%@는 ChatGPT에 연결하는 비공식 앱입니다.", AppIdentity.name))
-                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.footnote).foregroundStyle(Color.detail).multilineTextAlignment(.center)
         }
         if ready && model.glassesLinked != true && !model.simulated {
             Text(tr("안경 연결 전에는 iPhone에서 소리가 날 수 있어요."))
-                .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                .font(.footnote).multilineTextAlignment(.center).foregroundStyle(Color.detail)
         }
         HStack(spacing: 12) {
             if restoring {
@@ -307,8 +347,8 @@ struct CameraView: View {
             }
             if ready {
                 Button { voice = true } label: {
-                    Image(systemName: "slider.horizontal.3").font(.title3.weight(.medium))
-                        .frame(width: 56, height: 56).background(Color.surface, in: Circle())
+                    Image(systemName: "slider.horizontal.3").font(.title3)
+                        .frame(width: 56, height: 56).background(Color.surface, in: RoundedRectangle(cornerRadius: 18))
                 }.buttonStyle(.plain).accessibilityLabel(tr("통화 옵션")).accessibilityIdentifier("callOptions")
             }
         }
@@ -319,17 +359,19 @@ struct CameraView: View {
         let remote = account.remote
         return VStack(alignment: .leading, spacing: 6) {
             RemoteSwitch(remote: remote, showDuration: true).accessibilityIdentifier("homeRemote")
-            if remote.armed {
-                Text(tr("안경 두 번 탭 또는 제어 센터의 다음 곡 버튼으로 전화합니다."))
-            } else if remote.waitingForOutput || remote.pendingReturn != nil {
-                Text(remote.standbyHint)
-            } else if !remote.message.isEmpty {
-                Text(remote.message)
+            Group {
+                if remote.armed {
+                    Text(tr("안경 두 번 탭 또는 제어 센터의 ‘다음 곡’으로 발신"))
+                } else if remote.waitingForOutput || remote.pendingReturn != nil {
+                    Text(remote.standbyHint)
+                } else if !remote.message.isEmpty {
+                    Text(remote.message)
+                }
             }
+            .padding(.leading, textSize.isAccessibilitySize ? 0 : ControlLabel.textInset)
         }
-        .font(.footnote).foregroundStyle(.secondary)
-        .padding(.horizontal, 18).padding(.vertical, 12)
-        .background(Color.surface, in: RoundedRectangle(cornerRadius: 28))
+        .font(.footnote).foregroundStyle(Color.detail)
+        .padding(.top, 13).padding(.bottom, 14)
         .disabled(account.busy || account.call.busy || scenePhase != .active)
     }
 
@@ -337,9 +379,9 @@ struct CameraView: View {
         Button {
             if model.registered { model.start() } else { Task { await model.register() } }
         } label: {
-            Label(model.registered ? tr("카메라 연결") : tr("Meta AI에서 안경 등록"),
-                  systemImage: model.registered ? "camera" : "arrow.up.right")
-                .font(.body.weight(.medium)).frame(minHeight: 44)
+            ControlLabel(title: model.registered ? tr("카메라 연결") : tr("Meta AI에서 안경 등록"),
+                         symbol: model.registered ? "camera" : "arrow.up.right")
+                .frame(minHeight: 44)
                 .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
         }.disabled(model.registering).accessibilityIdentifier("start")
     }
@@ -353,7 +395,7 @@ struct CameraView: View {
             HStack(spacing: 6) {
                 Text(tr(model.mode.rawValue))
                 Image(systemName: "chevron.up.chevron.down").font(.caption)
-            }.font(.subheadline).foregroundStyle(.secondary).frame(minHeight: 44)
+            }.font(.subheadline).foregroundStyle(Color.detail).frame(minHeight: 44)
         }.accessibilityLabel(tr("촬영 방식")).accessibilityValue(tr(model.mode.rawValue))
             .accessibilityIdentifier("captureMode")
     }
@@ -386,8 +428,7 @@ struct CameraView: View {
                 if model.latest != nil { thumbnail }
                 cameraButton
                 if model.registered { modeMenu }
-            }.padding(.horizontal, 18).padding(.vertical, 6)
-                .background(Color.surface, in: RoundedRectangle(cornerRadius: 28))
+            }.padding(.vertical, 8)
                 .buttonStyle(.plain)
         }
     }
@@ -463,7 +504,8 @@ struct Primary: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.headline).padding(.horizontal, 12).padding(.vertical, 6).frame(maxWidth: .infinity, minHeight: 56)
-            .multilineTextAlignment(.center).foregroundStyle(Color.paper).background(Color.ink, in: Capsule())
+            .multilineTextAlignment(.center).foregroundStyle(Color.paper)
+            .background(Color.ink, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .opacity(enabled ? (configuration.isPressed ? 0.65 : 1) : 0.40)
     }
 }
@@ -473,7 +515,7 @@ private struct Finder: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                RadialGradient(colors: [Color(red: 0.18, green: 0.22, blue: 0.23), Color(white: 0.085)],
+                RadialGradient(colors: [Color(white: 0.21), Color(white: 0.085)],
                                center: .center, startRadius: 0, endRadius: proxy.size.height * 0.65)
                 if let image = model.preview {
                     Image(uiImage: image).resizable().scaledToFit().privacySensitive()
@@ -497,7 +539,7 @@ private struct Finder: View {
                                     .font(.system(size: 44, weight: .light)).accessibilityHidden(true)
                                 Text(hint).font(.subheadline).fixedSize(horizontal: false, vertical: true)
                                 if model.phase == .shooting && model.progress > 0 {
-                                    ProgressView(value: model.progress).tint(Color.signal)
+                                    ProgressView(value: model.progress).tint(Color.ink)
                                 }
                             }.multilineTextAlignment(.center).frame(maxWidth: .infinity)
                                 .padding(.horizontal, 8)
@@ -580,7 +622,7 @@ private struct PhotoReview: View {
         HStack(spacing: 16) {
             Text(ByteCountFormatter.string(fromByteCount: Int64(shot.data.count), countStyle: .file))
                 .accessibilityIdentifier("photoBytes")
-            Text(String(format: tr("%.2f초"), shot.elapsed)).foregroundStyle(Color.signal)
+            Text(String(format: tr("%.2f초"), shot.elapsed)).foregroundStyle(Color.ink)
                 .accessibilityIdentifier("photoElapsed")
         }
     }

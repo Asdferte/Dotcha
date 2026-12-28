@@ -565,7 +565,7 @@
 "%@ 통화" = "Llamada con %@";
 "%@에게 전화하기" = "Llamar a %@";
 "안경으로 보고, %@에게 물어보세요." = "Pregunta a %@ sobre lo que ves.";
-"안경 두 번 탭 또는 제어 센터의 다음 곡 버튼으로 전화합니다." = "Para llamar, toca dos veces las gafas o pulsa Siguiente en el Centro de control.";
+"안경 두 번 탭 또는 제어 센터의 ‘다음 곡’으로 발신" = "Para llamar, toca dos veces las gafas o pulsa Siguiente en el Centro de control.";
 "안경을 연결하고 제어 센터에서 오디오 출력을 안경으로 선택하세요." = "Conecta las gafas y elígelas como salida de audio en el Centro de control.";
 "다른 앱의 재생을 멈추고 돌아오면 대기를 다시 시도합니다." = "Pausa la reproducción en otras apps y vuelve para reintentar la espera.";
 "같은 안경을 다시 착용하고 오디오 출력이 연결되면 대기를 재개합니다." = "La espera se reanudará al volver a ponerte las mismas gafas y reconectarse el audio.";

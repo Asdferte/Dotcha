@@ -48,6 +48,7 @@ struct VisualPanel: View {
         }
         .font(.subheadline).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(16)
         .background(Color.surface, in: RoundedRectangle(cornerRadius: 22))
+        .buttonBorderShape(.roundedRectangle(radius: 14))
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { permission = false; handsFreeConsent = false }
         }
@@ -74,26 +75,26 @@ struct VisualPanel: View {
     private var handsFreeControls: some View {
         VStack(spacing: 12) {
             Label(tr("핸즈프리 켜짐 · 잠금 중에도 사용"), systemImage: "eyeglasses")
-                .font(.headline).foregroundStyle(Color.signal)
+                .font(.headline)
             if visual.automatic != nil {
-                Text(tr("리모컨 자동 시작 · 여기서 끄면 재발신에도 적용됩니다.")).font(.caption)
+                Text(tr("리모컨 자동 시작 · 여기서 끄면 재발신에도 적용됩니다.")).font(.footnote).foregroundStyle(.secondary)
             }
             if let pending = visual.pendingQuestion {
                 Label(tr("한 장 찍어 보낼까요?"), systemImage: "camera.fill")
-                    .font(.headline).foregroundStyle(Color.signal)
+                    .font(.headline)
                 Text(verbatim: pending).privacySensitive()
                 Text(tr("10초 안에 “찍어 줘”라고 말하세요.\n“취소”하거나 대답하지 않으면 찍지 않습니다."))
                 Button(tr("이번 질문 취소")) { visual.dismissConfirmation() }.buttonStyle(.bordered)
             } else if visual.phase == .ready {
                 Label(visual.armed ? tr("한국어 요청 대기 중") : tr("다음 요청 준비 중"), systemImage: "waveform")
-                VStack(alignment: .leading, spacing: 8) {
-                    Label(tr("바로 전송"), systemImage: "camera").foregroundStyle(Color.signal)
-                    Text("“\(CommandLanguage.current.primary)”")
+                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 12) {
+                    Divider()
+                    command(tr("바로 전송"), example: "“\(CommandLanguage.current.primary)”")
                     if !compactHints {
-                        Label(tr("목소리로 확인"), systemImage: "waveform")
-                        .foregroundStyle(Color.signal).padding(.top, 3)
-                        Text(tr("“이거 뭐야?” → 확인음 → “찍어 줘”"))
+                        command(tr("목소리로 확인"), example: tr("“이거 뭐야?” → 확인음 → “찍어 줘”"))
                     }
+                    Divider()
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 Text(tr("사진 한 장과 처음 질문을 %@에게 보냅니다.", dot.name))
                     .foregroundStyle(.secondary).privacySensitive()
@@ -109,6 +110,13 @@ struct VisualPanel: View {
             }
             Button(tr("핸즈프리 끄기")) { visual.stopHandsFree() }.buttonStyle(.bordered).controlSize(.large)
         }
+    }
+
+    private func command(_ title: String, example: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.footnote).foregroundStyle(.secondary)
+            Text(example).font(.body.weight(.medium))
+        }.multilineTextAlignment(.leading)
     }
 
     @ViewBuilder private var manualControls: some View {
@@ -150,7 +158,7 @@ struct VisualPanel: View {
             ProgressView(visual.phase == .uploading ? tr("사진 업로드 중") : tr("질문 전송 중"))
             Button(tr("전송 중단")) { visual.interruptRequest() }
         case .waiting, .delivered:
-            Label(visual.receiptLabel, systemImage: "checkmark.circle.fill").foregroundStyle(Color.signal)
+            Label(visual.receiptLabel, systemImage: "checkmark.circle").font(.headline)
             if visual.phase == .waiting {
                 ProgressView(tr("새 텍스트 확인 중"))
                 Button(tr("답변 확인 중단")) { visual.finishWaiting() }

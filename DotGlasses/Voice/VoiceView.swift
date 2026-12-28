@@ -809,31 +809,35 @@ struct VoiceView: View {
         }
     }
 
+    private func dialerIdentity(_ dot: PersonalDot) -> some View {
+        let large = textSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 16))
+        return layout {
+            if !large || call.busy { DotAvatar(size: large ? 68 : 102) }
+            VStack(alignment: large ? .center : .leading, spacing: 6) {
+                Text(dot.name).font(.title2.bold()).privacySensitive()
+                HStack(spacing: 6) {
+                    if call.busy { ProgressView().controlSize(.small) }
+                    Text(tr(call.phase.rawValue))
+                }.font(.subheadline).foregroundStyle(call.busy ? Color.ink : .secondary)
+                GlassesStatus(model: camera)
+            }.multilineTextAlignment(large ? .center : .leading)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, large ? 0 : 10)
+    }
+
     private func dialerContent(_ dot: PersonalDot) -> some View {
         let showReceipt = !call.busy && call.unconfirmedPhoto
         return ScrollView {
             VStack(spacing: 18) {
-                if call.phase != .live {
-                    let name = Text(dot.name).font(.title.weight(.semibold)).multilineTextAlignment(.center).privacySensitive()
-                    if showReceipt && textSize.isAccessibilitySize {
-                        HStack(spacing: 12) {
-                            DotAvatar(size: 74)
-                            name
-                        }
-                    } else {
-                        if !remote.armed || call.busy { DotAvatar(size: 124).padding(.top, 4) }
-                        name
-                    }
-                }
                 if showReceipt, let issue = call.issue {
                     callIssue(issue)
                 }
-                GlassesStatus(model: camera)
-                if call.phase != .live {
-                    HStack {
-                        if call.busy { ProgressView().controlSize(.small) }
-                        Text(tr(call.phase.rawValue))
-                    }.font(.subheadline).foregroundStyle(call.busy ? Color.signal : .secondary)
+                if call.phase == .live {
+                    GlassesStatus(model: camera)
+                } else {
+                    dialerIdentity(dot)
                 }
                 if call.reconnecting {
                     recoveryNotice.id(VisualPanel.Anchor.panel)
@@ -860,7 +864,7 @@ struct VoiceView: View {
                     HStack {
                         ViewThatFits(in: .horizontal) {
                             HStack {
-                                Label(tr("속도와 배터리"), systemImage: "chart.bar.xaxis").fixedSize()
+                                ControlLabel(title: tr("속도와 배터리"), symbol: "chart.bar").fixedSize()
                                 Spacer(minLength: 8)
                                 if let seconds = call.visual.metrics.photos.first?.accepted {
                                     Text(String(format: tr("접수 %.2f초"), seconds)).monospacedDigit().fixedSize()
@@ -874,7 +878,7 @@ struct VoiceView: View {
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }
                         Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary)
-                    }.font(.body).padding(.horizontal, 12).frame(minHeight: 44).contentShape(Rectangle())
+                    }.font(.body).padding(.horizontal, 18).frame(minHeight: 48).contentShape(Rectangle())
                 }.accessibilityIdentifier("voiceMetrics")
                 if !call.visual.recognitionEvents.isEmpty { recognitionHistory }
                 if call.busy || !call.recent.isEmpty || !remote.lastEvent.isEmpty {
@@ -1018,29 +1022,34 @@ struct VoiceView: View {
             if remote.waitingForOutput || remote.pendingReturn != nil { Text(remote.standbyHint) }
             if !remote.message.isEmpty { warning(remote.message) }
             if remote.armed {
-                Text(remote.device + (remote.repeating ? tr(" · 연속 대기") : tr(" · 한 번만"))).privacySensitive()
-                    .foregroundStyle(Color.signal)
-                if let end = remote.expiresAt {
-                    let layout = textSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                        : AnyLayout(HStackLayout())
-                    layout {
-                        Text(tr("남은 대기 시간"))
-                        Text(timerInterval: Date.now...max(Date.now, end), countsDown: true)
-                            .monospacedDigit().frame(maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .trailing)
+                let stacked = textSize.isAccessibilitySize || remote.expiresAt != nil
+                let layout = stacked
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                layout {
+                    Text(remote.device + (remote.repeating ? tr(" · 연속 대기") : tr(" · 한 번만"))).privacySensitive()
+                    if !stacked { Spacer(minLength: 0) }
+                    if let end = remote.expiresAt {
+                        HStack(spacing: 6) {
+                            Text(tr("남은 대기 시간"))
+                            Text(timerInterval: Date.now...max(Date.now, end), countsDown: true)
+                                .monospacedDigit().multilineTextAlignment(.trailing)
+                                .frame(minWidth: 60)
+                        }.accessibilityElement(children: .combine)
+                    } else {
+                        Text(tr("상시 대기"))
                     }
-                } else {
-                    Label(tr("상시 대기"), systemImage: "infinity")
                 }
-                Divider()
+                .padding(.leading, textSize.isAccessibilitySize ? 0 : ControlLabel.textInset)
+                Divider().padding(.vertical, 4)
                 Toggle(isOn: Binding(get: { remote.autoEnabled }, set: { value in
                     if value { confirmAutomatic = true } else { remote.disableAutomatic() }
                 })) {
-                    Label(tr("핸즈프리 자동 시작"), systemImage: "waveform").font(.subheadline.bold())
-                }.tint(.green).disabled(scenePhase != .active)
+                    ControlLabel(title: tr("핸즈프리 자동 시작"), symbol: "waveform")
+                }.tint(.switchTrack).disabled(scenePhase != .active)
                 if remote.autoEnabled {
                     Text(tr("같은 안경과 Dot에 자동 시작이 저장됐어요. 안내음 세 번 뒤 “%@”라고 말하면 한 장을 바로 보냅니다.", CommandLanguage.current.primary))
-                        .foregroundStyle(Color.signal)
+                        .foregroundStyle(.secondary)
                 }
                 Text(tr("잠금 중에도 안경으로 전화하려면 앱을 완전히 종료하지 마세요."))
                 Text(tr("두 번 탭하면 발신하고 세 번 탭하면 연속 대기와 한 번만 모드를 전환합니다. 제어 센터의 다음 곡 버튼도 전화를 겁니다."))
@@ -1055,8 +1064,8 @@ struct VoiceView: View {
                 Text(tr("허용한 안경과 Dot이 다시 연결되면 핸즈프리 자동 시작이 켜집니다."))
                 Button(tr("저장된 자동 시작 해제")) { remote.disableAutomatic() }
             }
-        }.font(.footnote).foregroundStyle(.secondary).padding(16)
-            .background(Color.surface, in: RoundedRectangle(cornerRadius: 20))
+        }.font(.footnote).foregroundStyle(Color.detail).lineSpacing(2).padding(18)
+            .background(Color.surface, in: RoundedRectangle(cornerRadius: 22))
             .onChange(of: remote.armed) { _, armed in if !armed { confirmAutomatic = false } }
             .onChange(of: camera.glassesID) { _, _ in confirmAutomatic = false }
             .onChange(of: account.selected) { _, _ in confirmAutomatic = false }

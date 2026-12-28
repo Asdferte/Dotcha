@@ -127,7 +127,7 @@ struct MetricsView: View {
                     if !group.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             let count = Text(tr("접수 %@ / %@", accepted.count, group.count))
-                                .foregroundStyle(accepted.isEmpty ? Color.secondary : Color.signal)
+                                .foregroundStyle(accepted.isEmpty ? Color.secondary : Color.ink)
                             ViewThatFits(in: .horizontal) {
                                 HStack {
                                     Text(tr(size.rawValue)).bold().fixedSize()
