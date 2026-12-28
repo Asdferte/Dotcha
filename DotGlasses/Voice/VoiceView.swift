@@ -1040,13 +1040,14 @@ struct VoiceView: View {
                         Text(tr("상시 대기"))
                     }
                 }
+                .foregroundStyle(Color.readyText)
                 .padding(.leading, textSize.isAccessibilitySize ? 0 : ControlLabel.textInset)
                 Divider().padding(.vertical, 4)
                 Toggle(isOn: Binding(get: { remote.autoEnabled }, set: { value in
                     if value { confirmAutomatic = true } else { remote.disableAutomatic() }
                 })) {
                     ControlLabel(title: tr("핸즈프리 자동 시작"), symbol: "waveform")
-                }.tint(.switchTrack).disabled(scenePhase != .active)
+                }.tint(.green).disabled(scenePhase != .active)
                 if remote.autoEnabled {
                     Text(tr("같은 안경과 Dot에 자동 시작이 저장됐어요. 안내음 세 번 뒤 “%@”라고 말하면 한 장을 바로 보냅니다.", CommandLanguage.current.primary))
                         .foregroundStyle(.secondary)

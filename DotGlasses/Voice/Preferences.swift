@@ -28,15 +28,21 @@ struct RemoteSwitch: View {
                 HStack(spacing: 10) { title }.fixedSize()
                 VStack(alignment: .leading, spacing: 4) { title }
             }
-        }.tint(.switchTrack)
+        }.tint(.green)
     }
 
     @ViewBuilder private var title: some View {
         ControlLabel(title: tr("안경 리모컨"), symbol: "eyeglasses")
-        if showDuration && remote.pendingReturn != nil {
-            Text(tr("안경 연결 대기")).font(.footnote).foregroundStyle(Color.detail)
-        } else if showDuration && remote.unlimitedStandby {
-            Text(tr("상시 대기")).font(.footnote).foregroundStyle(Color.detail)
+        if !remote.enabled {
+            Text(tr("사용 안 함")).font(.footnote).foregroundStyle(Color.detail)
+        } else if showDuration {
+            if remote.armed {
+                Text(remote.unlimitedStandby ? tr("상시 대기") : tr("통화 대기"))
+                    .font(.footnote.weight(.medium)).foregroundStyle(Color.readyText)
+            } else {
+                Text(remote.waitingForPlaybackToEnd ? tr("안경 오디오 연결 대기") : tr("안경 연결 대기"))
+                    .font(.footnote).foregroundStyle(Color.detail)
+            }
         }
     }
 }
@@ -187,7 +193,7 @@ private struct AutomationSection: View {
     @ViewBuilder private var statusIcon: some View {
         switch log.shortcutStatus {
         case .unknown: Image(systemName: "clock").foregroundStyle(.secondary)
-        case .ready: Image(systemName: "checkmark.circle").foregroundStyle(Color.ink)
+        case .ready: Image(systemName: "checkmark.circle").foregroundStyle(Color.readyText)
         case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
         case .deferred: Image(systemName: "pause.circle").foregroundStyle(.secondary)
         }
@@ -266,7 +272,7 @@ struct PreferencesView: View {
                 Section {
                     StandbyLengthPicker(remote: remote)
                     if remote.standbyLength == .unlimited { StandbyNotice() }
-                    Toggle(tr("대기 안내음 작게"), isOn: $quietStandby).tint(.switchTrack)
+                    Toggle(tr("대기 안내음 작게"), isOn: $quietStandby).tint(.green)
                 } header: { Text(tr("안경 리모컨")) } footer: {
                     Text(tr("다음 대기부터 적용됩니다. 리모컨을 직접 끄면 재착용하거나 앱을 다시 열어도 꺼져 있습니다. 핸즈프리 자동 시작은 별도로 허용하세요."))
                 }
@@ -276,7 +282,7 @@ struct PreferencesView: View {
                     Picker(tr("통화 중 안내음"), selection: $volume) {
                         ForEach(CueVolume.allCases, id: \.rawValue) { v in Text(v.title).tag(v.rawValue) }
                     }
-                    Toggle(tr("간단한 사용 안내"), isOn: $compactHints).tint(.switchTrack)
+                    Toggle(tr("간단한 사용 안내"), isOn: $compactHints).tint(.green)
                 } header: { Text(tr("핸즈프리")) } footer: {
                     Text(tr("안내음 크기는 %@에서 재생하는 소리에만 적용됩니다. 안경의 촬영 표시와 통화 음량은 그대로 유지됩니다.", AppIdentity.name))
                 }
@@ -316,8 +322,14 @@ struct GlassesStatus: View {
     var body: some View {
         HStack(spacing: 7) {
             Image(systemName: "eyeglasses").accessibilityHidden(true)
-            Text(model.simulated ? tr("모의 안경") : [model.deviceName, status].compactMap { $0 }.joined(separator: " · "))
-                .privacySensitive()
+            if model.simulated {
+                Text(tr("모의 안경"))
+            } else {
+                let name = model.deviceName.map { $0 + " · " } ?? ""
+                let connected = model.registered && model.glassesLinked == true
+                let state = Text(status).foregroundStyle(connected ? Color.readyText : .detail)
+                Text("\(name)\(state)").privacySensitive()
+            }
             if let battery = model.glassesBattery {
                 HStack(spacing: 4) {
                     Image(systemName: icon(battery))

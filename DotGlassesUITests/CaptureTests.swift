@@ -40,6 +40,39 @@ final class CaptureTests: XCTestCase {
         }
     }
 
+    func testRemoteSwitchShowsStandbyAndOffInBothAppearances() {
+        continueAfterFailure = false
+        for appearance in ["light", "dark"] {
+            let app = XCUIApplication()
+            app.launchEnvironment["DOTCHA_RELAUNCH_TEST"] = UUID().uuidString
+            app.launchArguments = ["-demo", "-\(appearance)UI", "-standbyMinutes", "-1"]
+            launch(app)
+            let phone = app.buttons["dotVoice"]
+            XCTAssertTrue(phone.wait(for: \.isHittable, toEqual: true, timeout: 25))
+            phone.tap()
+            app.buttons["내 Dot 불러오기"].tap()
+            let remote = app.switches["homeRemote"].firstMatch
+            XCTAssertTrue(remote.wait(for: \.isHittable, toEqual: true, timeout: 10))
+            XCTAssertEqual(remote.value as? String, "1")
+            XCTAssertTrue(remote.label.contains("상시 대기"))
+            snapshot(app, appearance + "-on")
+            remote.tap()
+            XCTAssertEqual(remote.value as? String, "0")
+            XCTAssertTrue(remote.label.contains("사용 안 함"))
+            XCTAssertFalse(remote.label.contains("상시 대기"))
+            snapshot(app, appearance + "-off")
+            remote.tap()
+            XCTAssertEqual(remote.value as? String, "1")
+            XCTAssertTrue(remote.label.contains("상시 대기"))
+            app.buttons["callOptions"].tap()
+            let options = app.switches["glassesRemote"].firstMatch
+            XCTAssertTrue(options.waitForExistence(timeout: 10))
+            XCTAssertEqual(options.value as? String, "1")
+            snapshot(app, appearance + "-options")
+            app.terminate()
+        }
+    }
+
     func testRelaunchRestoresOnlySavedDotAndUnlimitedStandby() {
         continueAfterFailure = false
         let app = XCUIApplication()

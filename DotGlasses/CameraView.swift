@@ -16,11 +16,12 @@ extension Color {
             : UIColor(red: 0.955, green: 0.955, blue: 0.966, alpha: 1)
     })
 
-    // Keep the white system switch thumb distinct from the track in both appearances.
-    static let switchTrack = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.54, green: 0.55, blue: 0.66, alpha: 1)
-            : UIColor(red: 0.15, green: 0.15, blue: 0.18, alpha: 1)
+    // System green works on a switch. Small status text needs more contrast.
+    static let readyText = Color(uiColor: UIColor { traits in
+        if traits.accessibilityContrast == .high { return .label }
+        return traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.37, green: 0.84, blue: 0.49, alpha: 1)
+            : UIColor(red: 0.08, green: 0.43, blue: 0.20, alpha: 1)
     })
 }
 
@@ -201,7 +202,7 @@ struct CameraView: View {
     private var cameraStatus: some View {
         VStack(spacing: 6) {
             HStack(spacing: 8) {
-                Circle().fill(model.canShoot ? Color.ink : .secondary).frame(width: 7, height: 7)
+                Circle().fill(model.canShoot ? Color.green : .secondary).frame(width: 7, height: 7)
                 Text(model.message).font(.subheadline.weight(.medium))
                     .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("cameraStatus")
                 Spacer(minLength: 0)
