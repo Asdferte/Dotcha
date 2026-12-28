@@ -173,6 +173,24 @@ import XCTest
     }
 
     #if DEBUG && targetEnvironment(simulator)
+    func testHomeStandbyCanStartAndEndRemoteCallWithoutOpeningOptions() {
+        let camera = CameraModel()
+        camera.useDemo(true)
+        let account = VoiceAccount()
+        account.wireRemote(camera)
+        account.selected = PersonalDot(workspace: "demo", id: "one", thread: "demo", name: "Luna")
+        account.remote.armIfReady(camera)
+        XCTAssertTrue(account.remote.armed)
+        XCTAssertFalse(account.call.busy)
+        account.remote.start?(account.remote.device)
+        XCTAssertEqual(account.call.phase, .live)
+        account.remote.end?()
+        XCTAssertFalse(account.call.busy)
+        account.remote.disarm()
+        account.remote.armIfReady(camera)
+        XCTAssertFalse(account.remote.enabled)
+    }
+
     func testExpiredAccountRejectsStaleSelectionAndDial() {
         let account = VoiceAccount()
         let previous = model()
@@ -301,6 +319,45 @@ import XCTest
         let remote = GlassesRemote()
         XCTAssertNil(remote.prepareForCall(fromRemote: false))
         XCTAssertFalse(remote.armed)
+    }
+
+    func testDotConnectionEnablesStandbyWithoutCalling() {
+        let account = VoiceAccount()
+        XCTAssertFalse(account.remote.enabled)
+        account.selected = dot
+        XCTAssertTrue(account.remote.waitingForOutput)
+        XCTAssertFalse(account.remote.armed)
+        XCTAssertFalse(account.remote.autoEnabled)
+        XCTAssertFalse(account.call.busy)
+        account.remote.disarm()
+        account.wireRemote(CameraModel())
+        XCTAssertFalse(account.remote.enabled)
+        XCTAssertFalse(account.call.busy)
+    }
+
+    func testStandbyMatchesOnlyTheGlassesOutput() {
+        XCTAssertTrue(GlassesRemote.matchesGlasses("My glasses", output: "My Glasses"))
+        XCTAssertTrue(GlassesRemote.matchesGlasses("01AB", output: "RB Meta 01AB"))
+        XCTAssertFalse(GlassesRemote.matchesGlasses("01AB", output: "RB Meta 02AB"))
+        XCTAssertFalse(GlassesRemote.matchesGlasses("01AB", output: "Other01AB"))
+        XCTAssertFalse(GlassesRemote.matchesGlasses("01AB", output: "AirPods"))
+        XCTAssertFalse(GlassesRemote.matchesGlasses("", output: ""))
+    }
+
+    func testHomeCallDoesNotRestoreOrCallAnotherDot() async {
+        let account = VoiceAccount()
+        let request = VoiceRequest(action: .homeCall(dot))
+        account.request = request
+        await account.launch(request)
+        XCTAssertNil(account.request)
+        XCTAssertNil(account.browser.web)
+        XCTAssertFalse(account.call.busy)
+        account.selected = PersonalDot(workspace: "B", id: dot.id, thread: dot.thread, name: dot.name)
+        account.request = request
+        await account.launch(request)
+        XCTAssertNil(account.request)
+        XCTAssertFalse(account.call.busy)
+        XCTAssertTrue(account.remote.waitingForOutput)
     }
 
     func testStandbyWaitsForStableMediaRouteWithoutTakingOtherAudio() {

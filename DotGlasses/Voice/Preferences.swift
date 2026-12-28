@@ -18,6 +18,17 @@ extension StandbyLength {
     var title: String { self == .unlimited ? tr("상시 대기") : tr("%@분", rawValue) }
 }
 
+struct RemoteSwitch: View {
+    let remote: GlassesRemote
+    var body: some View {
+        Toggle(isOn: Binding(get: { remote.enabled }, set: { value in
+            if value { remote.arm() } else { remote.disarm() }
+        })) {
+            Label(tr("안경 리모컨"), systemImage: "eyeglasses").font(.headline).foregroundStyle(Color.ink)
+        }.tint(.green)
+    }
+}
+
 struct StandbyLengthPicker: View {
     @Bindable var remote: GlassesRemote
     @Environment(\.dynamicTypeSize) private var textSize
@@ -125,7 +136,7 @@ struct PreferencesView: View {
                     if remote.standbyLength == .unlimited { StandbyNotice() }
                     Toggle(tr("대기 안내음 작게"), isOn: $quietStandby).tint(.green)
                 } header: { Text(tr("안경 리모컨")) } footer: {
-                    Text(tr("다음 대기부터 적용됩니다. 안경 리모컨과 핸즈프리 자동 시작은 매번 직접 허용해야 합니다."))
+                    Text(tr("다음 대기부터 적용됩니다. Dot을 불러오면 안경 리모컨이 켜집니다. 핸즈프리 자동 시작은 매번 직접 허용하세요."))
                 }
                 Section {
                     PhotoSizePicker(selection: $metrics.size, segmented: false)

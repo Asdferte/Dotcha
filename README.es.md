@@ -54,7 +54,7 @@ open DotGlasses.xcodeproj
 
 </details>
 
-1. Toca **Iniciar sesión en ChatGPT**. Comprueba la dirección, inicia sesión y espera a que termine de cargar `chatgpt.com`. Toca **Cargar mi Dot**. Después, toca **Abrir llamadas con [nombre]**.
+1. Toca **Iniciar sesión en ChatGPT**. Comprueba la dirección, inicia sesión y espera a que termine de cargar `chatgpt.com`. Toca **Cargar mi Dot**. Comprueba el nombre en la pantalla de inicio. Para abrir las opciones sin llamar, toca el icono de controles deslizantes junto al botón de llamada.
 2. Selecciona las gafas como salida de audio del iPhone. Toca **Llamar a [nombre]** y permite el acceso al micrófono. Cuando veas **En llamada**, comprueba dónde se oye el sonido. Usa el micrófono para silenciarte y el teléfono rojo para colgar.
 3. Escribe un número en un papel. Durante la llamada, toca **Hacer foto**, escribe «¿Qué número ves?» y elige **Enviar foto** o **Descartar**. Si sales de la app antes de confirmar, se borra la vista previa. **Mensaje aceptado** indica que el servicio recibió el mensaje. Escucha la respuesta o consulta el chat para comprobar el resultado.
 4. Para una sola petición hablada, toca **Preguntar por voz** y elige **Revisar antes** o **Enviar esta foto ya**. Di «Mira con mis gafas» en los siguientes siete segundos.
@@ -71,7 +71,7 @@ Durante una llamada con las gafas registradas, activa el micrófono y toca **Act
 
 Un tono corto indica que se ha pedido la foto y dos que se ha aceptado el mensaje. El iPhone reconoce las órdenes en el dispositivo y puede reaccionar a voces cercanas. El audio de la llamada sigue llegando a Dot. Silenciar el micrófono o colgar detiene el modo manos libres.
 
-Después de una primera llamada, detén otras reproducciones y selecciona las gafas como salida de audio. Elige 10, 30 o 60 minutos o Sin límite y activa **Mando de gafas**. Si quieres, habilita **Inicio automático de manos libres** para esas gafas y ese Dot. Dos toques llaman y otros dos cuelgan. Espera un tono largo y uno corto antes de volver a llamar. Durante la espera, tres toques alternan entre espera continua y una sola llamada. **El botón de pista siguiente del centro de control también puede llamar.** Apaga el mando antes de reproducir música o vídeo.
+Al cargar tu Dot se activa **Mando de gafas**. Detén otras reproducciones, selecciona las gafas conectadas como salida de audio y permite el uso del micrófono. Para cambiar la duración, apaga el mando desde la pantalla de inicio, elige 10, 30 o 60 minutos o Sin límite y vuelve a encenderlo. Si quieres, habilita **Inicio automático de manos libres** para esas gafas y ese Dot. Dos toques llaman y otros dos cuelgan. Espera un tono largo y uno corto antes de volver a llamar. Durante la espera, tres toques alternan entre espera continua y una sola llamada. **El botón de pista siguiente del centro de control también puede llamar.** Apaga el mando antes de reproducir música o vídeo.
 
 ## Ajustes, problemas y privacidad
 

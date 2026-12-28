@@ -74,7 +74,7 @@ En la primera línea pega tu Team ID. La segunda identifica tu app de forma úni
 
 ## 5. Conecta tu Dot
 
-Toca **Iniciar sesión en ChatGPT**, comprueba la dirección e inicia sesión. Al volver a `chatgpt.com`, espera a que termine la carga y pulsa **Cargar mi Dot**. Si el teclado tapa el botón, toca **Listo** junto a la dirección. Comprueba el nombre. **Abrir llamadas con [nombre]** muestra los controles. **Llamar a [nombre]** inicia una llamada real y puede pedir acceso al micrófono. Para escuchar por las gafas, elígelas primero como salida de audio en el Centro de control. Cuelga con el botón rojo.
+Toca **Iniciar sesión en ChatGPT**, comprueba la dirección e inicia sesión. Al volver a `chatgpt.com`, espera a que termine la carga y pulsa **Cargar mi Dot**. Si el teclado tapa el botón, toca **Listo** junto a la dirección. Comprueba el nombre en la pantalla de inicio. **Mando de gafas** se activa por defecto y puede pedir acceso al micrófono. **Llamar a [nombre]** llama de inmediato. El icono de controles deslizantes abre las opciones sin llamar. Para escuchar por las gafas, elígelas primero como salida de audio en el Centro de control. Cuelga con el botón rojo.
 
 ## 6. Configura las gafas si las vas a usar
 

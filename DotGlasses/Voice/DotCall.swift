@@ -655,13 +655,13 @@ extension DotCall {
             phone: .init(93, charging: false), glasses: .init(74, charging: false), device: "demo"))
     }
 
-    func previewCall(_ dot: PersonalDot, camera: CameraModel, photo: Bool, expireOnPost: DotBrowser? = nil) {
+    func previewCall(_ dot: PersonalDot, camera: CameraModel, photo: Bool, expireOnPost: DotBrowser? = nil, fromRemote: Bool? = nil) {
         guard !busy, camera.simulated, dot.workspace == "demo" else { return }
         previewingCall = true
         callFailure = nil
         unconfirmedPhoto = false
-        source = photo ? tr("앱") : tr("리모컨")
-        bluetooth = !photo
+        bluetooth = fromRemote ?? !photo
+        source = bluetooth ? tr("리모컨") : tr("앱")
         phase = .live
         since = Date()
         applyMute(true)

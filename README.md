@@ -91,8 +91,8 @@ You can try this step without glasses. To hear the call through the glasses, sel
 
 1. On the home screen, tap **Sign in to ChatGPT**.
 2. Check the website address and sign in with the account that owns your Dot. Once you return to `chatgpt.com` and the page finishes loading, tap **Load my Dot**. Tap **Done** beside the address if the keyboard covers the button.
-3. Once your Dot’s name appears, tap **Open calls with [name]**.
-4. Check the displayed name, tap **Call [name]** and allow microphone access. Wait for **In call**. Confirm the audio route before speaking. Sound can come from the iPhone until Bluetooth is ready.
+3. Check the name on the home screen. **Glasses remote** turns on by default. Allow microphone access if asked. To view settings and history without dialing, tap the sliders beside the call button.
+4. Tap **Call [name]** on the home screen to dial immediately. Wait for **In call**. Confirm the audio route before speaking. Sound can come from the iPhone until Bluetooth is ready.
 5. Tap the microphone to mute or unmute. Tap the red phone button to end. Returning to the app with a remembered Dot does not place a call by itself.
 
 <details>
@@ -134,8 +134,8 @@ The phone recognizes camera commands on-device while the call continues to trans
 
 ### Call and redial from the glasses
 
-1. Complete one normal call first. For automatic hands-free, enable it during that call once to grant speech recognition access.
-2. End the call, stop other media and select the glasses in the iPhone audio output picker. On the Dot call screen, choose **10, 30 or 60 minutes** or **No limit**, then enable **Glasses remote**. Verify the device name. The default is **Continuous standby**.
+1. Load your Dot, stop other media and select your connected glasses as the iPhone audio output. Allow microphone access. Listen for the standby tone. You can turn **Glasses remote** off on the home screen. Closing call options keeps standby active.
+2. To change the duration, turn the remote off, tap the sliders and choose **10, 30 or 60 minutes** or **No limit**. Turn the remote back on and verify the device name. For automatic hands-free, first enable hands-free in a regular call to grant speech recognition access.
 3. If you want photo commands to work as soon as a remote call connects, enable **Auto-start hands-free** → **Allow for standby and redials**. This permission applies only to remote calls with the same glasses and Dot.
 4. Lock the phone. **Double-tap** the glasses to call. Double-tap again to hang up. Wait for the long–short standby tone before redialing.
 5. **Triple-tap during standby** to switch between **Continuous standby** and **One call**. Continuous standby also resumes after an app-initiated call if the remote was already on.

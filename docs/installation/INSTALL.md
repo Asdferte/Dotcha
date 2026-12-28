@@ -74,7 +74,7 @@ Use your Team ID on the first line. The second is your app’s unique identifier
 
 ## 5. Connect your Dot when you’re ready
 
-Tap **Sign in to ChatGPT**. Check the site address before signing in. After returning to `chatgpt.com`, wait for loading to finish and tap **Load my Dot**. Tap **Done** if the keyboard covers it. Check the name. **Open calls with [name]** opens the controls. **Call [name]** starts a real call and may request microphone access. If you’re using glasses, first select them as the audio output in Control Center. End with the red button.
+Tap **Sign in to ChatGPT**. Check the site address before signing in. After returning to `chatgpt.com`, wait for loading to finish and tap **Load my Dot**. Tap **Done** if the keyboard covers it. Check the name on the home screen. **Glasses remote** turns on by default and may request microphone access. **Call [name]** dials immediately. Tap the sliders beside it for call options without dialing. If you’re using glasses, first select them as the audio output in Control Center. End with the red button.
 
 ## 6. Optional glasses setup
 

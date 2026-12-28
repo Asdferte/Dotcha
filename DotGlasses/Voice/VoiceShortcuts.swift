@@ -34,7 +34,7 @@ struct SavedDot: Codable, Equatable {
 }
 
 struct VoiceRequest: Identifiable, Equatable {
-    enum Action { case call, prepare, open }
+    enum Action: Equatable { case call, prepare, open, homeCall(PersonalDot) }
     let action: Action
     let id = UUID()
     let deadline = ContinuousClock.now + .seconds(25)

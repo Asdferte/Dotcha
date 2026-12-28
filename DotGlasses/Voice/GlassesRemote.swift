@@ -88,6 +88,9 @@ struct StandbyReturn {
     private(set) var pendingReturn: StandbyReturn?
     private(set) var mode: StandbyMode?
     var armed: Bool { mode != nil }
+    private(set) var waitingForOutput = false
+    private(set) var requestingMicrophone = false
+    var enabled: Bool { armed || waitingForOutput }
     var repeating: Bool { mode == .continuous }
     private(set) var lastEvent = ""
     private(set) var device = ""
@@ -117,6 +120,9 @@ struct StandbyReturn {
     @ObservationIgnored private var duringCall = false
     @ObservationIgnored private var ownsAudio = false
     @ObservationIgnored private var routeID = ""
+    #if DEBUG && targetEnvironment(simulator)
+    @ObservationIgnored private var simulated = false
+    #endif
     @ObservationIgnored weak var metrics: SessionMetrics?
     @ObservationIgnored var start: ((String) -> Void)?
     @ObservationIgnored var end: (() -> Void)?
@@ -134,6 +140,41 @@ struct StandbyReturn {
 
     private var otherAudio: Bool {
         session.isOtherAudioPlaying || session.secondaryAudioShouldBeSilencedHint
+    }
+
+    // Only a new Dot connection requests standby. Expiry and a manual stop are final.
+    func requestStandby() {
+        guard !armed, pendingReturn == nil else { return }
+        waitingForOutput = true
+    }
+
+    static func matchesGlasses(_ name: String, output: String) -> Bool {
+        // The SDK may show only the four-character identifier at the end of the Bluetooth name.
+        let id = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let route = output.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return !id.isEmpty && (id == route || (id.count == 4 && route.hasSuffix(" " + id)))
+    }
+
+    func armIfReady(_ camera: CameraModel) {
+        guard waitingForOutput, !requestingMicrophone else { return }
+        #if DEBUG && targetEnvironment(simulator)
+        if camera.simulated {
+            simulated = true
+            arm()
+            return
+        }
+        #endif
+        guard camera.glassesLinked == true, let name = camera.deviceName, let port = mediaPort,
+              Self.matchesGlasses(name, output: port.name) else { return }
+        if AVAudioApplication.shared.recordPermission == .undetermined {
+            requestingMicrophone = true
+            Task {
+                _ = await AVAudioApplication.requestRecordPermission()
+                requestingMicrophone = false
+            }
+            return
+        }
+        arm(expected: port)
     }
 
     func enableAutomatic(for dot: PersonalDot, camera: CameraModel) {
@@ -158,11 +199,20 @@ struct StandbyReturn {
         if armed && !duringCall { publish(rate: player?.isPlaying == true ? 1 : 0) }
     }
 
-    func arm() {
+    func arm(expected: StandbyRecovery.Port? = nil) {
         guard !armed, !duringCall else { return }
+        waitingForOutput = false
         if pendingReturn != nil { disarm() }
         returnStatus = ""
         message = ""
+        #if DEBUG && targetEnvironment(simulator)
+        if simulated {
+            device = tr("모의 안경")
+            mode = .initial
+            expiresAt = standbyLength.duration.map { Date.now.addingTimeInterval($0 / .seconds(1)) }
+            return
+        }
+        #endif
         guard AVAudioApplication.shared.recordPermission == .granted else {
             message = tr("먼저 앱에서 통화를 시작해 마이크 권한을 허용하세요.")
             return
@@ -173,7 +223,7 @@ struct StandbyReturn {
         }
         do {
             try activatePlayback()
-            guard let route = mediaPort else {
+            guard let route = mediaPort, expected == nil || expected == route else {
                 throw VoiceFailure(tr("제어 센터에서 안경을 오디오 출력으로 선택한 뒤 다시 켜세요."))
             }
             try playReady(route, mode: .initial, grant: nil)
@@ -332,6 +382,9 @@ struct StandbyReturn {
 
     func validateRoute() {
         guard !duringCall else { return }
+        #if DEBUG && targetEnvironment(simulator)
+        if simulated { return }
+        #endif
         if let pending = pendingReturn {
             switch pending.decide(current: mediaPort, otherAudio: otherAudio, now: .now) {
             case .wait: return
@@ -419,6 +472,7 @@ struct StandbyReturn {
     }
 
     func disarm(_ reason: String = "") {
+        waitingForOutput = false
         pendingReturn = nil
         if metrics?.mode == .standby { metrics?.change(to: nil) }
         automatic?.revoke()
@@ -433,7 +487,7 @@ struct StandbyReturn {
             command.isEnabled = previous
         }
         targets.removeAll()
-        if armed { MPNowPlayingInfoCenter.default().nowPlayingInfo = nil }
+        if armed && !routeID.isEmpty { MPNowPlayingInfoCenter.default().nowPlayingInfo = nil }
         mode = nil
         duringCall = false
         message = reason
