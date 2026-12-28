@@ -118,7 +118,9 @@ For a single spoken request, choose **Ask by voice**, then **Review first** or *
 
 ## Go hands-free
 
-**Quick capture** is optional. Enable it in **Settings → Hands-free** or **Speed and battery → Hands-free photos**. On the next hands-free photo request, Dotcha opens a brief preview stream, requests one JPEG when the first frame arrives, and closes the camera. Only the still photo and question go to your Dot. There is no automatic second shot. Leave it off for high resolution, especially for small text. Manual shots and the upload size setting are independent. Compare request-to-receipt times at the same upload size, including the wait for the first frame.
+**Quick capture** is off by default. Turn it on in **Settings → Hands-free** or **Speed and battery → Hands-free photos**. On a hands-free photo request, Dotcha opens the preview, requests one JPEG when the first frame arrives and normally closes the camera on receipt. Only the still photo and question go to your Dot. There is no automatic retry. Leave Quick capture off for high resolution, especially for small text. Manual photos and upload size are independent.
+
+**Keep camera connected** appears when Quick capture is on. This optional setting starts the camera only on the first photo request. Each received photo keeps the preview streaming to your iPhone for another 60 seconds, even while locked. The next request can skip startup. Dotcha never stores the video or sends it to Dot. Streaming uses more battery. **Close camera now** ends the current preview without changing your preference. Muting, ending the call or turning off hands-free also closes it. Compare the first and reused connections separately in **Speed and battery** at the same upload size.
 
 Start with the phone unlocked. During a call, check that your registered glasses are connected for Bluetooth call audio, unmute, then tap **Enable hands-free** → **Allow while locked**. Grant speech recognition access. Wait for three short tones before locking the iPhone.
 
@@ -179,7 +181,7 @@ Set this up once. A Bluetooth automation runs on a new connection. If the glasse
 
 - **Settings** is available from the home screen gear. **Photo upload** sets the maximum long edge for hands-free JPEGs. **Standard** uses 1,600 px for finer detail. **Economy** uses 1,280 px and lower JPEG quality. Manual questions use Standard. The original camera capture is unchanged.
 - **Speed and battery** on the call screen shows capture, upload and message timings. A subsequent audio signal may belong to another part of the conversation. Check the answer yourself when measuring response time.
-  - Expand a hands-free photo to see how long the app waited for the glasses camera to close after JPEG conversion. Upload begins after both steps finish.
+  - Expand a hands-free photo to see how long the app waited for the glasses camera to close after JPEG conversion. If the preview stays connected, the app skips the wait for camera shutdown and shows the remaining time on the call screen.
   - For up to 60 seconds after connecting a call or receiving a photo message receipt, the isolated web view can use a one-time profile lookup to check the account and conversation in parallel. After that, upload checks run in sequence. Both upload and message submission still check the current account and destination before writing.
 - **Connection details** opens from the glasses icon on the home screen. Successful Wi-Fi Aware pairing does not establish which route carried a particular photo. **Unknown** means the route is unknown.
 

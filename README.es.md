@@ -61,7 +61,9 @@ open Dotcha.xcodeproj
 
 ## Manos libres y mando de las gafas
 
-Activa **Captura rápida** en **Ajustes → Manos libres** o en **Velocidad y batería → Fotos manos libres**. A partir de la siguiente solicitud, Dotcha abre la vista previa, pide una sola foto JPEG al recibir el primer fotograma y cierra la cámara al recibir la foto. Solo envía la foto y la pregunta a tu Dot. No repite la toma automáticamente. Deja la opción desactivada para leer texto pequeño en alta resolución. El tamaño de envío y las fotos manuales se ajustan por separado.
+Activa **Captura rápida** en **Ajustes → Manos libres** o en **Velocidad y batería → Fotos manos libres**. Cuando pides una foto, Dotcha abre la vista previa, solicita una sola foto JPEG al recibir el primer fotograma y, por defecto, cierra la cámara al recibir la foto. Solo envía la foto y la pregunta a tu Dot. No repite la toma automáticamente. Desactiva la opción para leer texto pequeño en alta resolución. El tamaño de envío y las fotos manuales se ajustan por separado.
+
+**Mantener la cámara conectada** aparece al activar la captura rápida y está desactivado por defecto. La cámara se abre con la primera solicitud. Durante los 60 segundos posteriores a cada foto recibida, la vista previa sigue llegando al iPhone incluso si está bloqueado. Así puedes reutilizar la conexión, aunque aumenta el consumo de batería. Dotcha no guarda el vídeo ni lo envía a Dot. **Cerrar cámara ahora** cierra la vista previa sin cambiar la preferencia. También se cierra al silenciar el micrófono, desactivar el modo manos libres o terminar la llamada.
 
 Durante una llamada con las gafas registradas, activa el micrófono y toca **Activar manos libres → Permitir con pantalla bloqueada**. Autoriza el reconocimiento de voz. Espera a oír tres tonos cortos antes de bloquear el iPhone.
 

@@ -55,7 +55,7 @@ struct MetricsView: View {
             List {
                 Section {
                     PhotoSizePicker(selection: $metrics.size, segmented: true)
-                    QuickCaptureToggle(enabled: $metrics.quickCapture)
+                    QuickCaptureOptions(metrics: metrics)
                 } header: { Text(tr("핸즈프리 사진")) }
                 footer: {
                     Text(tr("다음 촬영부터 적용돼요. 절약은 전송 크기와 화질을 낮춰요. 작은 글씨에는 기본을 권장해요."))
@@ -116,8 +116,8 @@ struct MetricsView: View {
         }.font(.footnote).accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func photoGroup(_ mode: CaptureMode, size: SessionMetrics.Size) -> some View {
-        let group = metrics.photos(for: mode, size: size)
+    @ViewBuilder private func photoGroup(_ mode: CaptureMode, size: SessionMetrics.Size, reused: Bool = false) -> some View {
+        let group = metrics.photos(for: mode, size: size, reused: reused)
         if let first = group.first {
             let accepted = group.compactMap(\.accepted)
             VStack(alignment: .leading, spacing: 8) {
@@ -133,7 +133,7 @@ struct MetricsView: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier((mode == .preview ? "quickPhotoSummary" : "photoSummary") + String(size.pixels))
+                .accessibilityIdentifier((reused ? "reusedPhotoSummary" : mode == .preview ? "quickPhotoSummary" : "photoSummary") + String(size.pixels))
                 summary(tr("사진 수신"), group.compactMap(\.arrival))
                 summary(tr("메시지 접수"), accepted)
                 summary(tr("다음 음성 신호"), group.compactMap(\.output))
@@ -150,6 +150,7 @@ struct MetricsView: View {
                 ForEach(CaptureMode.allCases, id: \.self) { mode in
                     ForEach(SessionMetrics.Size.allCases, id: \.self) { size in
                         photoGroup(mode, size: size)
+                        if mode == .preview { photoGroup(mode, size: size, reused: true) }
                     }
                 }
                 ForEach(items) { item in
@@ -158,7 +159,8 @@ struct MetricsView: View {
                         LabeledContent(tr("촬영 요청 → 수신"), value: seconds(item.arrival))
                         if let shutter = item.shutterToPhone, let arrival = item.arrival {
                             VStack(alignment: .leading, spacing: 5) {
-                                LabeledContent(item.captureMode == .preview ? tr("요청 → 첫 화면") : tr("카메라 준비 등"), value: seconds(arrival - shutter))
+                                let setup = item.captureMode == .preview ? tr("요청 → 첫 화면") : tr("카메라 준비 등")
+                                LabeledContent(item.reusedConnection ? tr("요청 → 셔터") : setup, value: seconds(max(0, arrival - shutter)))
                                 LabeledContent(tr("셔터 → 사진 데이터 수신"), value: seconds(shutter))
                             }.frame(maxWidth: .infinity, alignment: .leading)
                             .font(.caption).foregroundStyle(.secondary).padding(.leading, 12)
@@ -169,7 +171,9 @@ struct MetricsView: View {
                         if let bytes = item.bytes {
                             LabeledContent(tr("전송 사진"), value: ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))
                         }
-                        if let start = item.uploadStarted, let ready = item.prepared {
+                        if item.heldOpen {
+                            LabeledContent(tr("사진 수신 후"), value: tr("카메라 연결 유지"))
+                        } else if let start = item.uploadStarted, let ready = item.prepared {
                             LabeledContent(tr("카메라 종료 대기"), value: seconds(max(0, start - ready)))
                         }
                         if let upload = item.uploaded, let start = item.uploadStarted ?? item.prepared {

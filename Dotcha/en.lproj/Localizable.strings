@@ -609,6 +609,15 @@
 "최근 통화 촬영 단계" = "Last in-call capture stage";
 "카메라 종료 대기" = "Waiting for camera to close";
 "빠른 촬영" = "Quick capture";
-"요청할 때만 미리보기로 한 장 찍어요. 작은 글씨는 고해상도 촬영을 권장해요." = "Uses a brief preview for each shot. Turn off for fine print.";
 "첫 화면 대기 중" = "Waiting for first frame";
 "요청 → 첫 화면" = "Request → first frame";
+"요청할 때마다 한 장 찍어요. 작은 글씨를 읽으려면 빠른 촬영을 끄세요." = "Takes one photo per request. Turn off quick capture for small print.";
+"카메라 연결 유지" = "Keep camera connected";
+"사진을 받을 때마다 60초간 잠금 중에도 안경에서 iPhone으로 미리보기가 이어져요. 영상은 저장하거나 Dot에 보내지 않아요. 배터리 사용량이 늘 수 있어요." = "After each photo, the glasses stream a preview to iPhone for 60 seconds, even when locked. Video is never saved or sent to Dot. This may use more battery.";
+"카메라 연결 유지 중" = "Camera connected";
+"카메라 연결 유지 중 · %@초" = "Camera active · %@s left";
+"지금 카메라 닫기" = "Close camera now";
+"촬영 후 60초간 연결 유지" = "Camera stays connected for 60s after a photo";
+"빠른 촬영 · 연결 재사용" = "Quick capture · Reused connection";
+"요청 → 셔터" = "Request → shutter";
+"사진 수신 후" = "After photo receipt";

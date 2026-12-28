@@ -77,6 +77,7 @@ struct LoginPage: UIViewRepresentable {
         }
         camera.glassesChanged = { [weak self] in
             guard let self else { return }
+            call.validateGlasses()
             if let deviceChanged { deviceChanged() } else { refreshRemote() }
         }
         bindMetrics()

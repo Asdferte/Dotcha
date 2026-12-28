@@ -84,10 +84,12 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
     }
     private(set) var automatic: RemoteHandsFree?
     @ObservationIgnored private var handsFreeGlassesID: String?
+    @ObservationIgnored private var previewOwner: UUID?
     private var validCamera: Bool {
         guard handsFree else { return true }
         guard let camera, camera.registered, let handsFreeGlassesID else { return false }
-        return camera.glassesID == handsFreeGlassesID && automatic?.valid != false
+        return camera.glassesID == handsFreeGlassesID && camera.glassesLinked != false &&
+            camera.glassesWorn != false && automatic?.valid != false
     }
 
     func validateGlasses() {
@@ -176,6 +178,7 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
 
     func cancel(_ message: String = "") {
         automatic = nil
+        previewOwner = nil
         handsFreeGlassesID = nil
         handsFree = false
         sentCount = 0
@@ -183,7 +186,7 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
         resetRequest(message)
     }
 
-    private func resetRequest(_ message: String = "") {
+    private func resetRequest(_ message: String = "", preservingPreview: Bool = false) {
         interruptedPost = false
         metrics.finishPhoto(failed: !message.isEmpty)
         let old = token
@@ -198,7 +201,7 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
         task = nil
         speech.stop()
         if [.uploading, .posting, .waiting].contains(phase) { transport?.cancelPhoto(old) }
-        camera?.cancelDotPhoto()
+        if !preservingPreview || camera?.phase != .holding { camera?.cancelDotPhoto() }
         camera = nil
         photo = nil
         question = ""
@@ -227,6 +230,7 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
     }
 
     func pauseForRecovery() {
+        camera?.releasePreview()
         if handsFree && phase == .ready {
             // Preserve consent only while still on the original route in this live call.
             token = UUID()
@@ -295,6 +299,8 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
         }
         cancel()
         handsFreeGlassesID = glassesID
+        previewOwner = UUID()
+        metrics.camera = camera
         handsFree = true
         automatic = grant
         self.camera = camera
@@ -463,7 +469,8 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
     }
 
     private func beginCapture(_ camera: CameraModel, prompt: String, immediate: Bool) {
-        resetRequest()
+        let owner = handsFree && metrics.quickCapture && metrics.keepCameraOpen ? previewOwner : nil
+        resetRequest(preservingPreview: owner != nil)
         start = .now
         question = prompt
         phase = .capturing
@@ -482,7 +489,8 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
                 stopHandsFree(step + tr(" 시간이 지났어요. 잠금을 풀고 연결 상태를 확인하세요."))
             }
         }
-        camera.takeDotPhoto(allowBackground: handsFree, glasses: handsFreeGlassesID, captureMode: captureMode) { [weak self] result in
+        camera.takeDotPhoto(allowBackground: handsFree, glasses: handsFreeGlassesID,
+                            captureMode: captureMode, keepFor: owner) { [weak self] result in
             guard let self, token == id, phase == .capturing else { return }
             if !handsFree { self.camera = nil }
             switch result {
@@ -493,7 +501,10 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
                 if handsFree { note(.received) }
                 let seconds = start.duration(to: .now) / .seconds(1)
                 arrival = seconds
-                if handsFree { metrics.received(seconds, shutterToPhone: shot.elapsed) }
+                if handsFree {
+                    metrics.received(seconds, shutterToPhone: shot.elapsed, reusedConnection: shot.reusedConnection,
+                                     heldOpen: self.camera?.phase == .holding)
+                }
                 photo = shot
                 phase = .review
                 if immediate && !shot.simulated { send() }
@@ -539,8 +550,8 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
             if handsFree { metrics.prepared(start.duration(to: .now) / .seconds(1), bytes: jpeg.count) }
             var preparing = true
             do {
-                // Keep ChatGPT requests off the camera's Wi-Fi setup and teardown
-                // path. The original deadline and one-shot consent still apply.
+                // Wait only for teardown already underway. A held preview is
+                // fully connected and needs no additional Wi-Fi negotiation.
                 if let camera {
                     try await camera.waitForCameraRelease()
                     guard token == id, !Task.isCancelled else { return }

@@ -375,10 +375,15 @@ extension CaptureTests {
         for _ in 0..<4 where !toggle.isHittable { app.swipeUp() }
         XCTAssertTrue(toggle.isHittable)
         let initial = try XCTUnwrap(toggle.value as? String)
-        let changed = initial == "0" ? "1" : "0"
         // The identified form row includes the explanatory text. Tap the switch itself.
-        toggle.switches.firstMatch.tap()
-        XCTAssertEqual(toggle.value as? String, changed)
+        if initial == "0" { toggle.switches.firstMatch.tap() }
+        XCTAssertEqual(toggle.value as? String, "1")
+        let hold = app.switches["handsFreeKeepCameraOpen"].firstMatch
+        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !hold.switches.firstMatch.isHittable { app.swipeUp(velocity: .slow) }
+        let originalHold = try XCTUnwrap(hold.value as? String)
+        if originalHold == "0" { hold.switches.firstMatch.tap() }
+        XCTAssertEqual(hold.value as? String, "1")
         snapshot(app, "QuickCaptureSettings")
         app.buttons["완료"].firstMatch.tap()
         let voice = app.buttons["dotVoice"]
@@ -390,10 +395,16 @@ extension CaptureTests {
         metrics.tap()
         XCTAssertTrue(app.navigationBars["속도와 배터리"].waitForExistence(timeout: 12))
         XCTAssertTrue(toggle.wait(for: \.isHittable, toEqual: true, timeout: 10))
-        XCTAssertEqual(toggle.value as? String, changed)
+        XCTAssertEqual(toggle.value as? String, "1")
+        XCTAssertEqual(hold.value as? String, "1")
         snapshot(app, "QuickCaptureMetrics")
         toggle.switches.firstMatch.tap()
-        XCTAssertEqual(toggle.value as? String, initial)
+        XCTAssertTrue(hold.waitForNonExistence(timeout: 5))
+        toggle.switches.firstMatch.tap()
+        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        XCTAssertEqual(hold.value as? String, "0")
+        if initial == "0" { toggle.switches.firstMatch.tap() }
+        else if originalHold == "1" { hold.switches.firstMatch.tap() }
     }
 
     func testDashboardSettingsAndMetricsWithoutAccount() {

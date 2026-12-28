@@ -19,7 +19,12 @@ import MWDATCore
         let time: Date
         let captureMode: CaptureMode
         let size: Size
-        var title: String { captureMode.handsFreeTitle + " · " + tr(size.rawValue) }
+        var reusedConnection = false
+        var heldOpen = false
+        var title: String {
+            let source = reusedConnection ? tr("빠른 촬영 · 연결 재사용") : captureMode.handsFreeTitle
+            return source + " · " + tr(size.rawValue)
+        }
         let background: Bool
         let start: ContinuousClock.Instant
         var result = Result.running
@@ -39,7 +44,17 @@ import MWDATCore
     }
 
     var quickCapture = UserDefaults.standard.bool(forKey: "handsFreeQuickCapture") {
-        didSet { UserDefaults.standard.set(quickCapture, forKey: "handsFreeQuickCapture") }
+        didSet {
+            UserDefaults.standard.set(quickCapture, forKey: "handsFreeQuickCapture")
+            if !quickCapture { keepCameraOpen = false }
+        }
+    }
+    var keepCameraOpen = UserDefaults.standard.bool(forKey: "handsFreeQuickCapture") &&
+        UserDefaults.standard.bool(forKey: "handsFreeKeepCameraOpen") {
+        didSet {
+            UserDefaults.standard.set(keepCameraOpen, forKey: "handsFreeKeepCameraOpen")
+            if !keepCameraOpen { camera?.releasePreview() }
+        }
     }
     var size = Size(rawValue: UserDefaults.standard.string(forKey: "photoSize") ?? "") ?? .standard {
         didSet { UserDefaults.standard.set(size.rawValue, forKey: "photoSize") }
@@ -57,8 +72,8 @@ import MWDATCore
         return mode
     }
 
-    func photos(for mode: CaptureMode, size: Size) -> [Photo] {
-        photos.filter { $0.captureMode == mode && $0.size == size }
+    func photos(for mode: CaptureMode, size: Size, reused: Bool = false) -> [Photo] {
+        photos.filter { $0.captureMode == mode && $0.size == size && $0.reusedConnection == reused }
     }
 
     #if DEBUG && targetEnvironment(simulator)
@@ -85,8 +100,11 @@ import MWDATCore
     #endif
 
     // VisualQuestion validates the request token before recording each milestone.
-    func received(_ seconds: Double, shutterToPhone: Double? = nil) {
+    func received(_ seconds: Double, shutterToPhone: Double? = nil,
+                  reusedConnection: Bool = false, heldOpen: Bool = false) {
         guard photos.first?.result == .running else { return }
+        photos[0].reusedConnection = reusedConnection
+        photos[0].heldOpen = heldOpen
         photos[0].arrival = seconds
         if let shutterToPhone, (0...seconds).contains(shutterToPhone) { photos[0].shutterToPhone = shutterToPhone }
     }

@@ -609,6 +609,15 @@
 "최근 통화 촬영 단계" = "Última etapa de foto en llamada";
 "카메라 종료 대기" = "Espera del cierre de la cámara";
 "빠른 촬영" = "Captura rápida";
-"요청할 때만 미리보기로 한 장 찍어요. 작은 글씨는 고해상도 촬영을 권장해요." = "Usa una vista previa breve para cada foto. Desactiva esta opción para leer letra pequeña.";
 "첫 화면 대기 중" = "Esperando el primer fotograma";
 "요청 → 첫 화면" = "Solicitud → primer fotograma";
+"요청할 때마다 한 장 찍어요. 작은 글씨를 읽으려면 빠른 촬영을 끄세요." = "Toma una foto por solicitud. Desactiva la captura rápida para leer la letra pequeña.";
+"카메라 연결 유지" = "Mantener la cámara conectada";
+"사진을 받을 때마다 60초간 잠금 중에도 안경에서 iPhone으로 미리보기가 이어져요. 영상은 저장하거나 Dot에 보내지 않아요. 배터리 사용량이 늘 수 있어요." = "Después de cada foto, las gafas envían una vista previa al iPhone durante 60 segundos, incluso con la pantalla bloqueada. El vídeo no se guarda ni se envía a Dot. Puede consumir más batería.";
+"카메라 연결 유지 중" = "Cámara conectada";
+"카메라 연결 유지 중 · %@초" = "Cámara activa · quedan %@ s";
+"지금 카메라 닫기" = "Cerrar cámara ahora";
+"촬영 후 60초간 연결 유지" = "Conexión activa 60 s tras cada foto";
+"빠른 촬영 · 연결 재사용" = "Captura rápida · Conexión reutilizada";
+"요청 → 셔터" = "Solicitud → disparo";
+"사진 수신 후" = "Tras recibir la foto";

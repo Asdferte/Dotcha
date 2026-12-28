@@ -3,6 +3,93 @@ import XCTest
 
 @MainActor
 final class CameraTests: XCTestCase {
+    private func heldCamera(duration: Duration = .seconds(60), owner: UUID = UUID()) throws -> CameraModel {
+        let model = CameraModel()
+        model.useDemo(true)
+        model.mode = .full
+        model.glassesID = "a"
+        model.backgrounded = true
+        let data = try XCTUnwrap(CameraModel.example().jpegData(compressionQuality: 0.8))
+        model.holdDuration = duration
+        model.takeDotPhoto(allowBackground: true, glasses: "a", captureMode: .preview, keepFor: owner) {
+            if case .failure(let error) = $0 { XCTFail(error.message) }
+        }
+        model.receive(data, model.generation)
+        XCTAssertEqual(model.phase, .holding)
+        XCTAssertTrue(model.mayUseCamera)
+        XCTAssertFalse(model.canShoot)
+        XCTAssertNil(model.preview)
+        XCTAssertNil(model.latest)
+        return model
+    }
+
+    func testIdlePreviewClosesWithoutAnotherPhoto() async throws {
+        let model = try heldCamera(duration: .milliseconds(80))
+        model.capture()
+        XCTAssertEqual(model.phase, .holding)
+        try await Task.sleep(for: .milliseconds(220))
+        XCTAssertNil(model.holdUntil)
+        XCTAssertFalse(model.active)
+        XCTAssertFalse(model.mayUseCamera)
+        XCTAssertEqual(model.mode, .full)
+        XCTAssertEqual(model.measurements.count, 1)
+    }
+
+    func testCloseDuringReusedShotFinishesOnlyThatPhoto() throws {
+        let owner = UUID()
+        let model = try heldCamera(owner: owner)
+        let data = try XCTUnwrap(CameraModel.example().jpegData(compressionQuality: 0.8))
+        let token = model.generation
+        var shots = [Shot]()
+        model.takeDotPhoto(allowBackground: true, glasses: "a", captureMode: .preview, keepFor: owner) {
+            if case .success(let shot) = $0 { shots.append(shot) }
+        }
+        XCTAssertNil(model.holdUntil)
+        XCTAssertEqual(model.phase, .shooting)
+        model.releasePreview()
+        model.receive(data, token)
+        model.receive(data, token)
+        XCTAssertEqual(shots.count, 1)
+        XCTAssertTrue(try XCTUnwrap(shots.first).reusedConnection)
+        XCTAssertFalse(model.active)
+        XCTAssertNil(model.holdUntil)
+        XCTAssertEqual(model.mode, .full)
+    }
+
+    func testHeldCameraRejectsAnotherOwnerAndReleasesOnRemoval() throws {
+        let model = try heldCamera()
+        var rejected = false
+        model.takeDotPhoto(allowBackground: true, glasses: "a", captureMode: .preview, keepFor: UUID()) {
+            if case .failure = $0 { rejected = true }
+        }
+        XCTAssertTrue(rejected)
+        XCTAssertFalse(model.active)
+        XCTAssertEqual(model.measurements.count, 1)
+        let other = try heldCamera()
+        other.updateGlasses(battery: 75, linked: true, wear: .doffed, hinge: .unknown)
+        XCTAssertFalse(other.active)
+        XCTAssertNil(other.holdUntil)
+    }
+
+    func testTurningOffRetentionClosesPreviewAndPreventsReopening() throws {
+        let defaults = UserDefaults.standard
+        let keys = ["handsFreeQuickCapture", "handsFreeKeepCameraOpen"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
+        for key in keys { defaults.removeObject(forKey: key) }
+        let metrics = SessionMetrics()
+        XCTAssertFalse(metrics.keepCameraOpen)
+        metrics.quickCapture = true
+        metrics.keepCameraOpen = true
+        XCTAssertTrue(SessionMetrics().keepCameraOpen)
+        let model = try heldCamera()
+        metrics.camera = model
+        metrics.quickCapture = false
+        XCTAssertFalse(metrics.keepCameraOpen)
+        XCTAssertFalse(model.active)
+        XCTAssertFalse(SessionMetrics().keepCameraOpen)
+    }
+
     private func connected() -> CameraModel {
         let model = CameraModel()
         model.useDemo(true)
@@ -288,8 +375,63 @@ extension CameraTests {
                 try await model.waitForCameraRelease()
                 XCTAssertFalse(model.active)
             }
+            try await checkHeldHandsFree(model)
         } else { XCTFail("Missing selected glasses") }
         await kit.disable()
+    }
+
+    private func checkHeldHandsFree(_ model: CameraModel) async throws {
+        let defaults = UserDefaults.standard
+        let keys = ["handsFreeQuickCapture", "handsFreeKeepCameraOpen"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        let listener = FakeListener()
+        let room = FakeRoom()
+        let visual = VisualQuestion(continuous: listener)
+        defer {
+            visual.end()
+            for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) }
+        }
+        visual.metrics.quickCapture = true
+        visual.metrics.keepCameraOpen = true
+        model.backgrounded = false
+        visual.begin(PersonalDot(workspace: "workspace", id: "dot", thread: "thread", name: "Dot"), on: room)
+        visual.startHandsFree(model, bluetooth: true, muted: false)
+        model.backgrounded = true
+        XCTAssertFalse(model.active)
+        var firstSession: UUID?
+        var previousDeadline: ContinuousClock.Instant?
+        for count in 1...2 {
+            let command = try XCTUnwrap(listener.callback)
+            command(.success("안경으로 확인해줘"))
+            command(.success("안경으로 확인해줘"))
+            for _ in 0..<240 {
+                if !visual.handsFree || (visual.sentCount == count && visual.armed) { break }
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            XCTAssertEqual(visual.sentCount, count, visual.status)
+            XCTAssertEqual(room.uploads.count, count)
+            XCTAssertEqual(room.uploads, room.submissions)
+            XCTAssertEqual(model.phase, .holding)
+            XCTAssertNil(model.previewShotListener)
+            XCTAssertNil(model.preview)
+            XCTAssertNil(model.latest)
+            let deadline = try XCTUnwrap(model.holdUntil)
+            if let previousDeadline { XCTAssertGreaterThan(deadline, previousDeadline) }
+            if let firstSession { XCTAssertEqual(model.generation, firstSession) }
+            firstSession = model.generation
+            previousDeadline = deadline
+            let row = try XCTUnwrap(visual.metrics.photos.first)
+            XCTAssertEqual(row.reusedConnection, count == 2)
+            XCTAssertTrue(row.heldOpen)
+        }
+        let size = visual.metrics.size
+        XCTAssertEqual(visual.metrics.photos(for: .preview, size: size).count, 1)
+        XCTAssertEqual(visual.metrics.photos(for: .preview, size: size, reused: true).count, 1)
+        visual.muted()
+        XCTAssertFalse(visual.handsFree)
+        XCTAssertFalse(model.active)
+        XCTAssertNil(model.holdUntil)
+        try await model.waitForCameraRelease()
     }
 }
 #endif

@@ -85,19 +85,30 @@ struct StandbyLengthPicker: View {
     }
 }
 
-struct QuickCaptureToggle: View {
-    @Binding var enabled: Bool
+struct QuickCaptureOptions: View {
+    @Bindable var metrics: SessionMetrics
 
     var body: some View {
-        Toggle(isOn: $enabled) {
+        Toggle(isOn: $metrics.quickCapture) {
             VStack(alignment: .leading, spacing: 4) {
-                Label(tr("빠른 촬영"), systemImage: "bolt.fill")
-                Text(tr("요청할 때만 미리보기로 한 장 찍어요. 작은 글씨는 고해상도 촬영을 권장해요."))
+                Label(tr("빠른 촬영"), systemImage: "bolt.fill").labelStyle(.titleAndIcon)
+                Text(tr("요청할 때마다 한 장 찍어요. 작은 글씨를 읽으려면 빠른 촬영을 끄세요."))
                     .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
         .tint(.green)
         .accessibilityIdentifier("handsFreeQuickCapture")
+        if metrics.quickCapture {
+            Toggle(isOn: $metrics.keepCameraOpen) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(tr("카메라 연결 유지"), systemImage: "video").labelStyle(.titleAndIcon)
+                    Text(tr("사진을 받을 때마다 60초간 잠금 중에도 안경에서 iPhone으로 미리보기가 이어져요. 영상은 저장하거나 Dot에 보내지 않아요. 배터리 사용량이 늘 수 있어요."))
+                        .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(.green)
+            .accessibilityIdentifier("handsFreeKeepCameraOpen")
+        }
     }
 }
 
@@ -294,7 +305,7 @@ struct PreferencesView: View {
                 }
                 AutomationSection(log: remote.recoveryLog)
                 Section {
-                    QuickCaptureToggle(enabled: $metrics.quickCapture)
+                    QuickCaptureOptions(metrics: metrics)
                     PhotoSizePicker(selection: $metrics.size, segmented: false)
                     Picker(tr("통화 중 안내음"), selection: $volume) {
                         ForEach(CueVolume.allCases, id: \.rawValue) { v in Text(v.title).tag(v.rawValue) }

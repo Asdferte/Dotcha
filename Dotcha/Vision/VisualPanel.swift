@@ -76,6 +76,15 @@ struct VisualPanel: View {
         VStack(spacing: 12) {
             Label(tr("핸즈프리 켜짐 · 잠금 중에도 사용"), systemImage: "eyeglasses")
                 .font(.headline)
+            if let until = camera.holdUntil {
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    let remaining = max(0, Int((ContinuousClock.now.duration(to: until) / .seconds(1)).rounded(.up)))
+                    Label(tr("카메라 연결 유지 중 · %@초", remaining), systemImage: "video.fill")
+                        .monospacedDigit().foregroundStyle(.green)
+                }
+                Button(tr("지금 카메라 닫기")) { camera.releasePreview() }
+                    .buttonStyle(.bordered).accessibilityIdentifier("closeHeldCamera")
+            }
             if visual.automatic != nil {
                 Text(tr("리모컨 자동 시작 · 여기서 끄면 재발신에도 적용됩니다.")).font(.footnote).foregroundStyle(.secondary)
             }
@@ -86,8 +95,9 @@ struct VisualPanel: View {
                 Text(tr("10초 안에 “찍어 줘”라고 말하세요.\n“취소”하거나 대답하지 않으면 찍지 않습니다."))
                 Button(tr("이번 질문 취소")) { visual.dismissConfirmation() }.buttonStyle(.bordered)
             } else if visual.phase == .ready {
-                if visual.metrics.quickCapture {
-                    Label(tr("빠른 촬영"), systemImage: "bolt.fill").font(.subheadline.weight(.medium))
+                if visual.metrics.quickCapture && camera.holdUntil == nil {
+                    Label(visual.metrics.keepCameraOpen ? tr("촬영 후 60초간 연결 유지") : tr("빠른 촬영"),
+                          systemImage: "bolt.fill").font(.subheadline.weight(.medium))
                 }
                 Label(visual.armed ? tr("한국어 요청 대기 중") : tr("다음 요청 준비 중"), systemImage: "waveform")
                     .foregroundStyle(.secondary)

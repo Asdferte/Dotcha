@@ -328,6 +328,30 @@ extension VisualTests {
         return v
     }
 
+    func testRecoveryAndHangupReleaseIdleCameraWithoutTakingPhotos() throws {
+        let v = makeHandsFree()
+        let data = try XCTUnwrap(CameraModel.example().jpegData(compressionQuality: 0.8))
+        func holdPreview() {
+            camera.takeDotPhoto(allowBackground: true, glasses: "test-glasses", captureMode: .preview, keepFor: UUID()) { _ in }
+            camera.receive(data, camera.generation)
+            XCTAssertEqual(camera.phase, .holding)
+        }
+        holdPreview()
+        v.pauseForRecovery()
+        XCTAssertFalse(camera.active)
+        v.resumeAfterRecovery()
+        XCTAssertTrue(v.armed)
+        XCTAssertFalse(camera.active)
+        holdPreview()
+        let late = listener.callback
+        v.end()
+        late?(.success("안경으로 확인해줘"))
+        XCTAssertFalse(camera.active)
+        XCTAssertNil(camera.holdUntil)
+        XCTAssertEqual(camera.measurements.count, 2)
+        XCTAssertTrue(room.uploads.isEmpty)
+    }
+
     func testQuickCaptureUsesOnePreviewShotOnlyWhileHandsFree() async throws {
         let previous = UserDefaults.standard.object(forKey: "handsFreeQuickCapture")
         defer { UserDefaults.standard.set(previous, forKey: "handsFreeQuickCapture") }

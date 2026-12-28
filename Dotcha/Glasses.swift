@@ -17,6 +17,7 @@ extension CameraModel {
     }
 
     func clearDeviceListener() {
+        releasePreview()
         deviceGeneration = UUID()
         if let old = deviceListener { Task { await old.cancel() } }
         deviceListener = nil
@@ -53,6 +54,7 @@ extension CameraModel {
         // Some glasses report only the link. Never infer removal from an unknown sensor.
         if wear != .unknown { wearState = wear }
         if hinge != .unknown { hingesClosed = hinge == .closed }
+        if !linked || glassesWorn == false { releasePreview() }
         if previous != (glassesLinked, glassesWorn) { glassesChanged?() }
     }
 
@@ -88,7 +90,7 @@ extension CameraModel {
                     case .awaitingConfirmation(let handle):
                         guard matchesPairingDevice(handle.deviceIdentifier) else { continue }
                         pairing = CameraPairing(stage: .prompt)
-                        if takingDotPhoto {
+                        if takingDotPhoto || phase == .holding {
                             pairingHandle = handle
                             fail(tr("먼저 통화를 마치고 카메라 화면에서 Wi-Fi Aware 페어링을 완료하세요."))
                             continue
@@ -273,11 +275,15 @@ extension CameraModel {
             }
         }
         listen(stream.statePublisher, token) { model, state in
+            if model.phase == .holding {
+                // SDK events may be queued. Only advertise a live connection.
+                if model.camera?.stream.state != .streaming { model.releasePreview() }
+                return
+            }
             if state == .paused || (state == .stopped && model.phase != .starting) {
                 model.fail(tr("미리보기가 중단됐어요. 다시 연결하세요."))
             }
         }
-        listen(stream.photoDataPublisher, token) { model, photo in model.receiveFromGlasses(photo.data, token) }
         if takingDotPhoto {
             // The first frame signals readiness only. Never display, cache or
             // upload video frames. markReady issues a single JPEG request.
@@ -296,6 +302,7 @@ extension CameraModel {
             stream.start()
             return
         }
+        listen(stream.photoDataPublisher, token) { model, photo in model.receiveFromGlasses(photo.data, token) }
         // Keep only the newest frame when the display or decoder falls behind.
         let (frames, sink) = AsyncStream<VideoFrame>.makeStream(bufferingPolicy: .bufferingNewest(1))
         listeners.append(stream.videoFramePublisher.listen { frame in sink.yield(frame) })
@@ -306,6 +313,25 @@ extension CameraModel {
             }
         })
         stream.start()
+    }
+
+    // A reused stream outlives a request. Invalidate queued callbacks from
+    // earlier shutters independently of the device session's generation.
+    func listenForPreviewShot(_ stream: MWDATCamera.Stream, _ token: UUID) {
+        clearPreviewShotListener()
+        let id = previewShotID
+        previewShotListener = stream.photoDataPublisher.listen { [weak self] photo in
+            Task { @MainActor in
+                guard let self, self.generation == token, self.previewShotID == id, self.takingDotPhoto else { return }
+                self.receiveFromGlasses(photo.data, token)
+            }
+        }
+    }
+
+    func clearPreviewShotListener() {
+        previewShotID = UUID()
+        if let old = previewShotListener { Task { await old.cancel() } }
+        previewShotListener = nil
     }
 
     private func show(_ image: UIImage, _ token: UUID) {
