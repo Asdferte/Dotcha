@@ -6,6 +6,8 @@
 
 Dotchaは、Ray-Ban Metaから自分のChatGPTのDotに電話できるiPhoneアプリです。通話中に目の前のものを撮影し、同じチャットに写真と質問を送ると、グラス越しに回答を聞けます。iPhoneだけで通話したり、ログインせずにグラスのカメラを使ったりすることもできます。
 
+**[初めてのインストールガイド](docs/installation/INSTALL.ja.md)** · [AIエージェント用の依頼文](docs/installation/INSTALL.ja.md#ai) · [困ったとき](docs/installation/INSTALL.ja.md#fix)
+
 | ホーム | 通話中 | 送信前の確認 |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/ja/home.png" width="260" alt="カメラと通話のボタン"> | <img src="docs/screenshots/ja/call.png" width="260" alt="通話中の撮影と消音操作"> | <img src="docs/screenshots/ja/review.png" width="260" alt="写真と質問の確認画面"> |
@@ -30,7 +32,7 @@ open DotGlasses.xcodeproj
 ```
 
 - **シミュレータで試す** — パッケージの取得が終わったら、スキームに **DotGlasses**、実行先にiPhoneシミュレータを選んで **⌘R**。**カメラに接続** をタップし、模擬ペアリングを承認してシャッターを押します。
-- **iPhoneで使う** — Xcodeの「Settings → Accounts」でApple開発者アカウントにサインインします。`Config/Local.xcconfig` の `DEVELOPMENT_TEAM` に自分のチームID、`APP_BUNDLE_ID` に固有のバンドルIDを設定します。開発時は有料のApple Developer Programチームで確認しました。設定ファイルや証明書、トークンは公開しないでください。
+- **iPhoneで使う** — Xcodeの「Settings → Apple Accounts」でApple開発者アカウントにサインインします。`Config/Local.xcconfig` の `DEVELOPMENT_TEAM` に自分のチームID、`APP_BUNDLE_ID` に固有のバンドルIDを設定します。開発時は有料のApple Developer Programチームで確認しました。設定ファイルや証明書、トークンは公開しないでください。
 - **署名と実行** — 「Signing & Capabilities」でチームと自動署名を確認し、`dotglasses://` は変更しません。iPhoneを接続してロックを解除し、Macを信頼します。必要に応じて[デベロッパモード](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)を有効にし、実行先をiPhoneにして **⌘R** を押します。
 - **接続方式** — **DotGlasses** はWi-Fi Awareを優先します。プロファイルが対応していない場合は **DotGlasses-SoftAP** でグラスのホットスポットを試せます。同じバンドルIDなので後からインストールした方に置き換わります。
 

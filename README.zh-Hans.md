@@ -6,6 +6,8 @@
 
 Dotcha 是一款 iPhone 应用。戴上 Ray-Ban Meta 眼镜，就能与自己的 ChatGPT Dot 通话。通话时可以拍下眼前的画面，把照片和问题发到同一个对话中，通过眼镜听取回答。也可以只用 iPhone 通话，或免登录使用眼镜相机。
 
+**[首次安装指南](docs/installation/INSTALL.zh-Hans.md)** · [AI 助手安装提示词](docs/installation/INSTALL.zh-Hans.md#ai) · [常见问题](docs/installation/INSTALL.zh-Hans.md#fix)
+
 | 首页 | 通话中 | 发送前确认 |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/zh-Hans/home.png" width="260" alt="首页的相机和通话按钮"> | <img src="docs/screenshots/zh-Hans/call.png" width="260" alt="通话时拍照、静音和挂断"> | <img src="docs/screenshots/zh-Hans/review.png" width="260" alt="预览照片和编辑问题"> |
@@ -30,7 +32,7 @@ open DotGlasses.xcodeproj
 ```
 
 1. **先体验界面**。等待 Xcode 下载依赖，选择 **DotGlasses** 方案和 iPhone 模拟器，按 **⌘R**。点 **连接相机**，确认模拟配对，按快门查看测试图。
-2. **配置真机签名**。在 Xcode 的 Settings → Accounts 中登录 Apple 开发者账号。在 `Config/Local.xcconfig` 中将 `DEVELOPMENT_TEAM` 设为自己的团队 ID，`APP_BUNDLE_ID` 设为唯一的反向域名标识。项目使用付费 Apple Developer Program 团队做过签名测试。请勿提交本地配置、证书、登录凭据或令牌。
+2. **配置真机签名**。在 Xcode 的 Settings → Apple Accounts 中登录 Apple 开发者账号。在 `Config/Local.xcconfig` 中将 `DEVELOPMENT_TEAM` 设为自己的团队 ID，`APP_BUNDLE_ID` 设为唯一的反向域名标识。项目使用付费 Apple Developer Program 团队做过签名测试。请勿提交本地配置、证书、登录凭据或令牌。
 3. **安装到 iPhone**。在 Signing & Capabilities 中检查团队、标识和自动签名，保留 `dotglasses://` 回调地址。连接并解锁 iPhone，信任 Mac，按提示开启 [Apple 开发者模式](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)。将运行目标切换为 iPhone，再按 **⌘R**。
 4. **选择连接方式**。优先使用 **DotGlasses** 方案连接 Wi-Fi Aware。如果签名描述文件不支持这一能力，可用 **DotGlasses-SoftAP** 测试眼镜热点。两者的应用标识相同，后安装的版本会替换前一个。
 

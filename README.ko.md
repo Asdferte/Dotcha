@@ -6,6 +6,8 @@
 
 **Dotcha**는 Ray-Ban Meta로 보는 장면을 개인 ChatGPT Dot에게 말로 물어보는 iPhone 앱입니다. 안경에서 통화하고, 음성 명령으로 사진 한 장을 같은 Dot 대화에 보낼 수 있습니다. Wi-Fi Aware를 우선하며 안경 핫스팟 연결도 지원합니다.
 
+**[처음 설치하는 분을 위한 안내서](docs/installation/INSTALL.ko.md)** · [AI 에이전트용 설치 프롬프트](docs/installation/INSTALL.ko.md#ai) · [문제 해결](docs/installation/INSTALL.ko.md#fix)
+
 OpenAI와 Meta의 공식 앱이 아닌 개인 개발용 프로젝트입니다. 음성 통화와 사진 질문은 ChatGPT의 비공식 웹 인터페이스를 사용하므로 계정이나 서비스 변경에 따라 동작이 달라질 수 있습니다.
 
 | 홈 | 음성 통화 | 사진 질문 |
@@ -32,7 +34,7 @@ open DotGlasses.xcodeproj
 ~~~
 
 1. **시뮬레이터에서 둘러보기** — 패키지를 내려받은 뒤 Xcode에서 `DotGlasses` 스킴과 iPhone 시뮬레이터를 선택하고 **⌘R**을 누르세요. **카메라 연결**을 누르고 모의 페어링을 승인하면 로그인 없이 촬영을 체험할 수 있습니다.
-2. **개발 서명 설정** — Xcode의 **Settings → Accounts**에서 Apple 개발자 계정으로 로그인하세요. `Config/Local.xcconfig`의 `DEVELOPMENT_TEAM`과 `APP_BUNDLE_ID`에 자신의 개발팀 ID와 고유한 번들 ID를 넣고 **Signing & Capabilities**에서 자동 서명을 확인하세요. 로컬 설정 파일과 인증서, 로그인 정보는 Git에 추가하지 마세요.
+2. **개발 서명 설정** — Xcode의 **Settings → Apple Accounts**에서 Apple 개발자 계정으로 로그인하세요. `Config/Local.xcconfig`의 `DEVELOPMENT_TEAM`과 `APP_BUNDLE_ID`에 자신의 개발팀 ID와 고유한 번들 ID를 넣고 **Signing & Capabilities**에서 자동 서명을 확인하세요. 로컬 설정 파일과 인증서, 로그인 정보는 Git에 추가하지 마세요.
 3. **실기기 설치** — iPhone을 연결하고 잠금을 푼 뒤 Mac을 신뢰하세요. 요청이 뜨면 [iPhone 개발자 모드](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)를 켜세요. 실행 대상으로 iPhone을 선택하고 **⌘R**을 누르세요. Wi-Fi Aware 서명이 안 되면 `DotGlasses-SoftAP` 스킴으로 안경 핫스팟을 시험할 수 있습니다. 같은 번들 ID를 사용하므로 기존 설치를 교체합니다.
 4. 실제 안경은 [첫 촬영](#첫-촬영) 안내에 따라 연결합니다. 개인 Dot을 사용하려면 [첫 통화 안내](#내-dot과-처음-통화하기)를 확인하세요.
 

@@ -6,6 +6,8 @@
 
 Call your personal ChatGPT Dot from Ray-Ban Meta glasses. During a call, you can take one photo, ask about it in the same chat, and listen for the answer through your glasses. You can also use the camera on its own or make a voice call with just an iPhone.
 
+**[First installation guide](docs/installation/INSTALL.md)** · [AI installation prompt](docs/installation/INSTALL.md#ai) · [Troubleshooting](docs/installation/INSTALL.md#fix)
+
 [Install](#install) · [Connect the glasses](#connect-the-glasses) · [Make a call](#make-a-call) · [Ask about a photo](#ask-about-a-photo) · [Go hands-free](#go-hands-free) · [Troubleshooting](#troubleshooting)
 
 | Home | Voice call | Photo review |
@@ -47,7 +49,7 @@ open DotGlasses.xcodeproj
 
 ### 2. Set up signing for your iPhone
 
-1. In **Xcode → Settings → Accounts**, sign in with your Apple developer account. The device build was tested with a paid Apple Developer Program team.
+1. In **Xcode → Settings → Apple Accounts**, sign in with your Apple developer account. The device build was tested with a paid Apple Developer Program team.
 2. From the repository root, run the following command once. It preserves an existing local configuration.
 
    ```sh

@@ -6,6 +6,8 @@
 
 Dotcha te permite llamar a tu Dot personal de ChatGPT desde unas Ray-Ban Meta. Durante la llamada puedes hacer una foto, enviarla con una pregunta al mismo chat y escuchar la respuesta por las gafas. También puedes llamar solo con el iPhone o usar la cámara de las gafas sin iniciar sesión.
 
+**[Guía para la primera instalación](docs/installation/INSTALL.es.md)** · [Instrucciones para un agente de IA](docs/installation/INSTALL.es.md#ai) · [Solución de problemas](docs/installation/INSTALL.es.md#fix)
+
 | Inicio | Llamada | Revisión de la foto |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/es/home.png" width="260" alt="Acceso a la cámara y a las llamadas"> | <img src="docs/screenshots/es/call.png" width="260" alt="Controles de cámara, micrófono y llamada"> | <img src="docs/screenshots/es/review.png" width="260" alt="Foto y pregunta antes de enviarlas"> |
@@ -30,7 +32,7 @@ open DotGlasses.xcodeproj
 ```
 
 1. **Prueba en el simulador.** Espera a que Xcode descargue las dependencias. Elige el esquema **DotGlasses** y un simulador de iPhone. Pulsa **⌘R**, toca **Conectar cámara**, confirma el enlace simulado y pulsa el disparador para ver una imagen de prueba.
-2. **Configura la firma.** En Xcode, inicia sesión en Settings → Accounts con tu cuenta de desarrollador de Apple. En `Config/Local.xcconfig`, asigna a `DEVELOPMENT_TEAM` el ID de tu equipo y a `APP_BUNDLE_ID` un identificador único de dominio inverso. Las pruebas de firma se realizaron con un equipo del Apple Developer Program de pago. Mantén en privado la configuración local, los certificados y las credenciales.
+2. **Configura la firma.** En Xcode, inicia sesión en Settings → Apple Accounts con tu cuenta de desarrollador de Apple. En `Config/Local.xcconfig`, asigna a `DEVELOPMENT_TEAM` el ID de tu equipo y a `APP_BUNDLE_ID` un identificador único de dominio inverso. Las pruebas de firma se realizaron con un equipo del Apple Developer Program de pago. Mantén en privado la configuración local, los certificados y las credenciales.
 3. **Instala en el iPhone.** Comprueba el equipo y la firma automática en Signing & Capabilities. Conserva el esquema `dotglasses://`. Conecta y desbloquea el iPhone, confirma que confías en el Mac y activa el [modo de desarrollador de Apple](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) si se solicita. Selecciona el iPhone como destino y pulsa **⌘R**.
 4. **Elige la conexión.** El esquema **DotGlasses** da prioridad a Wi-Fi Aware. Si el perfil de firma no admite esa función, prueba el punto de acceso de las gafas con **DotGlasses-SoftAP**. Ambos usan el mismo identificador, por lo que cada instalación sustituye a la anterior.
 
