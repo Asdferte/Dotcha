@@ -85,6 +85,22 @@ struct StandbyLengthPicker: View {
     }
 }
 
+struct QuickCaptureToggle: View {
+    @Binding var enabled: Bool
+
+    var body: some View {
+        Toggle(isOn: $enabled) {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(tr("빠른 촬영"), systemImage: "bolt.fill")
+                Text(tr("요청할 때만 미리보기로 한 장 찍어요. 작은 글씨는 고해상도 촬영을 권장해요."))
+                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(.green)
+        .accessibilityIdentifier("handsFreeQuickCapture")
+    }
+}
+
 struct PhotoSizePicker: View {
     @Binding var selection: SessionMetrics.Size
     let segmented: Bool
@@ -278,6 +294,7 @@ struct PreferencesView: View {
                 }
                 AutomationSection(log: remote.recoveryLog)
                 Section {
+                    QuickCaptureToggle(enabled: $metrics.quickCapture)
                     PhotoSizePicker(selection: $metrics.size, segmented: false)
                     Picker(tr("통화 중 안내음"), selection: $volume) {
                         ForEach(CueVolume.allCases, id: \.rawValue) { v in Text(v.title).tag(v.rawValue) }

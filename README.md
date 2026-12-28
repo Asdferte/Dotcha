@@ -118,6 +118,8 @@ For a single spoken request, choose **Ask by voice**, then **Review first** or *
 
 ## Go hands-free
 
+**Quick capture** is optional. Enable it in **Settings → Hands-free** or **Speed and battery → Hands-free photos**. On the next hands-free photo request, Dotcha opens a brief preview stream, requests one JPEG when the first frame arrives, and closes the camera. Only the still photo and question go to your Dot. There is no automatic second shot. Leave it off for high resolution, especially for small text. Manual shots and the upload size setting are independent. Compare request-to-receipt times at the same upload size, including the wait for the first frame.
+
 Start with the phone unlocked. During a call, check that your registered glasses are connected for Bluetooth call audio, unmute, then tap **Enable hands-free** → **Allow while locked**. Grant speech recognition access. Wait for three short tones before locking the iPhone.
 
 Use the exact phrases in the row for your app language. **The first command sends one photo immediately.** For a two-step request, ask the short question, wait for the confirmation tone, then say the confirmation within ten seconds. To cancel, let the request expire.

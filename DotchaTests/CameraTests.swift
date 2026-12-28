@@ -258,9 +258,15 @@ extension CameraTests {
         // M6 must use the selected glasses, even when a new camera session starts in the background.
         model.backgrounded = true
         if let id = model.glassesID {
-            for _ in 0..<2 {
+            for mode in [CaptureMode.full, .preview, .preview, .full] {
+                let original = model.mode
+                let count = model.measurements.count
                 var outcome: Result<Shot, VoiceFailure>?
-                model.takeDotPhoto(allowBackground: true, glasses: id) { outcome = $0 }
+                model.takeDotPhoto(allowBackground: true, glasses: id, captureMode: mode) {
+                    XCTAssertNil(outcome)
+                    outcome = $0
+                }
+                XCTAssertEqual(model.mode, mode)
                 XCTAssertFalse(model.matchesRequestedGlasses("different-identifier"))
                 XCTAssertFalse(model.matchesRequestedGlasses(nil))
                 for _ in 0..<200 {
@@ -272,6 +278,11 @@ extension CameraTests {
                 case .failure(let error): XCTFail(error.message)
                 case nil: XCTFail("Timed out waiting for the selected glasses")
                 }
+                XCTAssertEqual(model.measurements.count, count + 1)
+                XCTAssertEqual(model.measurements.first?.mode, mode)
+                XCTAssertEqual(model.mode, original)
+                XCTAssertNil(model.latest)
+                XCTAssertNil(model.preview)
                 XCTAssertNil(model.requestedGlassesID)
                 XCTAssertFalse(model.mayUseCamera)
                 try await model.waitForCameraRelease()

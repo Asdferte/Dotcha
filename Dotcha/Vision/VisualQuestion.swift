@@ -469,8 +469,9 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
         phase = .capturing
         let id = token
         self.camera = camera
+        var captureMode = CaptureMode.full
         if handsFree {
-            metrics.startPhoto(at: start, background: camera.backgrounded)
+            captureMode = metrics.startPhoto(at: start, background: camera.backgrounded)
             note(.capture)
             sounds.play(.capture)
             let limit = requestLimit
@@ -481,7 +482,7 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
                 stopHandsFree(step + tr(" 시간이 지났어요. 잠금을 풀고 연결 상태를 확인하세요."))
             }
         }
-        camera.takeDotPhoto(allowBackground: handsFree, glasses: handsFreeGlassesID) { [weak self] result in
+        camera.takeDotPhoto(allowBackground: handsFree, glasses: handsFreeGlassesID, captureMode: captureMode) { [weak self] result in
             guard let self, token == id, phase == .capturing else { return }
             if !handsFree { self.camera = nil }
             switch result {

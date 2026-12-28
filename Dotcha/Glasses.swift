@@ -277,7 +277,25 @@ extension CameraModel {
                 model.fail(tr("미리보기가 중단됐어요. 다시 연결하세요."))
             }
         }
-        listen(stream.photoDataPublisher, token) { model, photo in model.receive(photo.data, token) }
+        listen(stream.photoDataPublisher, token) { model, photo in model.receiveFromGlasses(photo.data, token) }
+        if takingDotPhoto {
+            // The first frame signals readiness only. Never display, cache or
+            // upload video frames. markReady issues a single JPEG request.
+            recordDotStage(.firstFrame)
+            let (ready, signal) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+            listeners.append(stream.videoFramePublisher.listen { _ in
+                signal.yield(())
+                signal.finish()
+            })
+            sessionTasks.append(Task { [weak self] in
+                for await _ in ready {
+                    guard !Task.isCancelled, let self, generation == token, takingDotPhoto else { return }
+                    markReady()
+                }
+            })
+            stream.start()
+            return
+        }
         // Keep only the newest frame when the display or decoder falls behind.
         let (frames, sink) = AsyncStream<VideoFrame>.makeStream(bufferingPolicy: .bufferingNewest(1))
         listeners.append(stream.videoFramePublisher.listen { frame in sink.yield(frame) })
@@ -308,13 +326,15 @@ extension CameraModel {
             }
             model.progress = progress.fraction
         }
-        listen(photo.photoDataPublisher, token) { model, photo in
-            guard model.matchesRequestedGlasses(model.session?.deviceId) else {
-                model.fail(tr("리모컨에 연결한 안경이 바뀌었습니다."))
-                return
-            }
-            model.receive(photo.imageData, token)
-        }
+        listen(photo.photoDataPublisher, token) { model, photo in model.receiveFromGlasses(photo.imageData, token) }
         photo.start()
+    }
+
+    private func receiveFromGlasses(_ data: Data, _ token: UUID) {
+        guard matchesRequestedGlasses(session?.deviceId) else {
+            fail(tr("리모컨에 연결한 안경이 바뀌었습니다."))
+            return
+        }
+        receive(data, token)
     }
 }

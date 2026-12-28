@@ -2,6 +2,24 @@ import XCTest
 @testable import DotGlasses
 
 @MainActor final class MetricsTests: XCTestCase {
+    func testQuickCaptureIsOptInAndGroupedSeparatelyForSameUploadSize() {
+        let defaults = UserDefaults.standard
+        let key = "handsFreeQuickCapture"
+        let previous = defaults.object(forKey: key)
+        defer { defaults.set(previous, forKey: key) }
+        defaults.removeObject(forKey: key)
+        let metrics = SessionMetrics()
+        XCTAssertEqual(metrics.startPhoto(at: .now, background: true), .full)
+        metrics.quickCapture = true
+        XCTAssertTrue(SessionMetrics().quickCapture)
+        metrics.accepted(17, confirmed: true)
+        XCTAssertEqual(metrics.startPhoto(at: .now, background: true), .preview)
+        metrics.quickCapture = false
+        metrics.accepted(9, confirmed: true)
+        XCTAssertEqual(metrics.photos(for: .full, size: metrics.size).compactMap(\.accepted), [17])
+        XCTAssertEqual(metrics.photos(for: .preview, size: metrics.size).compactMap(\.accepted), [9])
+    }
+
     func testChangingSizePreservesRunningRequestAndGroupsLaterMeasurements() {
         let previous = UserDefaults.standard.object(forKey: "photoSize")
         defer { UserDefaults.standard.set(previous, forKey: "photoSize") }

@@ -86,6 +86,9 @@ struct VisualPanel: View {
                 Text(tr("10초 안에 “찍어 줘”라고 말하세요.\n“취소”하거나 대답하지 않으면 찍지 않습니다."))
                 Button(tr("이번 질문 취소")) { visual.dismissConfirmation() }.buttonStyle(.bordered)
             } else if visual.phase == .ready {
+                if visual.metrics.quickCapture {
+                    Label(tr("빠른 촬영"), systemImage: "bolt.fill").font(.subheadline.weight(.medium))
+                }
                 Label(visual.armed ? tr("한국어 요청 대기 중") : tr("다음 요청 준비 중"), systemImage: "waveform")
                     .foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 12) {

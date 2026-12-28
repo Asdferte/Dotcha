@@ -55,6 +55,7 @@ struct MetricsView: View {
             List {
                 Section {
                     PhotoSizePicker(selection: $metrics.size, segmented: true)
+                    QuickCaptureToggle(enabled: $metrics.quickCapture)
                 } header: { Text(tr("핸즈프리 사진")) }
                 footer: {
                     Text(tr("다음 촬영부터 적용돼요. 절약은 전송 크기와 화질을 낮춰요. 작은 글씨에는 기본을 권장해요."))
@@ -115,34 +116,40 @@ struct MetricsView: View {
         }.font(.footnote).accessibilityElement(children: .combine)
     }
 
+    @ViewBuilder private func photoGroup(_ mode: CaptureMode, size: SessionMetrics.Size) -> some View {
+        let group = metrics.photos(for: mode, size: size)
+        if let first = group.first {
+            let accepted = group.compactMap(\.accepted)
+            VStack(alignment: .leading, spacing: 8) {
+                let count = Text(tr("접수 %@ / %@", accepted.count, group.count))
+                    .foregroundStyle(accepted.isEmpty ? Color.secondary : Color.ink)
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text(first.title).bold().fixedSize()
+                        Spacer(minLength: 8)
+                        count.fixedSize()
+                    }
+                    VStack(alignment: .leading) { Text(first.title).bold(); count }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier((mode == .preview ? "quickPhotoSummary" : "photoSummary") + String(size.pixels))
+                summary(tr("사진 수신"), group.compactMap(\.arrival))
+                summary(tr("메시지 접수"), accepted)
+                summary(tr("다음 음성 신호"), group.compactMap(\.output))
+            }.font(.subheadline)
+        }
+    }
+
     @ViewBuilder private var photoSummary: some View {
         let items = metrics.photos
         Section {
             if items.isEmpty {
                 Text(tr("핸즈프리에서 “안경으로 확인해 줘”라고 말해 보세요.")).foregroundStyle(.secondary)
             } else {
-                ForEach(SessionMetrics.Size.allCases, id: \.self) { size in
-                    let group = items.filter { $0.size == size }
-                    let accepted = group.compactMap(\.accepted)
-                    if !group.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            let count = Text(tr("접수 %@ / %@", accepted.count, group.count))
-                                .foregroundStyle(accepted.isEmpty ? Color.secondary : Color.ink)
-                            ViewThatFits(in: .horizontal) {
-                                HStack {
-                                    Text(tr(size.rawValue)).bold().fixedSize()
-                                    Spacer(minLength: 8)
-                                    count.fixedSize()
-                                }
-                                VStack(alignment: .leading) { Text(tr(size.rawValue)).bold(); count }
-                            }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityIdentifier("photoSummary\(size.pixels)")
-                            summary(tr("사진 수신"), group.compactMap(\.arrival))
-                            summary(tr("메시지 접수"), accepted)
-                            summary(tr("다음 음성 신호"), group.compactMap(\.output))
-                        }.font(.subheadline)
+                ForEach(CaptureMode.allCases, id: \.self) { mode in
+                    ForEach(SessionMetrics.Size.allCases, id: \.self) { size in
+                        photoGroup(mode, size: size)
                     }
                 }
                 ForEach(items) { item in
@@ -151,7 +158,7 @@ struct MetricsView: View {
                         LabeledContent(tr("촬영 요청 → 수신"), value: seconds(item.arrival))
                         if let shutter = item.shutterToPhone, let arrival = item.arrival {
                             VStack(alignment: .leading, spacing: 5) {
-                                LabeledContent(tr("카메라 준비 등"), value: seconds(arrival - shutter))
+                                LabeledContent(item.captureMode == .preview ? tr("요청 → 첫 화면") : tr("카메라 준비 등"), value: seconds(arrival - shutter))
                                 LabeledContent(tr("셔터 → 사진 데이터 수신"), value: seconds(shutter))
                             }.frame(maxWidth: .infinity, alignment: .leading)
                             .font(.caption).foregroundStyle(.secondary).padding(.leading, 12)
@@ -182,14 +189,14 @@ struct MetricsView: View {
                         ViewThatFits(in: .horizontal) {
                             HStack {
                                 Text(item.time, format: .dateTime.hour().minute().second())
-                                Text(tr(item.size.rawValue))
+                                Text(item.title)
                                 if item.background { Text(tr("배경")).foregroundStyle(.secondary) }
                                 Spacer()
                                 Text(item.accepted == nil ? tr(item.result.rawValue) : seconds(item.accepted))
                             }.fixedSize(horizontal: true, vertical: false)
                             VStack(alignment: .leading) {
                                 Text(item.time, format: .dateTime.hour().minute().second())
-                                Text(tr(item.size.rawValue) + (item.background ? tr(" · 배경") : ""))
+                                Text(item.title + (item.background ? tr(" · 배경") : ""))
                                 Text(item.accepted == nil ? tr(item.result.rawValue) : seconds(item.accepted))
                             }
                         }.frame(maxWidth: .infinity, alignment: .leading)

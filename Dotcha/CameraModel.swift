@@ -6,6 +6,8 @@ import MWDATCamera
 
 enum CaptureMode: String, CaseIterable {
     case preview = "미리보기", full = "고해상도"
+
+    var handsFreeTitle: String { self == .preview ? tr("빠른 촬영") : tr("고해상도") }
 }
 
 struct Shot: Identifiable {
@@ -80,6 +82,7 @@ final class CameraModel {
     // transcript, photo, account, device identifier or pairing information.
     enum DotPhotoStage: String {
         case permission = "카메라 권한", connecting = "안경 연결", camera = "카메라 연결"
+        case firstFrame = "첫 화면 대기 중"
         case shutter = "촬영 요청", receiving = "사진 수신 중", received = "안경 사진 수신"
         case closing = "카메라 연결 종료 중"
         case upload = "사진 업로드", post = "메시지 전송", accepted = "메시지 접수"
@@ -145,7 +148,7 @@ final class CameraModel {
     var takingDotPhoto: Bool { forDot != nil }
     var mayUseCamera: Bool { !backgrounded || (takingDotPhoto && allowBackgroundShot) }
 
-    func takeDotPhoto(allowBackground: Bool = false, glasses: String? = nil,
+    func takeDotPhoto(allowBackground: Bool = false, glasses: String? = nil, captureMode: CaptureMode = .full,
                       _ completion: @escaping (Result<Shot, VoiceFailure>) -> Void) {
         guard registered, !active, !backgrounded || allowBackground, !reviewing, !registering else {
             completion(.failure(VoiceFailure(tr("안경 등록과 연결 상태를 확인한 뒤 앱을 열고 다시 시도하세요."))))
@@ -156,7 +159,7 @@ final class CameraModel {
         allowBackgroundShot = allowBackground
         forDot = completion
         recordDotStage(.permission)
-        mode = .full
+        mode = captureMode
         start()
     }
 

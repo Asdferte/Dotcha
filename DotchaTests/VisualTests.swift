@@ -328,6 +328,60 @@ extension VisualTests {
         return v
     }
 
+    func testQuickCaptureUsesOnePreviewShotOnlyWhileHandsFree() async throws {
+        let previous = UserDefaults.standard.object(forKey: "handsFreeQuickCapture")
+        defer { UserDefaults.standard.set(previous, forKey: "handsFreeQuickCapture") }
+        let data = try XCTUnwrap(CameraModel.example().jpegData(compressionQuality: 0.8))
+        let v = makeHandsFree()
+        v.metrics.quickCapture = true
+        camera.mode = .full
+        camera.backgrounded = true
+        XCTAssertFalse(camera.active)
+        listener.callback?(.success("안경으로 확인해줘"))
+        XCTAssertEqual(camera.mode, .preview)
+        XCTAssertEqual(camera.phase, .shooting)
+        let token = camera.generation
+        v.metrics.quickCapture = false
+        camera.simulated = false
+        camera.receive(data, token)
+        camera.receive(data, token)
+        XCTAssertEqual(camera.mode, .full)
+        XCTAssertFalse(camera.active)
+        XCTAssertNil(camera.preview)
+        try await waitFor { v.armed && v.sentCount == 1 }
+        XCTAssertEqual(room.uploads.count, 1)
+        XCTAssertEqual(room.submissions, room.uploads)
+        XCTAssertEqual(v.metrics.photos.first?.captureMode, .preview)
+        camera.simulated = true
+        listener.callback?(.success("안경으로 확인해줘"))
+        XCTAssertEqual(camera.mode, .full)
+        v.end()
+        XCTAssertFalse(camera.active)
+    }
+
+    func testQuickCaptureNeverRetriesOnFailureOrChangesManualCapture() {
+        let previous = UserDefaults.standard.object(forKey: "handsFreeQuickCapture")
+        defer { UserDefaults.standard.set(previous, forKey: "handsFreeQuickCapture") }
+        let v = makeHandsFree()
+        v.metrics.quickCapture = true
+        camera.mode = .full
+        listener.callback?(.success("안경으로 확인해줘"))
+        XCTAssertEqual(camera.mode, .preview)
+        let old = camera.generation
+        camera.fail("preview unavailable")
+        camera.receive(Data(), old)
+        XCTAssertFalse(v.handsFree)
+        XCTAssertFalse(camera.active)
+        XCTAssertEqual(camera.mode, .full)
+        XCTAssertEqual(v.metrics.photos.count, 1)
+        XCTAssertTrue(room.uploads.isEmpty)
+        camera.mode = .preview
+        v.capture(camera)
+        XCTAssertEqual(camera.mode, .full)
+        v.end()
+        XCTAssertEqual(camera.mode, .preview)
+    }
+
     func testHandsFreeExplicitSingleRequestOnly() {
         for text in ["안경으로 유통 기한 읽어 줘.", "안경으로 이거 설명해 줘요", "안경으로 이게 뭐야?", "안경으로 메뉴 번역해줘"] {
             XCTAssertEqual(KoreanCommand.classify(text, handsFree: true), .capture, text)

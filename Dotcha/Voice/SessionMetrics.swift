@@ -17,7 +17,9 @@ import MWDATCore
         }
         let id = UUID()
         let time: Date
+        let captureMode: CaptureMode
         let size: Size
+        var title: String { captureMode.handsFreeTitle + " · " + tr(size.rawValue) }
         let background: Bool
         let start: ContinuousClock.Instant
         var result = Result.running
@@ -36,17 +38,27 @@ import MWDATCore
         }
     }
 
+    var quickCapture = UserDefaults.standard.bool(forKey: "handsFreeQuickCapture") {
+        didSet { UserDefaults.standard.set(quickCapture, forKey: "handsFreeQuickCapture") }
+    }
     var size = Size(rawValue: UserDefaults.standard.string(forKey: "photoSize") ?? "") ?? .standard {
         didSet { UserDefaults.standard.set(size.rawValue, forKey: "photoSize") }
     }
     private(set) var photos: [Photo] = []
     @ObservationIgnored private var awaitingOutput = false
 
-    func startPhoto(at start: ContinuousClock.Instant, background: Bool) {
+    @discardableResult
+    func startPhoto(at start: ContinuousClock.Instant, background: Bool) -> CaptureMode {
         finishPhoto()
         awaitingOutput = false
-        photos.insert(Photo(time: .now, size: size, background: background, start: start), at: 0)
+        let mode: CaptureMode = quickCapture ? .preview : .full
+        photos.insert(Photo(time: .now, captureMode: mode, size: size, background: background, start: start), at: 0)
         if photos.count > 50 { photos.removeLast() }
+        return mode
+    }
+
+    func photos(for mode: CaptureMode, size: Size) -> [Photo] {
+        photos.filter { $0.captureMode == mode && $0.size == size }
     }
 
     #if DEBUG && targetEnvironment(simulator)
@@ -56,16 +68,16 @@ import MWDATCore
         let sample = WebTiming(auth: 0.25, profile: 0.4, transfer: 0.7, parallel: true)
         let now = Date()
         photos = [
-            Photo(time: now, size: .standard, background: true, start: .now,
+            Photo(time: now, captureMode: .full, size: .standard, background: true, start: .now,
                   result: .attached, arrival: 5.4, prepared: 5.5, uploaded: 7, accepted: 8.3,
                   bytes: 325000, shutterToPhone: 1.5, uploadStarted: 5.6,
                   upload: .init(auth: 0.25, profile: 0.4, transfer: 0.7, parallel: false), post: sample),
-            Photo(time: now.addingTimeInterval(-60), size: .compact, background: true, start: .now,
+            Photo(time: now.addingTimeInterval(-60), captureMode: .full, size: .compact, background: true, start: .now,
                   result: .stopped),
-            Photo(time: now.addingTimeInterval(-120), size: .compact, background: true, start: .now,
+            Photo(time: now.addingTimeInterval(-120), captureMode: .full, size: .compact, background: true, start: .now,
                   result: .attached, arrival: 6.8, prepared: 6.9, uploaded: 9, accepted: 14.8,
                   bytes: 204000, shutterToPhone: 1.6),
-            Photo(time: now.addingTimeInterval(-180), size: .standard, background: false, start: .now,
+            Photo(time: now.addingTimeInterval(-180), captureMode: .full, size: .standard, background: false, start: .now,
                   result: .attached, arrival: 8.2, prepared: 8.3, uploaded: 12, accepted: 16.9,
                   bytes: 370000, shutterToPhone: 1.9)
         ]

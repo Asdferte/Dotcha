@@ -362,6 +362,40 @@ final class CaptureTests: XCTestCase {
 }
 
 extension CaptureTests {
+    func testQuickCaptureSharedAcrossSettingsAndCall() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-mockDialer", "-mockMetrics"]
+        launch(app)
+        let preferences = app.buttons["preferences"]
+        XCTAssertTrue(preferences.wait(for: \.isHittable, toEqual: true, timeout: 25))
+        preferences.tap()
+        XCTAssertTrue(app.navigationBars["사용 설정"].waitForExistence(timeout: 12))
+        let toggle = app.switches["handsFreeQuickCapture"].firstMatch
+        for _ in 0..<4 where !toggle.isHittable { app.swipeUp() }
+        XCTAssertTrue(toggle.isHittable)
+        let initial = try XCTUnwrap(toggle.value as? String)
+        let changed = initial == "0" ? "1" : "0"
+        // The identified form row includes the explanatory text. Tap the switch itself.
+        toggle.switches.firstMatch.tap()
+        XCTAssertEqual(toggle.value as? String, changed)
+        snapshot(app, "QuickCaptureSettings")
+        app.buttons["완료"].firstMatch.tap()
+        let voice = app.buttons["dotVoice"]
+        XCTAssertTrue(voice.wait(for: \.isHittable, toEqual: true, timeout: 12))
+        voice.tap()
+        let metrics = app.buttons["voiceMetrics"]
+        XCTAssertTrue(metrics.waitForExistence(timeout: 15))
+        if !metrics.isHittable { app.swipeUp() }
+        metrics.tap()
+        XCTAssertTrue(app.navigationBars["속도와 배터리"].waitForExistence(timeout: 12))
+        XCTAssertTrue(toggle.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertEqual(toggle.value as? String, changed)
+        snapshot(app, "QuickCaptureMetrics")
+        toggle.switches.firstMatch.tap()
+        XCTAssertEqual(toggle.value as? String, initial)
+    }
+
     func testDashboardSettingsAndMetricsWithoutAccount() {
         continueAfterFailure = false
         let app = XCUIApplication()
