@@ -4,7 +4,7 @@
 
 [← Dotcha](../../README.md) · [AI installation prompt](#ai) · [Troubleshooting](#fix) · [Updates](#update)
 
-You’ll use **Xcode** on a Mac to turn the files on GitHub into an app for your own iPhone. No coding experience needed. Look for **Dotcha** on GitHub and your iPhone. The project in Xcode is called **DotGlasses**.
+You’ll use **Xcode** on a Mac to turn the files on GitHub into an app for your own iPhone. No coding experience needed. The repository, Xcode project and iPhone app all use the name **Dotcha**.
 
 ## 1. Decide what you want to try
 
@@ -23,9 +23,9 @@ You’ll use **Xcode** on a Mac to turn the files on GitHub into an app for your
 ## 2. Get the files and try the simulator
 
 1. Check **Settings → General → About → iOS Version** on your phone. Compare your Mac’s ** → About This Mac** with [Xcode compatibility][compat]. Install [Xcode][xcode] from the Mac App Store. This project has been built with Xcode 27.1. Open it once, review the terms and install iOS support. For a demo, install an iOS 26.5 or newer simulator runtime under **Xcode → Settings → Components**.
-2. On the [project page][repo], click **Code → Download ZIP**. Double-click the ZIP in Downloads. Move the extracted `Dotcha-main` folder somewhere you can find later. Open it. You should see `Config` and `DotGlasses.xcodeproj` together.
-3. Double-click `DotGlasses.xcodeproj`. Only approve projects you trust. Let Xcode download Meta Wearables DAT 1.2.0 and WebRTC 159.0.0. You don’t need to add packages yourself.
-4. For a demo, choose **DotGlasses** in the toolbar’s scheme menu (the build to run), then a simulated iPhone. Click ▶ or press **⌘R**. Tap **Connect camera**, confirm mock pairing and try the shutter. A color pattern means the demo works. Click ■ in Xcode to stop.
+2. On the [project page][repo], click **Code → Download ZIP**. Double-click the ZIP in Downloads. Move the extracted `Dotcha-main` folder somewhere you can find later. Open it. You should see `Config` and `Dotcha.xcodeproj` together.
+3. Double-click `Dotcha.xcodeproj`. Only approve projects you trust. Let Xcode download Meta Wearables DAT 1.2.0 and WebRTC 159.0.0. You don’t need to add packages yourself.
+4. For a demo, choose **Dotcha** in the toolbar’s scheme menu (the build to run), then a simulated iPhone. Click ▶ or press **⌘R**. Tap **Connect camera**, confirm mock pairing and try the shutter. A color pattern means the demo works. Click ■ in Xcode to stop.
 
 <details>
 <summary>Optional Git download for easier updates</summary>
@@ -57,13 +57,13 @@ APP_BUNDLE_ID = com.youralias.dotcha7k42
 
 Use your Team ID on the first line. The second is your app’s unique identifier. Replace `youralias` and `7k42` with your own letters and digits. Use no spaces. For an update, reuse both previous values. Keep `dotglasses://` unchanged. Keep this file local. It’s excluded from Git, but a ZIP of your working folder could still include it.
 
-4. Click the blue **DotGlasses** project icon in the left sidebar. Under **TARGETS**, choose **DotGlasses → Signing & Capabilities**. Verify **Automatically manage signing**, the team and the bundle ID. If the example value still appears, check the file name and reopen the project. Avoid editing the shared project to store personal details.
+4. Click the blue **Dotcha** project icon in the left sidebar. Under **TARGETS**, choose **Dotcha → Signing & Capabilities**. Verify **Automatically manage signing**, the team and the bundle ID. If the example value still appears, check the file name and reopen the project. Avoid editing the shared project to store personal details.
 
 ## 4. Put Dotcha on the phone
 
 1. Connect your unlocked iPhone by USB. Only tap **Trust** for your own trusted Mac. Choose the physical phone in Xcode’s destination menu to start pairing. If needed, open [**Xcode → Open Developer Tool → Device Hub**][hub] or **Window → Devices and Simulators**.
 2. On iPhone open **Settings → Privacy & Security → Developer Mode**. This option can appear only after pairing starts. Read [Apple’s security notice][pair], enable the switch, restart and confirm **Enable** with your passcode on the phone.
-3. In Xcode check **DotGlasses** and your physical iPhone again. Press **⌘R**. [Automatic signing][run] can register the phone and create its provisioning profile, the permission to run this build.
+3. In Xcode check **Dotcha** and your physical iPhone again. Press **⌘R**. [Automatic signing][run] can register the phone and create its provisioning profile, the permission to run this build.
 4. **Success** means you see **Dotcha** and *Your Dot just got eyes.* on the phone. Stop in Xcode, unplug and reopen Dotcha from the Home Screen. You can stop here without signing in or making a call.
 
 | Sign in | Your Dot | Ready to call |
@@ -93,7 +93,7 @@ Tap **Sign in to ChatGPT**. Check the site address before signing in. After retu
 | No phone or no Developer Mode | Unlock, try a data cable and start pairing in Xcode. Check iOS support in Components. |
 | `Failed to register bundle identifier` | For a first install, pick a more distinctive ID. For an update, verify the original team and ID before changing anything. |
 | `No profiles` or `Signing requires a development team` | Check the local file, team membership, pending agreements and automatic signing. Select the phone and retry. |
-| Missing Wi-Fi Aware entitlement | Choose **DotGlasses-SoftAP** in the scheme menu and run again. It uses the glasses hotspot, still needs paid capabilities and replaces the default build. Choose **DotGlasses** to switch back. |
+| Missing Wi-Fi Aware entitlement | Choose **Dotcha-SoftAP** in the scheme menu and run again. It uses the glasses hotspot, still needs paid capabilities and replaces the default build. Choose **Dotcha** to switch back. |
 | Package download failed | Check internet access. In **File → Packages**, resolve package versions again. Don’t upgrade the pinned dependencies. |
 | Glasses mode missing or registration fails | Check the linked account, firmware and Meta AI updates. Reconnect the glasses and check the switch again. See [Meta setup][dat]. |
 | Dot not found or microphone denied | Verify the account and personal workspace in ChatGPT. Retry after the page loads. For microphone access, open **Settings → Apps → Dotcha**. |
@@ -127,7 +127,7 @@ Help me install Dotcha on my own connected iPhone. Explain each manual step in p
 Read docs/installation/INSTALL.md and README.md. Check Xcode, iOS support, signing and the physical phone. Ask if the device or team is ambiguous.
 Preserve my changes and existing installation. Only create or edit Config/Local.xcconfig, using the example if missing. Keep existing IDs. For a new install help me choose a unique ID. For Git clones, check that Git ignores it. For a ZIP, check .gitignore without initializing Git. Never display or upload private values, credentials, device IDs or logs.
 Let me sign in, approve pairing and enable Developer Mode myself. Do not pay, enroll, revoke certificates, remove the app, change capabilities, update dependencies, commit or push.
-Build DotGlasses.xcodeproj, scheme DotGlasses, Debug, automatic signing. If Wi-Fi Aware alone blocks signing, explain SoftAP and ask before switching. If blocked, explain the first error and the next safe step.
+Build Dotcha.xcodeproj, scheme Dotcha, Debug, automatic signing. If Wi-Fi Aware alone blocks signing, explain SoftAP and ask before switching. If blocked, explain the first error and the next safe step.
 Verify signing and the bundle ID, install on the intended phone and confirm Dotcha and its version from the device. Distinguish a simulator build from a real installation. Leave ChatGPT login, calls, camera and sending to me.
 ```
 

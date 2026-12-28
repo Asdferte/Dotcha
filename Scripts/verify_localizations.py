@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / "DotGlasses"
+APP = ROOT / "Dotcha"
 LANGUAGES = ("en", "ko", "ja", "zh-Hans", "es")
 PLACEHOLDERS = re.compile(r"%(?:@|d|\.\d+f|%)|\$\{applicationName\}")
 

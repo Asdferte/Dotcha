@@ -4,7 +4,7 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-let assets = URL(fileURLWithPath: "DotGlasses/Assets.xcassets", isDirectory: true)
+let assets = URL(fileURLWithPath: "Dotcha/Assets.xcassets", isDirectory: true)
 let input = assets.appendingPathComponent("DotAvatar.imageset/DotAvatar.png")
 let output = assets.appendingPathComponent("AppIcon.appiconset/DotSpecs.png")
 guard let source = CGImageSourceCreateWithURL(input as CFURL, nil),

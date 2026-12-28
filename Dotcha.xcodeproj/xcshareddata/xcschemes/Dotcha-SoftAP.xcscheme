@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "EA6370B80263593D71283949"
-               BuildableName = "DotGlasses.app"
-               BlueprintName = "DotGlasses"
-               ReferencedContainer = "container:DotGlasses.xcodeproj">
+               BuildableName = "Dotcha.app"
+               BlueprintName = "Dotcha"
+               ReferencedContainer = "container:Dotcha.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -29,9 +29,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "D4256572733EE14A50003FD9"
-               BuildableName = "DotGlassesTests.xctest"
-               BlueprintName = "DotGlassesTests"
-               ReferencedContainer = "container:DotGlasses.xcodeproj">
+               BuildableName = "DotchaTests.xctest"
+               BlueprintName = "DotchaTests"
+               ReferencedContainer = "container:Dotcha.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -49,9 +49,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "D4256572733EE14A50003FD9"
-               BuildableName = "DotGlassesTests.xctest"
-               BlueprintName = "DotGlassesTests"
-               ReferencedContainer = "container:DotGlasses.xcodeproj">
+               BuildableName = "DotchaTests.xctest"
+               BlueprintName = "DotchaTests"
+               ReferencedContainer = "container:Dotcha.xcodeproj">
             </BuildableReference>
          </TestableReference>
          <TestableReference
@@ -59,15 +59,15 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A4F17510DA89A49CA22EB4E2"
-               BuildableName = "DotGlassesUITests.xctest"
-               BlueprintName = "DotGlassesUITests"
-               ReferencedContainer = "container:DotGlasses.xcodeproj">
+               BuildableName = "DotchaUITests.xctest"
+               BlueprintName = "DotchaUITests"
+               ReferencedContainer = "container:Dotcha.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction
-      buildConfiguration = "Debug"
+      buildConfiguration = "SoftAP"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       launchStyle = "0"

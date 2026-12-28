@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const body = readFileSync(new URL("../DotGlasses/Voice/Signal.js", import.meta.url), "utf8");
+const body = readFileSync(new URL("../Dotcha/Voice/Signal.js", import.meta.url), "utf8");
 const run = new (async () => {}).constructor(
     "action", "target", "callID", "offer", "location", "window", "fetch", body
 );

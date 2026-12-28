@@ -4,7 +4,7 @@
 
 [← Dotcha](../../README.es.md) · [Instrucciones para un agente de IA](#ai) · [Solución de problemas](#fix) · [Actualizaciones](#update)
 
-Con **Xcode** en un Mac puedes convertir los archivos de GitHub en una app para tu iPhone. No necesitas saber programar. El repositorio de GitHub y la app del iPhone se llaman **Dotcha**. En Xcode, el proyecto se llama **DotGlasses**.
+Con **Xcode** en un Mac puedes convertir los archivos de GitHub en una app para tu iPhone. No necesitas saber programar. El repositorio de GitHub, el proyecto de Xcode y la app del iPhone se llaman **Dotcha**.
 
 ## 1. Elige qué quieres probar
 
@@ -23,9 +23,9 @@ Con **Xcode** en un Mac puedes convertir los archivos de GitHub en una app para 
 ## 2. Descarga los archivos y prueba el simulador
 
 1. En el iPhone mira **Ajustes → General → Información → Versión de iOS**. En el Mac abre ** → Acerca de este Mac** y compara tu versión de macOS con la [tabla de compatibilidad de Xcode][compat]. Instala [Xcode][xcode] desde el Mac App Store. Este proyecto se ha compilado con Xcode 27.1. Ábrelo, revisa las condiciones e instala el soporte para iOS. Para probar el simulador instala también un entorno de iOS 26.5 o posterior en **Xcode → Settings → Components**.
-2. En la [página del proyecto][repo] pulsa el botón verde **Code → Download ZIP**. Haz doble clic en el ZIP en Descargas. Mueve la carpeta extraída `Dotcha-main` a un lugar fácil de recordar. Dentro verás `Config` junto a `DotGlasses.xcodeproj`.
-3. Abre `DotGlasses.xcodeproj` con doble clic. Acepta solo proyectos de confianza. Espera a que Xcode descargue Meta Wearables DAT 1.2.0 y WebRTC 159.0.0. No tienes que añadirlos a mano.
-4. Para probar la app, en la barra superior de Xcode elige **DotGlasses** como esquema (la configuración que se ejecutará) y un iPhone simulado como destino. Pulsa ▶ o **⌘R**. Toca **Conectar cámara**, confirma el enlace simulado y pulsa el disparador. Si ves una foto con barras de colores, funciona. Pulsa ■ en Xcode para detener la prueba.
+2. En la [página del proyecto][repo] pulsa el botón verde **Code → Download ZIP**. Haz doble clic en el ZIP en Descargas. Mueve la carpeta extraída `Dotcha-main` a un lugar fácil de recordar. Dentro verás `Config` junto a `Dotcha.xcodeproj`.
+3. Abre `Dotcha.xcodeproj` con doble clic. Acepta solo proyectos de confianza. Espera a que Xcode descargue Meta Wearables DAT 1.2.0 y WebRTC 159.0.0. No tienes que añadirlos a mano.
+4. Para probar la app, en la barra superior de Xcode elige **Dotcha** como esquema (la configuración que se ejecutará) y un iPhone simulado como destino. Pulsa ▶ o **⌘R**. Toca **Conectar cámara**, confirma el enlace simulado y pulsa el disparador. Si ves una foto con barras de colores, funciona. Pulsa ■ en Xcode para detener la prueba.
 
 <details>
 <summary>Alternativa con Git para facilitar las actualizaciones</summary>
@@ -57,13 +57,13 @@ APP_BUNDLE_ID = com.youralias.dotcha7k42
 
 En la primera línea pega tu Team ID. La segunda identifica tu app de forma única. Sustituye `youralias` y `7k42` por tu propia combinación de letras y números, sin espacios. Para actualizar conserva ambos valores anteriores. Mantén `dotglasses://` sin cambios. Git ignora este archivo, pero podría incluirse si comprimes toda la carpeta. No lo compartas.
 
-4. Pulsa el icono azul del proyecto **DotGlasses** en la barra lateral de Xcode. En **TARGETS → DotGlasses → Signing & Capabilities** comprueba que **Automatically manage signing** esté activado y que el equipo y el Bundle ID sean correctos. Si ves los valores de ejemplo, comprueba el nombre del archivo y vuelve a abrir el proyecto. No guardes datos personales en la configuración compartida.
+4. Pulsa el icono azul del proyecto **Dotcha** en la barra lateral de Xcode. En **TARGETS → Dotcha → Signing & Capabilities** comprueba que **Automatically manage signing** esté activado y que el equipo y el Bundle ID sean correctos. Si ves los valores de ejemplo, comprueba el nombre del archivo y vuelve a abrir el proyecto. No guardes datos personales en la configuración compartida.
 
 ## 4. Instala Dotcha en el iPhone
 
 1. Desbloquea el iPhone y conéctalo por USB. Pulsa **Confiar** solo si confías en ese Mac. Elige tu iPhone físico como destino en Xcode para iniciar el enlace. Si hace falta, abre [**Xcode → Open Developer Tool → Device Hub**][hub] o **Window → Devices and Simulators**.
 2. En el iPhone entra en **Ajustes → Privacidad y seguridad → Modo de desarrollador**. Puede que la opción solo aparezca tras iniciar el enlace. Lee el [aviso de seguridad de Apple][pair], activa el modo y reinicia el teléfono. Confirma la activación e introduce el código en el propio iPhone.
-3. Vuelve a comprobar el esquema **DotGlasses** y el iPhone de destino. Pulsa **⌘R**. La [firma automática][run] puede registrar el teléfono y crear el perfil de aprovisionamiento que permite ejecutar esta versión.
+3. Vuelve a comprobar el esquema **Dotcha** y el iPhone de destino. Pulsa **⌘R**. La [firma automática][run] puede registrar el teléfono y crear el perfil de aprovisionamiento que permite ejecutar esta versión.
 4. Cuando veas **Dotcha** y *Your Dot just got eyes.* en el teléfono, la instalación habrá terminado. Pulsa ■ en Xcode, desconecta el cable y abre Dotcha desde la pantalla de inicio. Para verificar la instalación no hace falta iniciar sesión ni llamar.
 
 | Antes de iniciar sesión | Tu Dot | Antes de llamar |
@@ -93,7 +93,7 @@ Toca **Iniciar sesión en ChatGPT**, comprueba la dirección e inicia sesión. A
 | No aparece el iPhone o el modo de desarrollador | Desbloquea, prueba un cable de datos e inicia el enlace en Xcode. Revisa el soporte de iOS en Components. |
 | `Failed to register bundle identifier` | En la primera instalación elige un ID más distintivo. Si actualizas, verifica antes el equipo y el ID originales. |
 | `No profiles` o `Signing requires a development team` | Revisa el archivo local, la membresía, los acuerdos pendientes y la firma automática. Vuelve a seleccionar el teléfono. |
-| Falta el permiso de Wi-Fi Aware | Elige **DotGlasses-SoftAP** y ejecuta de nuevo. Usa el punto de acceso de las gafas, sigue necesitando permisos de pago y sustituye la instalación. Para volver, ejecuta **DotGlasses**. |
+| Falta el permiso de Wi-Fi Aware | Elige **Dotcha-SoftAP** y ejecuta de nuevo. Usa el punto de acceso de las gafas, sigue necesitando permisos de pago y sustituye la instalación. Para volver, ejecuta **Dotcha**. |
 | Falló la descarga de paquetes | Revisa la conexión y vuelve a resolver las versiones en **File → Packages**. Conserva las versiones fijadas. |
 | Falta el modo de las gafas o falla el registro | Revisa la cuenta vinculada, Meta AI y el firmware. Vuelve a conectar las gafas y revisa el interruptor y la [guía de Meta][dat]. |
 | No aparece Dot o no funciona el micrófono | Comprueba la cuenta y el espacio personal en ChatGPT. Espera a que cargue la página. Para el micrófono abre **Ajustes → Apps → Dotcha**. |
@@ -127,7 +127,7 @@ Ayúdame a instalar Dotcha en mi iPhone conectado al Mac. Explícame cada paso m
 Lee docs/installation/INSTALL.es.md y README.es.md. Comprueba Xcode, el soporte de iOS, la firma y el teléfono físico. Pregúntame si hay dudas sobre el equipo o el dispositivo.
 Conserva mis cambios y la instalación existente. En el repositorio solo puedes crear o editar Config/Local.xcconfig. Si falta, copia el ejemplo. Respeta los ID existentes y ayúdame a elegir uno único si es la primera vez. Si usé Git, comprueba que ignore el archivo. Si usé el ZIP, revisa .gitignore sin inicializar Git. No muestres ni subas valores personales, credenciales, ID de dispositivos ni registros sin filtrar.
 Yo iniciaré sesión, confirmaré la confianza y activaré el modo de desarrollador. No pagues, contrates membresías, revoques certificados, borres la app, cambies capacidades, actualices dependencias ni hagas commit o push.
-Compila DotGlasses.xcodeproj con el esquema DotGlasses, Debug y firma automática. Si solo falla Wi-Fi Aware, explica SoftAP y pide permiso antes de cambiar. Si no puedes continuar, explica el primer error y el siguiente paso seguro.
+Compila Dotcha.xcodeproj con el esquema Dotcha, Debug y firma automática. Si solo falla Wi-Fi Aware, explica SoftAP y pide permiso antes de cambiar. Si no puedes continuar, explica el primer error y el siguiente paso seguro.
 Verifica la firma y el Bundle ID, instala en el teléfono indicado y confirma el nombre Dotcha y su versión desde el dispositivo. Distingue entre simulador e instalación real. Déjame a mí el inicio de sesión en ChatGPT, las llamadas, las fotos y los envíos.
 ```
 

@@ -4,7 +4,7 @@
 
 [← Dotcha](../../README.ko.md) · [AI 에이전트용 설치 프롬프트](#ai) · [문제 해결](#fix) · [업데이트](#update)
 
-Mac의 **Xcode**로 GitHub에서 내려받은 파일을 아이폰 앱으로 만들어 설치합니다. 코딩 경험은 필요하지 않습니다. GitHub 저장소와 아이폰 앱의 이름은 **Dotcha**이고, Xcode 프로젝트 이름은 **DotGlasses**입니다.
+Mac의 **Xcode**로 GitHub에서 내려받은 파일을 아이폰 앱으로 만들어 설치합니다. 코딩 경험은 필요하지 않습니다. GitHub 저장소, Xcode 프로젝트, 아이폰 앱의 이름은 모두 **Dotcha**입니다.
 
 ## 1. 어디까지 해보고 싶으세요?
 
@@ -23,9 +23,9 @@ Mac의 **Xcode**로 GitHub에서 내려받은 파일을 아이폰 앱으로 만�
 ## 2. 파일 받기와 무료 체험
 
 1. iPhone에서 **설정 → 일반 → 정보 → iOS 버전**을 확인하세요. Mac의 ** → 이 Mac에 관하여**에서 macOS 버전을 보고 [Xcode 호환 표][compat]와 비교합니다. Mac App Store에서 [Xcode][xcode]를 설치합니다. 이 프로젝트는 Xcode 27.1에서도 빌드했습니다. 처음 실행하면 약관을 확인하고 iOS 지원 항목을 설치하세요. 체험하려면 **Xcode → Settings → Components**에서 iOS 26.5 이상 시뮬레이터도 설치합니다.
-2. [GitHub 저장소][repo]에서 초록색 **Code → Download ZIP**을 누릅니다. 다운로드 폴더의 ZIP을 두 번 클릭하고 압축이 풀린 `Dotcha-main` 폴더를 찾기 쉬운 곳으로 옮기세요. 그 안에 `Config`와 `DotGlasses.xcodeproj`가 나란히 보이면 맞습니다.
-3. `DotGlasses.xcodeproj`를 두 번 클릭합니다. 신뢰하는 프로젝트만 열어 주세요. Xcode가 Meta Wearables DAT 1.2.0과 WebRTC 159.0.0을 자동으로 받을 때까지 기다립니다. 직접 패키지를 추가할 필요는 없습니다.
-4. 체험하려면 Xcode 상단의 실행 구성(스킴)을 **DotGlasses**로, 실행 대상을 가상 iPhone으로 선택하세요. ▶ 또는 **⌘R**을 누릅니다. **카메라 연결**을 누르고 모의 페어링을 승인한 뒤 셔터를 누르세요. 색상 막대 사진이 보이면 성공입니다. Xcode의 ■로 종료합니다.
+2. [GitHub 저장소][repo]에서 초록색 **Code → Download ZIP**을 누릅니다. 다운로드 폴더의 ZIP을 두 번 클릭하고 압축이 풀린 `Dotcha-main` 폴더를 찾기 쉬운 곳으로 옮기세요. 그 안에 `Config`와 `Dotcha.xcodeproj`가 나란히 보이면 맞습니다.
+3. `Dotcha.xcodeproj`를 두 번 클릭합니다. 신뢰하는 프로젝트만 열어 주세요. Xcode가 Meta Wearables DAT 1.2.0과 WebRTC 159.0.0을 자동으로 받을 때까지 기다립니다. 직접 패키지를 추가할 필요는 없습니다.
+4. 체험하려면 Xcode 상단의 실행 구성(스킴)을 **Dotcha**로, 실행 대상을 가상 iPhone으로 선택하세요. ▶ 또는 **⌘R**을 누릅니다. **카메라 연결**을 누르고 모의 페어링을 승인한 뒤 셔터를 누르세요. 색상 막대 사진이 보이면 성공입니다. Xcode의 ■로 종료합니다.
 
 <details>
 <summary>업데이트를 쉽게 하려면 Git으로 받기 (선택)</summary>
@@ -57,13 +57,13 @@ APP_BUNDLE_ID = com.youralias.dotcha7k42
 
 첫 줄에는 팀 ID를 붙여 넣으세요. 둘째 줄은 앱을 구별하는 고유 주소입니다. `youralias`와 `7k42`를 자신만의 영문 별칭과 숫자 조합으로 바꾸고 공백은 넣지 마세요. 기존 설치를 업데이트할 때는 원래 두 값을 유지하세요. `dotglasses://`도 그대로 둡니다. 이 파일은 Git에서 제외되지만 작업 폴더를 통째로 압축하면 포함될 수 있으니 공유하지 마세요.
 
-4. Xcode 왼쪽의 파란 **DotGlasses** 프로젝트 아이콘을 클릭하세요. **TARGETS → DotGlasses → Signing & Capabilities**에서 **Automatically manage signing**이 켜져 있고 팀과 번들 ID가 맞는지 확인합니다. 예시 값이 그대로면 파일 이름을 확인하고 프로젝트를 다시 여세요. 개인 서명 정보는 공용 프로젝트 설정에 직접 저장하지 마세요.
+4. Xcode 왼쪽의 파란 **Dotcha** 프로젝트 아이콘을 클릭하세요. **TARGETS → Dotcha → Signing & Capabilities**에서 **Automatically manage signing**이 켜져 있고 팀과 번들 ID가 맞는지 확인합니다. 예시 값이 그대로면 파일 이름을 확인하고 프로젝트를 다시 여세요. 개인 서명 정보는 공용 프로젝트 설정에 직접 저장하지 마세요.
 
 ## 4. 아이폰에 설치하기
 
 1. 데이터 케이블로 아이폰을 연결하고 잠금을 풉니다. 신뢰하는 Mac에서만 **신뢰**를 누르세요. Xcode 상단 실행 대상으로 실제 아이폰을 선택해 페어링을 시작합니다. 필요하면 [**Xcode → Open Developer Tool → Device Hub**][hub] 또는 **Window → Devices and Simulators**를 엽니다.
 2. 아이폰의 **설정 → 개인정보 보호 및 보안 → 개발자 모드**로 이동하세요. Mac과 페어링을 시작해야 메뉴가 보일 수 있습니다. [Apple의 보안 안내][pair]를 읽고 개발자 모드를 켜세요. 재시동한 뒤 **켜기**를 확인하고 암호는 아이폰에 직접 입력하세요.
-3. Xcode에서 **DotGlasses**와 본인의 실제 아이폰이 선택됐는지 확인하고 **⌘R**을 누릅니다. [자동 서명][run]이 기기를 등록하고 이 앱을 실행할 수 있는 허가 파일인 프로비저닝 프로파일을 준비합니다.
+3. Xcode에서 **Dotcha**와 본인의 실제 아이폰이 선택됐는지 확인하고 **⌘R**을 누릅니다. [자동 서명][run]이 기기를 등록하고 이 앱을 실행할 수 있는 허가 파일인 프로비저닝 프로파일을 준비합니다.
 4. 아이폰에 **Dotcha**와 *Your Dot just got eyes.*가 보이면 설치 성공입니다. Xcode에서 ■를 누르고 케이블을 뺀 뒤 아이폰 홈 화면에서 다시 열어 보세요. 설치 확인만 한다면 로그인이나 발신 없이 여기서 끝내도 됩니다.
 
 | 로그인 전 | 내 Dot 연결 후 | 통화 대기 |
@@ -93,7 +93,7 @@ APP_BUNDLE_ID = com.youralias.dotcha7k42
 | 아이폰이나 개발자 모드가 안 보임 | 잠금을 풀고 데이터 케이블을 확인한 뒤 Xcode에서 페어링을 시작하세요. Components에서 iOS 지원도 확인하세요. |
 | `Failed to register bundle identifier` | 처음 설치할 때는 더 고유한 ID로 바꾸세요. 업데이트라면 기존 팀과 ID부터 확인하세요. |
 | `No profiles` 또는 `Signing requires a development team` | 로컬 파일, 팀 가입 상태, 미승인 약관, 자동 서명을 확인하고 실제 기기를 다시 선택하세요. |
-| Wi-Fi Aware 권한 오류 | 스킴을 **DotGlasses-SoftAP**로 바꾸고 재실행하세요. 안경 핫스팟을 사용하며 유료 팀 권한이 필요합니다. 같은 앱을 교체하므로 원래대로 돌아가려면 **DotGlasses**로 다시 설치하세요. |
+| Wi-Fi Aware 권한 오류 | 스킴을 **Dotcha-SoftAP**로 바꾸고 재실행하세요. 안경 핫스팟을 사용하며 유료 팀 권한이 필요합니다. 같은 앱을 교체하므로 원래대로 돌아가려면 **Dotcha**로 다시 설치하세요. |
 | 패키지 다운로드 실패 | 인터넷 연결을 확인하고 **File → Packages**에서 패키지 버전을 다시 확인하세요. 고정 버전은 올리지 마세요. |
 | 안경 개발자 모드가 없거나 등록 실패 | 계정 연결과 Meta AI·안경 업데이트를 확인하세요. 안경을 다시 연결해 설정을 확인하고 [Meta 안내][dat]를 참고하세요. |
 | Dot을 못 찾거나 마이크가 안 됨 | ChatGPT 계정과 개인 워크스페이스를 확인하고 페이지 로딩 후 다시 시도하세요. 마이크는 **설정 → 앱 → Dotcha**에서 확인합니다. |
@@ -127,7 +127,7 @@ Mac에서 Codex나 Claude Code처럼 로컬 파일과 Xcode를 사용할 수 있
 docs/installation/INSTALL.ko.md 및 README.ko.md를 읽고 Xcode, iOS 지원, 서명과 실제 연결 기기를 확인해 줘. 대상 기기나 팀이 모호하면 먼저 물어봐.
 기존 작업과 설치를 보존해 줘. 저장소에서는 Config/Local.xcconfig만 만들거나 수정하고, 없으면 예제에서 복사해. 기존 ID를 유지하고 처음이면 고유한 ID를 정하도록 도와줘. Git으로 받았다면 추적 제외 여부를 확인해. ZIP이라면 Git을 초기화하지 말고 .gitignore만 확인해. 개인 설정값, 인증 정보, 기기 ID, 원본 로그는 출력하거나 업로드하지 마.
 로그인, 기기 신뢰, 개발자 모드 활성화는 내가 직접 할게. 결제, 가입, 인증서 폐기, 앱 삭제, 권한 구성 변경, 패키지 업데이트, 커밋, 푸시는 하지 마.
-DotGlasses.xcodeproj의 DotGlasses 스킴을 Debug와 자동 서명으로 빌드해. Wi-Fi Aware만 문제라면 SoftAP 차이를 설명하고 전환 전에 물어봐. 막히면 첫 오류와 안전한 다음 조치를 알려줘.
+Dotcha.xcodeproj의 Dotcha 스킴을 Debug와 자동 서명으로 빌드해. Wi-Fi Aware만 문제라면 SoftAP 차이를 설명하고 전환 전에 물어봐. 막히면 첫 오류와 안전한 다음 조치를 알려줘.
 서명과 번들 ID를 검증하고 지정한 아이폰에 설치한 뒤 기기에서 Dotcha 이름과 버전을 확인해 줘. 시뮬레이터 빌드와 실제 설치 결과를 구분해 줘. ChatGPT 로그인, 통화, 촬영, 전송은 내가 할게.
 ```
 

@@ -4,7 +4,7 @@
 
 [← Dotcha](../../README.ja.md) · [AIエージェント用の依頼文](#ai) · [困ったとき](#fix) · [アップデート](#update)
 
-Macの **Xcode** でGitHubから取得したファイルを自分のiPhone用のアプリにします。プログラミングの経験は不要です。GitHubのリポジトリ名とiPhoneのアプリ名は **Dotcha**、Xcodeのプロジェクト名は **DotGlasses** です。
+Macの **Xcode** でGitHubから取得したファイルを自分のiPhone用のアプリにします。プログラミングの経験は不要です。GitHubのリポジトリ、Xcodeのプロジェクト、iPhoneのアプリの名前はすべて **Dotcha** です。
 
 ## 1. 試したいことを選ぶ
 
@@ -23,9 +23,9 @@ Macの **Xcode** でGitHubから取得したファイルを自分のiPhone用の
 ## 2. ダウンロードと無料体験
 
 1. iPhoneの **設定 → 一般 → 情報 → iOSバージョン** を確認します。Macの ** → このMacについて** でmacOSのバージョンを調べ、[Xcodeの対応表][compat]と照合します。Mac App Storeから [Xcode][xcode] を入れます。このプロジェクトはXcode 27.1でビルド実績があります。初回起動時に規約を確認し、iOS用の追加ファイルを入れます。体験する場合は **Xcode → Settings → Components** でiOS 26.5以降のシミュレータも入れてください。
-2. [GitHubのページ][repo]で **Code → Download ZIP** を選びます。ダウンロードしたZIPをダブルクリックし、展開した `Dotcha-main` を見つけやすい場所に移します。中に `Config` と `DotGlasses.xcodeproj` があれば正しいフォルダです。
-3. `DotGlasses.xcodeproj` をダブルクリックします。信頼できるプロジェクトだけ開いてください。Meta Wearables DAT 1.2.0とWebRTC 159.0.0の自動ダウンロードを待ちます。手動で追加する必要はありません。
-4. 体験するには、Xcode上部の実行構成（スキーム）で **DotGlasses**、実行先で仮想iPhoneを選び、▶ または **⌘R** で起動します。**カメラに接続** をタップして模擬ペアリングを承認し、シャッターを押します。カラーバーの写真が出たら成功です。Xcodeの ■ で停止します。
+2. [GitHubのページ][repo]で **Code → Download ZIP** を選びます。ダウンロードしたZIPをダブルクリックし、展開した `Dotcha-main` を見つけやすい場所に移します。中に `Config` と `Dotcha.xcodeproj` があれば正しいフォルダです。
+3. `Dotcha.xcodeproj` をダブルクリックします。信頼できるプロジェクトだけ開いてください。Meta Wearables DAT 1.2.0とWebRTC 159.0.0の自動ダウンロードを待ちます。手動で追加する必要はありません。
+4. 体験するには、Xcode上部の実行構成（スキーム）で **Dotcha**、実行先で仮想iPhoneを選び、▶ または **⌘R** で起動します。**カメラに接続** をタップして模擬ペアリングを承認し、シャッターを押します。カラーバーの写真が出たら成功です。Xcodeの ■ で停止します。
 
 <details>
 <summary>更新しやすいGitでの取得方法（任意）</summary>
@@ -57,13 +57,13 @@ APP_BUNDLE_ID = com.youralias.dotcha7k42
 
 1行目はTeam IDです。2行目はアプリ固有の識別子です。`youralias` と `7k42` は自分だけの半角英数字に変え、空白を入れません。更新時は以前の2つの値を維持します。`dotglasses://` は変更しません。このファイルはGitの対象外ですが、フォルダごと圧縮すると含まれるので共有しないでください。
 
-4. Xcode左側の青い **DotGlasses** プロジェクトをクリックします。**TARGETS → DotGlasses → Signing & Capabilities** で **Automatically manage signing** がオンで、チームとBundle IDが正しいことを確認します。例の値のままならファイル名を確認し、プロジェクトを開き直します。個人設定を共有プロジェクトに書き込まないでください。
+4. Xcode左側の青い **Dotcha** プロジェクトをクリックします。**TARGETS → Dotcha → Signing & Capabilities** で **Automatically manage signing** がオンで、チームとBundle IDが正しいことを確認します。例の値のままならファイル名を確認し、プロジェクトを開き直します。個人設定を共有プロジェクトに書き込まないでください。
 
 ## 4. iPhoneに入れる
 
 1. iPhoneのロックを解除してUSBで接続します。信頼できるMacだけ **信頼** を選びます。Xcodeの実行先で自分の実機を選んでペアリングを開始します。必要なら [**Xcode → Open Developer Tool → Device Hub**][hub] または **Window → Devices and Simulators** を開きます。
 2. iPhoneで **設定 → プライバシーとセキュリティ → デベロッパモード** を開きます。ペアリング開始後に初めて項目が出る場合があります。[Appleの注意事項][pair]を読み、オンにして再起動します。有効化を確認し、パスコードはiPhone上で入力します。
-3. **DotGlasses** と実機が選ばれていることを確認して **⌘R** を押します。[自動署名][run]で端末の登録と、このアプリの実行を許可するプロビジョニングプロファイルの作成ができます。
+3. **Dotcha** と実機が選ばれていることを確認して **⌘R** を押します。[自動署名][run]で端末の登録と、このアプリの実行を許可するプロビジョニングプロファイルの作成ができます。
 4. iPhoneに **Dotcha** と *Your Dot just got eyes.* が出れば成功です。Xcodeで ■ を押し、ケーブルを抜いてホーム画面からもう一度開きます。インストールの確認だけならログインや通話は不要です。
 
 | ログイン前 | 接続後 | 通話待機 |
@@ -93,7 +93,7 @@ APP_BUNDLE_ID = com.youralias.dotcha7k42
 | iPhoneやデベロッパモードが見えない | ロックを解除し通信用ケーブルでペアリングを開始します。ComponentsのiOS対応も確認します。 |
 | `Failed to register bundle identifier` | 初回はもっと固有のIDを使います。更新時は変更前に元のチームとIDを確認します。 |
 | `No profiles`、`Signing requires a development team` | ローカル設定、所属、未承認の規約、自動署名を確認し、実機を選び直します。 |
-| Wi-Fi Awareの権限エラー | **DotGlasses-SoftAP** に切り替えて再実行します。グラスのホットスポットを使い、有料チームの権限が必要です。同じアプリを置き換えるため、戻すには **DotGlasses** で再実行します。 |
+| Wi-Fi Awareの権限エラー | **Dotcha-SoftAP** に切り替えて再実行します。グラスのホットスポットを使い、有料チームの権限が必要です。同じアプリを置き換えるため、戻すには **Dotcha** で再実行します。 |
 | パッケージ取得失敗 | 通信を確認し **File → Packages** でバージョンを再解決します。固定版は更新しません。 |
 | グラス側の項目がない、登録できない | アカウント連携、Meta AIとファームウェアの更新を確認し、再接続後に設定と[Metaの案内][dat]を確認します。 |
 | Dotが見つからない、マイクが使えない | ChatGPTのアカウントと個人ワークスペースを確認し、読み込み後に再試行します。マイクは **設定 → アプリ → Dotcha** で確認します。 |
@@ -127,7 +127,7 @@ Macに接続した自分のiPhoneにDotchaを入れてください。初心者�
 docs/installation/INSTALL.ja.md と README.ja.md を読み、Xcode、iOS対応、署名、接続した実機を確認してください。対象端末やチームが曖昧なら質問してください。
 既存の作業とインストールを保護し、リポジトリ内で作成・編集するのは Config/Local.xcconfig だけにしてください。なければ例をコピーし、既存IDは保持し、初回のみ固有IDを決めるのを手伝ってください。Gitの場合は追跡対象外であることを確認し、ZIPの場合はGitを初期化せず .gitignore を確認してください。個人設定値、認証情報、端末ID、生ログを表示・送信しないでください。
 ログイン、信頼の確認、開発モードの有効化は自分で行います。支払い、加入、証明書の失効、アプリ削除、権限構成変更、依存関係の更新、コミット、プッシュはしないでください。
-DotGlasses.xcodeproj の DotGlasses スキームをDebugと自動署名でビルドしてください。Wi-Fi Awareだけが障害ならSoftAPを説明して切り替え前に確認してください。進めない場合は最初のエラーと安全な次の手順を教えてください。
+Dotcha.xcodeproj の Dotcha スキームをDebugと自動署名でビルドしてください。Wi-Fi Awareだけが障害ならSoftAPを説明して切り替え前に確認してください。進めない場合は最初のエラーと安全な次の手順を教えてください。
 署名とBundle IDを検証し、指定した実機に入れてDotchaの名前とバージョンを端末上で確認してください。シミュレータと実機の結果を区別し、ChatGPTログイン、通話、撮影、送信は私に任せてください。
 ```
 

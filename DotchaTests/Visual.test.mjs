@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-const code = readFileSync(new URL("../DotGlasses/Vision/Visual.js", import.meta.url), "utf8");
+const code = readFileSync(new URL("../Dotcha/Vision/Visual.js", import.meta.url), "utf8");
 const run = new (async () => {}).constructor("action","target","operation","payload","location","window","fetch",code);
 const target = { workspace:"a", id:"dot", thread:"t" };
 const defaultProfile = { id:"dot", messaging_room_id:"room", active_root_thread_id:"t" };

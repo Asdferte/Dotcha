@@ -28,13 +28,13 @@ Necesitas un Mac con Xcode y un iPhone o simulador con iOS 26.5 o posterior. El 
 git clone https://github.com/incago/Dotcha.git
 cd Dotcha
 cp -n Config/Local.xcconfig.example Config/Local.xcconfig
-open DotGlasses.xcodeproj
+open Dotcha.xcodeproj
 ```
 
-1. **Prueba en el simulador.** Espera a que Xcode descargue las dependencias. Elige el esquema **DotGlasses** y un simulador de iPhone. Pulsa **⌘R**, toca **Conectar cámara**, confirma el enlace simulado y pulsa el disparador para ver una imagen de prueba.
+1. **Prueba en el simulador.** Espera a que Xcode descargue las dependencias. Elige el esquema **Dotcha** y un simulador de iPhone. Pulsa **⌘R**, toca **Conectar cámara**, confirma el enlace simulado y pulsa el disparador para ver una imagen de prueba.
 2. **Configura la firma.** En Xcode, inicia sesión en Settings → Apple Accounts con tu cuenta de desarrollador de Apple. En `Config/Local.xcconfig`, asigna a `DEVELOPMENT_TEAM` el ID de tu equipo y a `APP_BUNDLE_ID` un identificador único de dominio inverso. Las pruebas de firma se realizaron con un equipo del Apple Developer Program de pago. Mantén en privado la configuración local, los certificados y las credenciales.
 3. **Instala en el iPhone.** Comprueba el equipo y la firma automática en Signing & Capabilities. Conserva el esquema `dotglasses://`. Conecta y desbloquea el iPhone, confirma que confías en el Mac y activa el [modo de desarrollador de Apple](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) si se solicita. Selecciona el iPhone como destino y pulsa **⌘R**.
-4. **Elige la conexión.** El esquema **DotGlasses** da prioridad a Wi-Fi Aware. Si el perfil de firma no admite esa función, prueba el punto de acceso de las gafas con **DotGlasses-SoftAP**. Ambos usan el mismo identificador, por lo que cada instalación sustituye a la anterior.
+4. **Elige la conexión.** El esquema **Dotcha** da prioridad a Wi-Fi Aware. Si el perfil de firma no admite esa función, prueba el punto de acceso de las gafas con **Dotcha-SoftAP**. Ambos usan el mismo identificador, por lo que cada instalación sustituye a la anterior.
 
 ## Conecta las gafas y haz una foto
 

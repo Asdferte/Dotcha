@@ -6,7 +6,7 @@ enum AppIdentity {
 }
 
 @main
-struct DotGlassesApp: App {
+struct DotchaApp: App {
     @Environment(\.scenePhase) private var scenePhase
     private let standby = StandbyRecoveryController.shared
     private var model: CameraModel { standby.camera }

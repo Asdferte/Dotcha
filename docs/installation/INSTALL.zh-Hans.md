@@ -4,7 +4,7 @@
 
 [← Dotcha](../../README.zh-Hans.md) · [AI 助手安装提示词](#ai) · [常见问题](#fix) · [更新](#update)
 
-你可以用 Mac 上的 **Xcode** 把从 GitHub 下载的文件制作成 iPhone App，无需编程经验。GitHub 仓库和 iPhone 上的 App 都叫 **Dotcha**，Xcode 中的项目名是 **DotGlasses**。
+你可以用 Mac 上的 **Xcode** 把从 GitHub 下载的文件制作成 iPhone App，无需编程经验。GitHub 仓库、Xcode 项目和 iPhone 上的 App 都叫 **Dotcha**。
 
 ## 1. 先决定想试什么
 
@@ -23,9 +23,9 @@
 ## 2. 下载并免费体验
 
 1. 打开 iPhone 的 **设置 → 通用 → 关于本机 → iOS 版本**。在 Mac 上点 ** → 关于本机**，对照 [Xcode 兼容性表][compat]检查 macOS 版本。从 Mac App Store 安装 [Xcode][xcode]。本项目已用 Xcode 27.1 构建成功。首次打开时阅读条款并安装 iOS 支持组件。要试用模拟器，请在 **Xcode → Settings → Components** 中安装 iOS 26.5 或更新版本的模拟器运行环境。
-2. 前往 [GitHub 项目页][repo]，点绿色的 **Code → Download ZIP**。双击下载的 ZIP 文件，把解压得到的 `Dotcha-main` 文件夹移到容易找到的位置。打开后，应当同时看到 `Config` 和 `DotGlasses.xcodeproj`。
-3. 双击 `DotGlasses.xcodeproj`。只允许打开你信任的项目。等待 Xcode 自动下载 Meta Wearables DAT 1.2.0 和 WebRTC 159.0.0，无需手动添加。
-4. 体验时，在 Xcode 顶部的运行方案（Scheme）中选 **DotGlasses**，运行目标选一台模拟 iPhone。点 ▶ 或按 **⌘R**。点 **连接相机**，确认模拟配对后按快门。看到彩条照片即表示成功。点 Xcode 的 ■ 停止。
+2. 前往 [GitHub 项目页][repo]，点绿色的 **Code → Download ZIP**。双击下载的 ZIP 文件，把解压得到的 `Dotcha-main` 文件夹移到容易找到的位置。打开后，应当同时看到 `Config` 和 `Dotcha.xcodeproj`。
+3. 双击 `Dotcha.xcodeproj`。只允许打开你信任的项目。等待 Xcode 自动下载 Meta Wearables DAT 1.2.0 和 WebRTC 159.0.0，无需手动添加。
+4. 体验时，在 Xcode 顶部的运行方案（Scheme）中选 **Dotcha**，运行目标选一台模拟 iPhone。点 ▶ 或按 **⌘R**。点 **连接相机**，确认模拟配对后按快门。看到彩条照片即表示成功。点 Xcode 的 ■ 停止。
 
 <details>
 <summary>可选方式：用 Git 下载，方便日后更新</summary>
@@ -57,13 +57,13 @@ APP_BUNDLE_ID = com.youralias.dotcha7k42
 
 第一行填团队 ID。第二行是 App 的唯一标识符。把 `youralias` 和 `7k42` 换成自己选的英文字母和数字组合，不加空格。更新时保留原来的两个值。不要改动 `dotglasses://`。Git 会忽略该文件，但如果将整个工作文件夹打包，它仍可能被包含在内，请勿分享。
 
-4. 在 Xcode 左侧点蓝色的 **DotGlasses** 项目图标，选 **TARGETS → DotGlasses → Signing & Capabilities**。确认 **Automatically manage signing** 已勾选，团队和 Bundle ID 都正确。若还是示例值，请检查文件名并重新打开项目。不要把个人设置直接写进共享项目。
+4. 在 Xcode 左侧点蓝色的 **Dotcha** 项目图标，选 **TARGETS → Dotcha → Signing & Capabilities**。确认 **Automatically manage signing** 已勾选，团队和 Bundle ID 都正确。若还是示例值，请检查文件名并重新打开项目。不要把个人设置直接写进共享项目。
 
 ## 4. 安装到 iPhone
 
 1. 解锁 iPhone 并用 USB 数据线连接 Mac。仅在自己的可信 Mac 上点 **信任**。在 Xcode 顶部的运行目标里选中真机，开始配对。必要时打开 [**Xcode → Open Developer Tool → Device Hub**][hub] 或 **Window → Devices and Simulators**。
 2. 在 iPhone 上打开 **设置 → 隐私与安全性 → 开发者模式**。开始配对后才可能出现这个选项。阅读 [Apple 的安全提示][pair]，打开开关并重启。重启后确认启用，在手机上亲自输入锁屏密码。
-3. 在 Xcode 再次确认选择了 **DotGlasses** 和自己的真机，按 **⌘R**。[自动签名][run]可以注册设备并创建允许该版本在设备上运行的描述文件。
+3. 在 Xcode 再次确认选择了 **Dotcha** 和自己的真机，按 **⌘R**。[自动签名][run]可以注册设备并创建允许该版本在设备上运行的描述文件。
 4. 当 iPhone 显示 **Dotcha** 和 *Your Dot just got eyes.*，说明安装成功。点 Xcode 的 ■，拔掉线，再从手机主屏幕打开一次。只想验证安装的话，无需登录或拨号。
 
 | 登录前 | 已连接 Dot | 准备通话 |
@@ -93,7 +93,7 @@ APP_BUNDLE_ID = com.youralias.dotcha7k42
 | 看不到 iPhone 或开发者模式 | 解锁，确认是数据线，用 Xcode 开始配对。查看 Components 中的 iOS 支持。 |
 | `Failed to register bundle identifier` | 首次安装可换一个更独特的 ID。更新时先核对原团队和 ID。 |
 | `No profiles` 或 `Signing requires a development team` | 检查本地文件、团队资格、待确认的协议和自动签名，再选一次真机。 |
-| 缺少 Wi-Fi Aware 权限 | 改选 **DotGlasses-SoftAP** 后重新运行。它使用眼镜热点，仍需要付费团队权限，并会覆盖原版本。改回 **DotGlasses** 重新运行即可恢复。 |
+| 缺少 Wi-Fi Aware 权限 | 改选 **Dotcha-SoftAP** 后重新运行。它使用眼镜热点，仍需要付费团队权限，并会覆盖原版本。改回 **Dotcha** 重新运行即可恢复。 |
 | 下载依赖包失败 | 检查网络，在 **File → Packages** 里重新解析依赖版本。不要升级锁定的版本。 |
 | 眼镜没有开发者模式或注册失败 | 核对关联账号、Meta AI 和眼镜固件更新，重新连接检查开关，参考 [Meta 指引][dat]。 |
 | 找不到 Dot 或无法使用麦克风 | 核对 ChatGPT 账号和个人工作区，等页面加载完再试。麦克风权限在 **设置 → App → Dotcha**。 |
@@ -127,7 +127,7 @@ git pull --ff-only
 阅读 docs/installation/INSTALL.zh-Hans.md 和 README.zh-Hans.md，检查 Xcode、iOS 支持、签名和连接的真机。如果设备或团队不明确，先询问我。
 保留我的修改和现有安装。仓库内只可创建或修改 Config/Local.xcconfig，缺失时从示例复制。保留已有 ID，首次安装请协助选择唯一 ID。用 Git 克隆时确认 Git 忽略该文件。若用 ZIP 下载，只检查 .gitignore，不要初始化 Git。不要显示或上传个人配置值、凭据、设备 ID 或原始日志。
 登录、信任设备和启用开发者模式由我完成。不要付费、注册会员、撤销证书、删除 App、更改权限配置、升级依赖、提交或推送。
-用 DotGlasses.xcodeproj 的 DotGlasses 方案、Debug 和自动签名构建。若唯一障碍是 Wi-Fi Aware，请解释 SoftAP 并在切换前征得同意。遇到阻碍时说明首个错误和下一步安全操作。
+用 Dotcha.xcodeproj 的 Dotcha 方案、Debug 和自动签名构建。若唯一障碍是 Wi-Fi Aware，请解释 SoftAP 并在切换前征得同意。遇到阻碍时说明首个错误和下一步安全操作。
 验证签名和 Bundle ID 后安装到指定真机，从设备确认 Dotcha 的名称和版本。区分模拟器和真机结果。ChatGPT 登录、通话、拍摄和发送由我自己操作。
 ```
 

@@ -656,7 +656,7 @@ import XCTest
 
 extension VoiceTests {
     func testAutoStartRewearAndRelaunchRestoreOnlyPreviouslyApprovedScope() async throws {
-        let name = "DotGlassesTests." + UUID().uuidString
+        let name = "DotchaTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let original = GlassesRemote(defaults: defaults)
@@ -709,7 +709,7 @@ extension VoiceTests {
     }
 
     func testManualOptOutAndMuteForgetHandsFreePreference() async throws {
-        let name = "DotGlassesTests." + UUID().uuidString
+        let name = "DotchaTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         camera.registered = true
@@ -997,7 +997,7 @@ extension VoiceTests {
     }
 
     func testBackgroundShortcutKeepsManualOffAndHonorsExistingStandby() async throws {
-        let name = "DotGlassesTests." + UUID().uuidString
+        let name = "DotchaTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let camera = CameraModel()
@@ -1037,7 +1037,7 @@ extension VoiceTests {
     }
 
     func testBackgroundShortcutRejectsExpiredLoginAndPreservesTimers() async throws {
-        let name = "DotGlassesTests." + UUID().uuidString
+        let name = "DotchaTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let camera = CameraModel()
@@ -1071,7 +1071,7 @@ extension VoiceTests {
     }
 
     func testShortcutStatusTracksOnlyShortcutResultsAcrossRelaunchAndClear() throws {
-        let name = "DotGlassesTests." + UUID().uuidString
+        let name = "DotchaTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let log = StandbyLog(defaults: defaults)
@@ -1103,7 +1103,7 @@ extension VoiceTests {
     }
 
     func testRecoveryHistoryAndAlertPolicy() throws {
-        let name = "DotGlassesTests." + UUID().uuidString
+        let name = "DotchaTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let log = StandbyLog(defaults: defaults)
@@ -1131,7 +1131,7 @@ extension VoiceTests {
     }
 
     func testManualStopSurvivesRewearAndRestart() throws {
-        let name = "DotGlassesTests." + UUID().uuidString
+        let name = "DotchaTests." + UUID().uuidString
         let storage = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { storage.removePersistentDomain(forName: name) }
         let remote = GlassesRemote(defaults: storage)
@@ -1332,7 +1332,7 @@ extension VoiceTests {
 
 extension VoiceTests {
     func testRemoteRestoresOnlySettingsAndRejectsUnknownDurations() throws {
-        let name = "DotGlassesTests." + UUID().uuidString
+        let name = "DotchaTests." + UUID().uuidString
         let storage = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { storage.removePersistentDomain(forName: name) }
         let original = GlassesRemote(defaults: storage)

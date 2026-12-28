@@ -30,12 +30,12 @@ Mac에서 [개발 환경](#개발-환경)을 확인하고 아래 명령을 실�
 git clone https://github.com/incago/Dotcha.git
 cd Dotcha
 cp -n Config/Local.xcconfig.example Config/Local.xcconfig
-open DotGlasses.xcodeproj
+open Dotcha.xcodeproj
 ~~~
 
-1. **시뮬레이터에서 둘러보기** — 패키지를 내려받은 뒤 Xcode에서 `DotGlasses` 스킴과 iPhone 시뮬레이터를 선택하고 **⌘R**을 누르세요. **카메라 연결**을 누르고 모의 페어링을 승인하면 로그인 없이 촬영을 체험할 수 있습니다.
+1. **시뮬레이터에서 둘러보기** — 패키지를 내려받은 뒤 Xcode에서 `Dotcha` 스킴과 iPhone 시뮬레이터를 선택하고 **⌘R**을 누르세요. **카메라 연결**을 누르고 모의 페어링을 승인하면 로그인 없이 촬영을 체험할 수 있습니다.
 2. **개발 서명 설정** — Xcode의 **Settings → Apple Accounts**에서 Apple 개발자 계정으로 로그인하세요. `Config/Local.xcconfig`의 `DEVELOPMENT_TEAM`과 `APP_BUNDLE_ID`에 자신의 개발팀 ID와 고유한 번들 ID를 넣고 **Signing & Capabilities**에서 자동 서명을 확인하세요. 로컬 설정 파일과 인증서, 로그인 정보는 Git에 추가하지 마세요.
-3. **실기기 설치** — iPhone을 연결하고 잠금을 푼 뒤 Mac을 신뢰하세요. 요청이 뜨면 [iPhone 개발자 모드](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)를 켜세요. 실행 대상으로 iPhone을 선택하고 **⌘R**을 누르세요. Wi-Fi Aware 서명이 안 되면 `DotGlasses-SoftAP` 스킴으로 안경 핫스팟을 시험할 수 있습니다. 같은 번들 ID를 사용하므로 기존 설치를 교체합니다.
+3. **실기기 설치** — iPhone을 연결하고 잠금을 푼 뒤 Mac을 신뢰하세요. 요청이 뜨면 [iPhone 개발자 모드](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)를 켜세요. 실행 대상으로 iPhone을 선택하고 **⌘R**을 누르세요. Wi-Fi Aware 서명이 안 되면 `Dotcha-SoftAP` 스킴으로 안경 핫스팟을 시험할 수 있습니다. 같은 번들 ID를 사용하므로 기존 설치를 교체합니다.
 4. 실제 안경은 [첫 촬영](#첫-촬영) 안내에 따라 연결합니다. 개인 Dot을 사용하려면 [첫 통화 안내](#내-dot과-처음-통화하기)를 확인하세요.
 
 ## 0.11.0 사용 방법
@@ -125,7 +125,7 @@ open DotGlasses.xcodeproj
 | 확인음 후 “취소”, “응”, 다른 대화 또는 시간 초과 | 촬영하지 않고 대기로 복귀 |
 | “핸즈프리 꺼 주세요” | 핸즈프리와 리모컨의 자동 시작을 해제 |
 
-[확인음 듣기](DotGlasses/Vision/ConfirmPhoto.wav) · 높아졌다가 낮아지는 한 번의 소리입니다. 확인음만 들렸다면 아직 촬영하지 않은 상태입니다. 질문 후 확인음이 끝나면 “찍어 줘”라고 답합니다. 기존 촬영음 한 번, 채팅 접수음 두 번, 핸즈프리 준비음 세 번과 리모컨 복귀음은 그대로입니다.
+[확인음 듣기](Dotcha/Vision/ConfirmPhoto.wav) · 높아졌다가 낮아지는 한 번의 소리입니다. 확인음만 들렸다면 아직 촬영하지 않은 상태입니다. 질문 후 확인음이 끝나면 “찍어 줘”라고 답합니다. 기존 촬영음 한 번, 채팅 접수음 두 번, 핸즈프리 준비음 세 번과 리모컨 복귀음은 그대로입니다.
 
 **실기기 확인** · iPhone을 잠그고 안경에서 직접 요청과 확인 후 요청을 한 번씩 시험합니다. 두 번째 사진에 처음 질문이 붙었는지 확인합니다. “이거 뭐야?”를 다시 말하고 확인음 뒤 “취소”라고 한 경우와 10초 동안 아무 말도 하지 않은 경우에는 사진이 추가되지 않아야 합니다. 마지막으로 두 번 탭 종료와 재발신을 시험합니다.
 
@@ -295,17 +295,17 @@ Dotcha 단축어는 두 가지입니다. **안경 자동 연결**은 앱 화면�
 
 ## 개발 환경
 
-0.11.0 (35)부터 iPhone에 표시되는 앱 이름은 **Dotcha**입니다. Xcode 프로젝트와 스킴 이름은 `DotGlasses`를 유지합니다. 앱 이름을 바꾸면서 기존 설치의 번들 ID, Meta AI 복귀 주소 `dotglasses://`, 단축어 동작 식별자를 유지했습니다. 표시 이름은 `Config/Shared.xcconfig`의 `APP_DISPLAY_NAME`에서 설정합니다.
+Xcode 프로젝트와 기본 스킴, iPhone 앱 이름은 모두 **Dotcha**입니다. 기존 앱을 업데이트할 때는 `Config/Local.xcconfig`의 개발 팀과 번들 ID를 그대로 사용하세요. Meta AI 복귀 주소 `dotglasses://`와 단축어 동작 식별자는 변경하지 않았습니다. 앱 표시 이름은 `Config/Shared.xcconfig`의 `APP_DISPLAY_NAME`에서 설정합니다.
 
-- Xcode 27.3, iOS 26.5 이상, Swift 6, Meta Wearables DAT 1.2.0과 [WebRTC 159.0.0](https://github.com/stasel/WebRTC/tree/159.0.0) 고정. Meta의 실험 기능을 사용하므로 개인 개발용 빌드로 제한합니다. [Dot Watch](DotGlasses/Voice/DotWatch-LICENSE.txt)와 [WebRTC](DotGlasses/Voice/WebRTC-LICENSE.txt)의 라이선스를 앱 리소스에 포함합니다.
-- DotGlasses.xcodeproj를 열고 DotGlasses 스킴을 선택합니다. 새 환경에서는 Config/Local.xcconfig에 DEVELOPMENT_TEAM과 APP_BUNDLE_ID를 설정하세요. 로컬 설정 파일은 버전 관리에서 제외됩니다.
-- DotGlasses-SoftAP 스킴의 Run은 SoftAP 구성으로 실행합니다. 기본 앱과 같은 번들 ID를 사용하므로 비교 빌드가 기존 빌드를 교체합니다. 비교 후 기본 스킴으로 다시 설치합니다.
+- Xcode 27.3, iOS 26.5 이상, Swift 6, Meta Wearables DAT 1.2.0과 [WebRTC 159.0.0](https://github.com/stasel/WebRTC/tree/159.0.0) 고정. Meta의 실험 기능을 사용하므로 개인 개발용 빌드로 제한합니다. [Dot Watch](Dotcha/Voice/DotWatch-LICENSE.txt)와 [WebRTC](Dotcha/Voice/WebRTC-LICENSE.txt)의 라이선스를 앱 리소스에 포함합니다.
+- Dotcha.xcodeproj를 열고 Dotcha 스킴을 선택합니다. 새 환경에서는 Config/Local.xcconfig에 DEVELOPMENT_TEAM과 APP_BUNDLE_ID를 설정하세요. 로컬 설정 파일은 버전 관리에서 제외됩니다.
+- Dotcha-SoftAP 스킴의 Run은 SoftAP 구성으로 실행합니다. 기본 앱과 같은 번들 ID를 사용하므로 비교 빌드가 기존 빌드를 교체합니다. 비교 후 기본 스킴으로 다시 설치합니다.
 - 디버그 시뮬레이터는 자체 생성 테스트 패턴으로 시작합니다. 실기기 디버그에서는 연결 진단에서 모의 기기를 선택할 수 있습니다. 실기기용 앱에는 Meta 모의 SDK를 포함하지 않습니다. 공식 MWDATMockDevice는 테스트 타깃에서만 사용합니다.
 
 ~~~sh
 python3 Scripts/verify_localizations.py
-node --test DotGlassesTests/*.test.mjs
-xcodebuild -project DotGlasses.xcodeproj -scheme DotGlasses \
+node --test DotchaTests/*.test.mjs
+xcodebuild -project Dotcha.xcodeproj -scheme Dotcha \
   -destination 'platform=iOS Simulator,name=iPhone 17' -parallel-testing-enabled NO test
 ~~~
 
@@ -318,7 +318,7 @@ xcodebuild -project DotGlasses.xcodeproj -scheme DotGlasses \
   set -e
   for configuration in Debug SoftAP
   do
-    xcodebuild -project DotGlasses.xcodeproj -scheme DotGlasses \
+    xcodebuild -project Dotcha.xcodeproj -scheme Dotcha \
       -configuration "$configuration" -derivedDataPath .build/DD \
       -disableAutomaticPackageResolution -destination 'generic/platform=iOS' -jobs 2 build
   done

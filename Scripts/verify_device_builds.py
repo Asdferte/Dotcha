@@ -23,7 +23,7 @@ def check(condition, detail):
 
 
 def inspect(products, configuration):
-    app = products / f"{configuration}-iphoneos" / "DotGlasses.app"
+    app = products / f"{configuration}-iphoneos" / "Dotcha.app"
     check(app.is_dir(), f"{app} 빌드를 찾을 수 없습니다.")
     verification = subprocess.run(["codesign", "--verify", "--deep", "--strict", app])
     check(verification.returncode == 0, f"{configuration} 앱 서명과 Mac의 인증서 신뢰 상태를 확인하세요.")
@@ -69,12 +69,15 @@ def inspect(products, configuration):
           "앱 단축어 이름")
     for identifier, title in expected.items():
         action = actions[identifier]
+        # Preserve the Swift type names used by existing Shortcuts automations.
+        check(action["fullyQualifiedTypeName"] == f"DotGlasses.{identifier}",
+              f"{title} 단축어 타입 호환성")
         check(action["title"]["key"] == title and action["isDiscoverable"], title)
         check(action["openAppWhenRun"] is (identifier == "CallPersonalDot"), f"{title} 실행 방식")
     phrase_keys = {phrase["key"] for item in shortcuts for phrase in item["phraseTemplates"]}
     check(phrase_keys == set(read_table("en", "AppShortcuts")), "단축어 실행 문구")
     for resource in RESOURCES:
-        source = ROOT / "DotGlasses" / resource
+        source = ROOT / "Dotcha" / resource
         packaged = app / source.name
         check(packaged.is_file() and packaged.read_bytes() == source.read_bytes(), resource)
     version = info["CFBundleShortVersionString"], info["CFBundleVersion"]

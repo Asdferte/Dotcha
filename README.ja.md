@@ -28,13 +28,13 @@ Mac、Xcode、iOS 26.5以降のiPhoneまたはシミュレータを使います�
 git clone https://github.com/incago/Dotcha.git
 cd Dotcha
 cp -n Config/Local.xcconfig.example Config/Local.xcconfig
-open DotGlasses.xcodeproj
+open Dotcha.xcodeproj
 ```
 
-- **シミュレータで試す** — パッケージの取得が終わったら、スキームに **DotGlasses**、実行先にiPhoneシミュレータを選んで **⌘R**。**カメラに接続** をタップし、模擬ペアリングを承認してシャッターを押します。
+- **シミュレータで試す** — パッケージの取得が終わったら、スキームに **Dotcha**、実行先にiPhoneシミュレータを選んで **⌘R**。**カメラに接続** をタップし、模擬ペアリングを承認してシャッターを押します。
 - **iPhoneで使う** — Xcodeの「Settings → Apple Accounts」でApple開発者アカウントにサインインします。`Config/Local.xcconfig` の `DEVELOPMENT_TEAM` に自分のチームID、`APP_BUNDLE_ID` に固有のバンドルIDを設定します。開発時は有料のApple Developer Programチームで確認しました。設定ファイルや証明書、トークンは公開しないでください。
 - **署名と実行** — 「Signing & Capabilities」でチームと自動署名を確認し、`dotglasses://` は変更しません。iPhoneを接続してロックを解除し、Macを信頼します。必要に応じて[デベロッパモード](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)を有効にし、実行先をiPhoneにして **⌘R** を押します。
-- **接続方式** — **DotGlasses** はWi-Fi Awareを優先します。プロファイルが対応していない場合は **DotGlasses-SoftAP** でグラスのホットスポットを試せます。同じバンドルIDなので後からインストールした方に置き換わります。
+- **接続方式** — **Dotcha** はWi-Fi Awareを優先します。プロファイルが対応していない場合は **Dotcha-SoftAP** でグラスのホットスポットを試せます。同じバンドルIDなので後からインストールした方に置き換わります。
 
 ## グラスを登録して撮影する
 

@@ -26,7 +26,7 @@ The app language also selects the camera commands. ChatGPT and Meta AI have thei
 
 ## Install
 
-Build from source with Xcode. The installed app is named **Dotcha**. The Xcode project and default scheme are both named **DotGlasses**.
+Build from source with Xcode. The Xcode project, default scheme and installed app are all named **Dotcha**.
 
 | What you want to try | What you need |
 | --- | --- |
@@ -42,10 +42,10 @@ The project uses Swift 6 and was built with Xcode 27.3. Swift Package Manager re
 ```sh
 git clone https://github.com/incago/Dotcha.git
 cd Dotcha
-open DotGlasses.xcodeproj
+open Dotcha.xcodeproj
 ```
 
-**For a quick demo**, select the **DotGlasses** scheme and an iPhone simulator in Xcode, then press **⌘R**. The Debug build starts with simulated glasses. Tap **Connect camera**, confirm the simulated pairing and press the shutter to see a test image. You can stop here without signing in. For mock login and call screens, use the [offline UI tests](#tests).
+**For a quick demo**, select the **Dotcha** scheme and an iPhone simulator in Xcode, then press **⌘R**. The Debug build starts with simulated glasses. Tap **Connect camera**, confirm the simulated pairing and press the shutter to see a test image. You can stop here without signing in. For mock login and call screens, use the [offline UI tests](#tests).
 
 ### 2. Set up signing for your iPhone
 
@@ -63,14 +63,14 @@ open DotGlasses.xcodeproj
    APP_BUNDLE_ID = com.example.Dotcha
    ```
 
-4. In **DotGlasses → Signing & Capabilities**, check that automatic signing is enabled and the correct team and bundle ID appear. Keep the `dotglasses://` callback scheme unchanged. Keep the same team and bundle ID when updating your own build.
+4. In **Dotcha → Signing & Capabilities**, check that automatic signing is enabled and the correct team and bundle ID appear. Keep the `dotglasses://` callback scheme unchanged. Keep the same team and bundle ID when updating your own build.
 5. Connect and unlock your iPhone, trust the Mac if prompted, and select the phone as the run destination. Follow [Apple’s Developer Mode instructions](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) if Xcode asks. Press **⌘R** to build, install and launch.
 
 `Config/Local.xcconfig` is ignored by Git. Keep personal signing settings there. Never commit certificates, provisioning profiles, login cookies or tokens.
 
 ### 3. Choose a connection mode
 
-Start with **DotGlasses**. It prefers [Wi-Fi Aware](https://developer.apple.com/documentation/wifiaware) for the glasses camera. If the signing profile lacks Wi-Fi Aware support, try **DotGlasses-SoftAP** to test the glasses hotspot path. Both schemes use the same bundle ID, so installing one replaces the other. Re-run **DotGlasses** to switch back.
+Start with **Dotcha**. It prefers [Wi-Fi Aware](https://developer.apple.com/documentation/wifiaware) for the glasses camera. If the signing profile lacks Wi-Fi Aware support, try **Dotcha-SoftAP** to test the glasses hotspot path. Both schemes use the same bundle ID, so installing one replaces the other. Re-run **Dotcha** to switch back.
 
 ## Connect the glasses
 
@@ -148,12 +148,12 @@ The remote uses iOS media commands. **Next Track in Control Center can also plac
 
 | Sound | Meaning |
 | --- | --- |
-| [One long, one short](DotGlasses/Voice/RemoteReady.wav) | Ready for a remote call |
-| [Three short tones](DotGlasses/Vision/HandsFreeReady.wav) | Listening for camera commands |
-| [Rising and falling tone](DotGlasses/Vision/ConfirmPhoto.wav) | Waiting for your confirmation |
-| [One short tone](DotGlasses/Vision/Capture.wav) | Capture requested |
-| [Two short tones](DotGlasses/Vision/Sent.wav) | Message accepted |
-| [Low, long tone](DotGlasses/Vision/Stopped.wav) | Hands-free stopped or an error occurred |
+| [One long, one short](Dotcha/Voice/RemoteReady.wav) | Ready for a remote call |
+| [Three short tones](Dotcha/Vision/HandsFreeReady.wav) | Listening for camera commands |
+| [Rising and falling tone](Dotcha/Vision/ConfirmPhoto.wav) | Waiting for your confirmation |
+| [One short tone](Dotcha/Vision/Capture.wav) | Capture requested |
+| [Two short tones](Dotcha/Vision/Sent.wav) | Message accepted |
+| [Low, long tone](Dotcha/Vision/Stopped.wav) | Hands-free stopped or an error occurred |
 
 Dotcha provides two actions in Apple Shortcuts. **Call Dot** opens the app and calls your last selected Dot. **Auto-connect glasses** resumes unlimited standby on the same glasses in the background without placing a call.
 
@@ -205,9 +205,9 @@ From the repository root, run the offline JavaScript checks with a recent Node.j
 
 ```sh
 python3 Scripts/verify_localizations.py
-node --test DotGlassesTests/*.test.mjs
+node --test DotchaTests/*.test.mjs
 xcrun simctl list devices available
-xcodebuild test -project DotGlasses.xcodeproj -scheme DotGlasses \
+xcodebuild test -project Dotcha.xcodeproj -scheme Dotcha \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
   -parallel-testing-enabled NO
 ```
@@ -219,7 +219,7 @@ The UI tests exercise mock login, camera and call states. Use a real iPhone and 
   set -e
   for configuration in Debug SoftAP
   do
-    xcodebuild -project DotGlasses.xcodeproj -scheme DotGlasses \
+    xcodebuild -project Dotcha.xcodeproj -scheme Dotcha \
       -configuration "$configuration" -derivedDataPath .build/DD \
       -disableAutomaticPackageResolution -destination 'generic/platform=iOS' build
   done
@@ -229,4 +229,4 @@ The UI tests exercise mock login, camera and call states. Use a real iPhone and 
 
 ## Acknowledgments
 
-The call integration draws on [Dot Watch](https://github.com/jyh1/dot-watch/tree/82e86fb45c2bcbb8acf47471c49b9cae49a8d193). The photo attachment flow was informed by [BotArk](https://github.com/qybaihe/botark/blob/bb0d6f532abedaf8362d4b4e9c1eaf165643b58c/src/main/dot/dotClient.ts#L939-L1008). The app includes the [Dot Watch](DotGlasses/Voice/DotWatch-LICENSE.txt) and [WebRTC](DotGlasses/Voice/WebRTC-LICENSE.txt) license notices.
+The call integration draws on [Dot Watch](https://github.com/jyh1/dot-watch/tree/82e86fb45c2bcbb8acf47471c49b9cae49a8d193). The photo attachment flow was informed by [BotArk](https://github.com/qybaihe/botark/blob/bb0d6f532abedaf8362d4b4e9c1eaf165643b58c/src/main/dot/dotClient.ts#L939-L1008). The app includes the [Dot Watch](Dotcha/Voice/DotWatch-LICENSE.txt) and [WebRTC](Dotcha/Voice/WebRTC-LICENSE.txt) license notices.

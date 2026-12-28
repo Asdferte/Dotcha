@@ -28,13 +28,13 @@ Dotcha 是一款 iPhone 应用。戴上 Ray-Ban Meta 眼镜，就能与自己的
 git clone https://github.com/incago/Dotcha.git
 cd Dotcha
 cp -n Config/Local.xcconfig.example Config/Local.xcconfig
-open DotGlasses.xcodeproj
+open Dotcha.xcodeproj
 ```
 
-1. **先体验界面**。等待 Xcode 下载依赖，选择 **DotGlasses** 方案和 iPhone 模拟器，按 **⌘R**。点 **连接相机**，确认模拟配对，按快门查看测试图。
+1. **先体验界面**。等待 Xcode 下载依赖，选择 **Dotcha** 方案和 iPhone 模拟器，按 **⌘R**。点 **连接相机**，确认模拟配对，按快门查看测试图。
 2. **配置真机签名**。在 Xcode 的 Settings → Apple Accounts 中登录 Apple 开发者账号。在 `Config/Local.xcconfig` 中将 `DEVELOPMENT_TEAM` 设为自己的团队 ID，`APP_BUNDLE_ID` 设为唯一的反向域名标识。项目使用付费 Apple Developer Program 团队做过签名测试。请勿提交本地配置、证书、登录凭据或令牌。
 3. **安装到 iPhone**。在 Signing & Capabilities 中检查团队、标识和自动签名，保留 `dotglasses://` 回调地址。连接并解锁 iPhone，信任 Mac，按提示开启 [Apple 开发者模式](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)。将运行目标切换为 iPhone，再按 **⌘R**。
-4. **选择连接方式**。优先使用 **DotGlasses** 方案连接 Wi-Fi Aware。如果签名描述文件不支持这一能力，可用 **DotGlasses-SoftAP** 测试眼镜热点。两者的应用标识相同，后安装的版本会替换前一个。
+4. **选择连接方式**。优先使用 **Dotcha** 方案连接 Wi-Fi Aware。如果签名描述文件不支持这一能力，可用 **Dotcha-SoftAP** 测试眼镜热点。两者的应用标识相同，后安装的版本会替换前一个。
 
 ## 连接眼镜并拍照
 
