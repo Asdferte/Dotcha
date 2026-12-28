@@ -20,12 +20,26 @@ extension StandbyLength {
 
 struct RemoteSwitch: View {
     let remote: GlassesRemote
+    var showDuration = false
     var body: some View {
         Toggle(isOn: Binding(get: { remote.enabled }, set: { value in
             if value { remote.arm() } else { remote.disarm() }
         })) {
-            Label(tr("안경 리모컨"), systemImage: "eyeglasses").font(.headline).foregroundStyle(Color.ink)
+            Label {
+                ViewThatFits(in: .horizontal) {
+                    HStack { title }.fixedSize()
+                    VStack(alignment: .leading) { title }
+                }
+            } icon: { Image(systemName: "eyeglasses") }
+                .font(.headline).foregroundStyle(Color.ink)
         }.tint(.green)
+    }
+
+    @ViewBuilder private var title: some View {
+        Text(tr("안경 리모컨"))
+        if showDuration && remote.unlimitedStandby {
+            Text(tr("상시 대기")).font(.subheadline).foregroundStyle(Color.signal)
+        }
     }
 }
 

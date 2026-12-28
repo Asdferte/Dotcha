@@ -89,6 +89,12 @@ struct StandbyReturn {
     private(set) var mode: StandbyMode?
     var armed: Bool { mode != nil }
     private(set) var waitingForOutput = false
+    private(set) var waitingForPlaybackToEnd = false
+    var standbyHint: String {
+        waitingForPlaybackToEnd
+            ? tr("다른 앱의 재생을 멈추고 돌아오면 대기를 다시 시도합니다.")
+            : tr("안경을 연결하고 제어 센터에서 오디오 출력을 안경으로 선택하세요.")
+    }
     private(set) var requestingMicrophone = false
     var enabled: Bool { armed || waitingForOutput }
     var repeating: Bool { mode == .continuous }
@@ -103,7 +109,7 @@ struct StandbyReturn {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        standbyLength = StandbyLength(rawValue: defaults.integer(forKey: "standbyMinutes")) ?? .ten
+        standbyLength = StandbyLength(rawValue: defaults.integer(forKey: "standbyMinutes")) ?? .unlimited
     }
 
     private(set) var expiresAt: Date?
@@ -164,8 +170,13 @@ struct StandbyReturn {
             return
         }
         #endif
+        waitingForPlaybackToEnd = false
         guard camera.glassesLinked == true, let name = camera.deviceName, let port = mediaPort,
               Self.matchesGlasses(name, output: port.name) else { return }
+        if otherAudio {
+            waitingForPlaybackToEnd = true
+            return
+        }
         if AVAudioApplication.shared.recordPermission == .undetermined {
             requestingMicrophone = true
             Task {
@@ -209,6 +220,7 @@ struct StandbyReturn {
         if simulated {
             device = tr("모의 안경")
             mode = .initial
+            deadline = standbyLength.duration.map { ContinuousClock.now + $0 }
             expiresAt = standbyLength.duration.map { Date.now.addingTimeInterval($0 / .seconds(1)) }
             return
         }
@@ -473,6 +485,7 @@ struct StandbyReturn {
 
     func disarm(_ reason: String = "") {
         waitingForOutput = false
+        waitingForPlaybackToEnd = false
         pendingReturn = nil
         if metrics?.mode == .standby { metrics?.change(to: nil) }
         automatic?.revoke()

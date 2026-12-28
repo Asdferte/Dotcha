@@ -3,6 +3,10 @@ import Observation
 
 struct PersonalDot: Equatable, Codable, Identifiable {
     let workspace, id, thread, name: String
+
+    #if DEBUG && targetEnvironment(simulator)
+    static var demo: Self { Self(workspace: "demo", id: "one", thread: "DEMO01", name: tr("루나")) }
+    #endif
 }
 
 struct DotAnswer: Decodable {

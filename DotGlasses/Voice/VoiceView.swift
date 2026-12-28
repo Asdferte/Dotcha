@@ -113,13 +113,7 @@ struct LoginPage: UIViewRepresentable {
                     notice = tr("내 Dot을 다시 불러온 다음 단축어를 실행하세요.")
                     return
                 }
-                browser.open()
-                while browser.loading {
-                    try checkRequest(intent)
-                    try await Task.sleep(for: .milliseconds(100))
-                }
-                try checkRequest(intent)
-                let available = try await browser.list()
+                let available = try await dotsForRestore(intent)
                 try checkRequest(intent)
                 guard let match = available.first(where: { SavedDot($0) == previous }) else {
                     throw VoiceFailure(tr("이전에 연결한 Dot이 없습니다. 계정을 확인하세요."))
@@ -141,6 +135,24 @@ struct LoginPage: UIViewRepresentable {
         } catch {
             notice = (error as? VoiceFailure)?.message ?? tr("연결이 중단됐어요. 다시 시도하세요.")
         }
+    }
+
+    private func dotsForRestore(_ intent: VoiceRequest) async throws -> [PersonalDot] {
+        #if DEBUG && targetEnvironment(simulator)
+        if camera?.simulated == true || SavedDot.isRelaunchTest {
+            if ProcessInfo.processInfo.arguments.contains("-mockDifferentDot") {
+                return [PersonalDot(workspace: "other", id: "one", thread: "DEMO01", name: tr("루나"))]
+            }
+            return [.demo]
+        }
+        #endif
+        browser.open()
+        while browser.loading {
+            try checkRequest(intent)
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        try checkRequest(intent)
+        return try await browser.list()
     }
 
     private func checkRequest(_ intent: VoiceRequest) throws {
@@ -214,8 +226,11 @@ struct VoiceSessionEvents: ViewModifier {
 
     func body(content: Content) -> some View {
         content.onAppear { account.wireRemote(camera) }
-        .onChange(of: canArm) { _, ready in
+        .onChange(of: canArm, initial: true) { _, ready in
             if ready { remote.armIfReady(camera) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.silenceSecondaryAudioHintNotification)) { _ in
+            if canArm && remote.waitingForPlaybackToEnd { remote.armIfReady(camera) }
         }
         .onChange(of: account.browser.needsLogin) { _, expired in
             if expired {
@@ -227,7 +242,7 @@ struct VoiceSessionEvents: ViewModifier {
         .onChange(of: camera.registered) { _, _ in validateGlasses() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
-                account.request = nil
+                if account.request?.action != .open { account.request = nil }
                 call.background()
             } else if phase == .active {
                 call.foreground()
@@ -969,7 +984,7 @@ struct VoiceView: View {
     private var remoteControls: some View {
         VStack(alignment: .leading, spacing: 10) {
             RemoteSwitch(remote: remote).accessibilityIdentifier("glassesRemote")
-            if remote.waitingForOutput { Text(tr("안경을 연결하고 제어 센터에서 오디오 출력을 안경으로 선택하세요.")) }
+            if remote.waitingForOutput { Text(remote.standbyHint) }
             if !remote.message.isEmpty { warning(remote.message) }
             if remote.armed {
                 Text(remote.device + (remote.repeating ? tr(" · 연속 대기") : tr(" · 한 번만"))).privacySensitive()

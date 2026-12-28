@@ -29,6 +29,7 @@ struct CameraView: View {
     @State private var voice = false
     @State private var connecting = false
     @State private var hasSavedDot = SavedDot.load() != nil
+    @State private var checkedStartup = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var account = VoiceAccount()
     @Environment(\.dynamicTypeSize) private var textSize
@@ -73,13 +74,22 @@ struct CameraView: View {
         .padding(.horizontal, 18).padding(.vertical, 12)
         .background(Color.paper.ignoresSafeArea())
         .background {
-            if !connecting, !voice, account.selected != nil, let web = account.browser.web {
+            if !connecting, !voice, account.selected != nil || restoring, let web = account.browser.web {
                 LoginPage(view: web).frame(width: 1, height: 1).opacity(0).accessibilityHidden(true).allowsHitTesting(false)
             }
         }
         .tint(.ink)
         .accessibilityHidden(voice)
         .modifier(VoiceSessionEvents(account: account, camera: model))
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            guard phase == .active, !checkedStartup else { return }
+            checkedStartup = true
+            hasSavedDot = SavedDot.load() != nil
+            guard hasSavedDot, VoiceLaunch.shared.pending == nil, !voice, !connecting,
+                  !account.busy, account.request == nil, account.selected == nil,
+                  account.browser.web == nil else { return }
+            restoreDot()
+        }
         .onChange(of: account.selected) { _, dot in
             if dot != nil { connecting = false }
             hasSavedDot = SavedDot.load() != nil
@@ -105,14 +115,15 @@ struct CameraView: View {
             guard account.remote.armed || account.remote.pendingReturn != nil else { return }
             let content = UNMutableNotificationContent()
             content.title = AppIdentity.name
-            content.body = tr("안경 리모컨 대기가 종료됐어요. 앱을 다시 열고 내 Dot을 불러온 뒤 백그라운드에 유지해 주세요.")
+            content.body = tr("안경 리모컨 대기가 종료됐어요. 앱을 다시 열고 백그라운드에 유지해 주세요.")
             let request = UNNotificationRequest(identifier: "remoteStopped", content: content, trigger: nil)
             UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
         }
         .task(id: VoiceLaunch.shared.pending?.id) {
             let launch = VoiceLaunch.shared
             guard let request = launch.pending else { return }
-            while UIApplication.shared.applicationState != .active && ContinuousClock.now < request.deadline {
+            // A shortcut may arrive just after the home screen started restoring the same Dot.
+            while (UIApplication.shared.applicationState != .active || restoring) && ContinuousClock.now < request.deadline {
                 do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
             }
             guard !Task.isCancelled, launch.pending == request else { return }
@@ -179,6 +190,14 @@ struct CameraView: View {
         return tr("ChatGPT 로그인 열기")
     }
 
+    private var restoring: Bool { !voice && account.request?.action == .open }
+
+    private func restoreDot() {
+        let request = VoiceRequest(action: .open)
+        account.request = request
+        Task { await account.launch(request) }
+    }
+
     private func connect() {
         if opensDialer {
             if let dot = account.selected {
@@ -196,9 +215,7 @@ struct CameraView: View {
         if browser.needsLogin {
             account.reset(clear: false)
         } else if hasSavedDot && browser.web == nil {
-            let request = VoiceRequest(action: .open)
-            account.request = request
-            Task { await account.launch(request) }
+            restoreDot()
         } else if browser.web == nil {
             browser.open()
         } else if browser.origin == "chatgpt.com" {
@@ -227,7 +244,8 @@ struct CameraView: View {
             #if DEBUG && targetEnvironment(simulator)
             LoginFrame(presented: true, origin: "chatgpt.com", loading: false, busy: false,
                        issue: nil, retry: {}, fetch: {
-                account.selected = PersonalDot(workspace: "demo", id: "one", thread: "DEMO01", name: tr("루나"))
+                if SavedDot.isRelaunchTest { account.select(.demo) }
+                else { account.selected = .demo }
             }, dismissKeyboard: {}) {
                 Text(tr("시뮬레이터 · 계정 연결 없이 화면 테스트"))
             }
@@ -261,7 +279,9 @@ struct CameraView: View {
                 .frame(minHeight: proxy.size.height)
             }.scrollIndicators(.hidden)
         }
-        if !opensDialer && account.browser.web == nil && !hasSavedDot {
+        if !ready, !restoring, let issue = account.browser.issue ?? account.notice {
+            Text(issue).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        } else if !opensDialer && account.browser.web == nil && !hasSavedDot {
             Text(tr("%@는 ChatGPT에 연결하는 비공식 앱입니다.", AppIdentity.name))
                 .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
@@ -270,10 +290,14 @@ struct CameraView: View {
                 .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
         }
         HStack(spacing: 12) {
-            Button(action: connect) {
-                Label(homeAction, systemImage: ready ? "phone.fill" : "person.crop.circle")
-                    .privacySensitive().lineLimit(2).minimumScaleFactor(0.8)
-            }.buttonStyle(Primary()).accessibilityIdentifier("dotVoice")
+            if restoring {
+                ProgressView(tr("최근 Dot 확인 중")).frame(maxWidth: .infinity, minHeight: 56)
+            } else {
+                Button(action: connect) {
+                    Label(homeAction, systemImage: ready ? "phone.fill" : "person.crop.circle")
+                        .privacySensitive().lineLimit(2).minimumScaleFactor(0.8)
+                }.buttonStyle(Primary()).accessibilityIdentifier("dotVoice")
+            }
             if ready {
                 Button { voice = true } label: {
                     Image(systemName: "slider.horizontal.3").font(.title3.weight(.medium))
@@ -287,11 +311,11 @@ struct CameraView: View {
     private var homeRemote: some View {
         let remote = account.remote
         return VStack(alignment: .leading, spacing: 6) {
-            RemoteSwitch(remote: remote).accessibilityIdentifier("homeRemote")
+            RemoteSwitch(remote: remote, showDuration: true).accessibilityIdentifier("homeRemote")
             if remote.armed {
                 Text(tr("안경 두 번 탭 또는 제어 센터의 다음 곡 버튼으로 전화합니다."))
             } else if remote.waitingForOutput {
-                Text(tr("안경을 연결하고 제어 센터에서 오디오 출력을 안경으로 선택하세요."))
+                Text(remote.standbyHint)
             } else if !remote.message.isEmpty {
                 Text(remote.message)
             }

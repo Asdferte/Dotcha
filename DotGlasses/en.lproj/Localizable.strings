@@ -566,10 +566,11 @@
 "상시 대기" = "No limit";
 "시간 제한 없이 대기합니다. 음악 재생 중에는 두 번 탭이 곡을 넘길 수 있고 대기가 해제될 수 있습니다. 제어 센터의 다음 곡 버튼도 발신할 수 있습니다." = "Standby has no timeout. During music playback, double-tapping may skip a track and standby may turn off. Next Track in Control Center can also place a call.";
 "잠금 중에도 안경으로 전화하려면 앱을 완전히 종료하지 마세요." = "Keep the app in the background to call from your glasses while your phone is locked.";
-"안경 리모컨 대기가 종료됐어요. 앱을 다시 열고 내 Dot을 불러온 뒤 백그라운드에 유지해 주세요." = "Glasses remote standby ended. Reopen the app, load your Dot and keep the app in the background.";
+"안경 리모컨 대기가 종료됐어요. 앱을 다시 열고 백그라운드에 유지해 주세요." = "Glasses remote standby ended. Reopen the app and keep it in the background.";
 "통화 옵션" = "Call options";
 "%@ 통화" = "Call with %@";
 "%@에게 전화하기" = "Call %@";
 "안경으로 보고, %@에게 물어보세요." = "Look through your glasses and ask %@.";
 "안경 두 번 탭 또는 제어 센터의 다음 곡 버튼으로 전화합니다." = "Double-tap your glasses or tap Next Track in Control Center to call.";
 "안경을 연결하고 제어 센터에서 오디오 출력을 안경으로 선택하세요." = "Connect your glasses and select them as the audio output in Control Center.";
+"다른 앱의 재생을 멈추고 돌아오면 대기를 다시 시도합니다." = "Pause other media and return to the app to retry standby.";

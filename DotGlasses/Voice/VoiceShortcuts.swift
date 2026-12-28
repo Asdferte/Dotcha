@@ -12,7 +12,21 @@ struct SavedDot: Codable, Equatable {
         thread = dot.thread
     }
 
-    private static var file: URL { URL.applicationSupportDirectory.appending(path: "DotSelection.json") }
+    private static var file: URL {
+        #if DEBUG && targetEnvironment(simulator)
+        if let id = testID {
+            return URL.applicationSupportDirectory.appending(path: "DemoDot-\(id.uuidString).json")
+        }
+        #endif
+        return URL.applicationSupportDirectory.appending(path: "DotSelection.json")
+    }
+
+    #if DEBUG && targetEnvironment(simulator)
+    private static var testID: UUID? {
+        ProcessInfo.processInfo.environment["DOTCHA_RELAUNCH_TEST"].flatMap(UUID.init(uuidString:))
+    }
+    static var isRelaunchTest: Bool { testID != nil }
+    #endif
 
     static func load() -> SavedDot? {
         guard let data = try? Data(contentsOf: file) else { return nil }

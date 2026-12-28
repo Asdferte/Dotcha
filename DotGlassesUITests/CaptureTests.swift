@@ -40,6 +40,44 @@ final class CaptureTests: XCTestCase {
         }
     }
 
+    func testRelaunchRestoresOnlySavedDotAndUnlimitedStandby() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["DOTCHA_RELAUNCH_TEST"] = UUID().uuidString
+        app.launchArguments = ["-demo", "-darkUI", "-standbyMinutes", "-1"]
+        launch(app)
+        let phone = app.buttons["dotVoice"]
+        XCTAssertTrue(phone.wait(for: \.isHittable, toEqual: true, timeout: 25))
+        XCTAssertEqual(phone.label, "ChatGPT 로그인 열기")
+        phone.tap()
+        app.buttons["내 Dot 불러오기"].tap()
+        XCTAssertTrue(app.buttons["callOptions"].waitForExistence(timeout: 10))
+        app.terminate()
+
+        app.launch()
+        let remote = app.switches["homeRemote"].firstMatch
+        XCTAssertTrue(remote.waitForExistence(timeout: 25))
+        XCTAssertEqual(remote.value as? String, "1")
+        XCTAssertTrue(remote.label.contains("상시 대기"))
+        XCTAssertEqual(phone.label, "루나에게 전화하기")
+        XCTAssertFalse(app.buttons["통화 종료"].exists)
+        XCTAssertFalse(app.buttons["내 Dot 불러오기"].exists)
+        snapshot(app, "RestoredDot")
+        remote.tap()
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(remote.waitForExistence(timeout: 10))
+        XCTAssertEqual(remote.value as? String, "0")
+        app.terminate()
+
+        app.launchArguments.append("-mockDifferentDot")
+        app.launch()
+        XCTAssertTrue(app.staticTexts["이전에 연결한 Dot이 없습니다. 계정을 확인하세요."].waitForExistence(timeout: 25))
+        XCTAssertFalse(remote.exists)
+        XCTAssertFalse(app.buttons["통화 종료"].exists)
+        XCTAssertEqual(phone.label, "내 Dot 불러오기")
+    }
+
     func testDotCallEntryWithoutLogin() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -297,7 +335,7 @@ extension CaptureTests {
         let settings = app.buttons["preferences"]
         XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 25))
         settings.tap()
-        let options = [10, 30, 60].map { app.buttons["standbyMinutes\($0)"] }
+        let options = [10, 30, 60, -1].map { app.buttons["standbyMinutes\($0)"] }
         XCTAssertTrue(options.last!.wait(for: \.isHittable, toEqual: true, timeout: 12))
         let original = try XCTUnwrap(options.firstIndex(where: { $0.isSelected }))
         let next = (original + 1) % options.count
@@ -312,14 +350,14 @@ extension CaptureTests {
         let start = app.buttons["통화 시작"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         XCTAssertTrue(options[next].wait(for: \.isSelected, toEqual: true, timeout: 6))
-        for _ in 0..<3 where !options[2].isHittable { app.scrollViews.firstMatch.swipeUp(velocity: .slow) }
+        for _ in 0..<3 where !options.last!.isHittable { app.scrollViews.firstMatch.swipeUp(velocity: .slow) }
         for (index, option) in options.enumerated() {
             XCTAssertGreaterThanOrEqual(option.frame.height, 44)
             XCTAssertGreaterThan(option.frame.width, app.frame.width * 0.6)
             if index > 0 { XCTAssertGreaterThanOrEqual(option.frame.minY, options[index - 1].frame.maxY) }
         }
-        XCTAssertTrue(options[2].isHittable)
-        XCTAssertLessThanOrEqual(options[2].frame.maxY, start.frame.minY)
+        XCTAssertTrue(options.last!.isHittable)
+        XCTAssertLessThanOrEqual(options.last!.frame.maxY, start.frame.minY)
         snapshot(app, "LargeStandby")
         for _ in 0..<3 where !options[original].isHittable { app.scrollViews.firstMatch.swipeDown(velocity: .slow) }
         options[original].tap()

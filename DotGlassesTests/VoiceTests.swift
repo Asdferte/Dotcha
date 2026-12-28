@@ -1045,7 +1045,8 @@ extension VoiceTests {
         let storage = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { storage.removePersistentDomain(forName: name) }
         let original = GlassesRemote(defaults: storage)
-        XCTAssertEqual(original.standbyLength.duration, .seconds(600))
+        XCTAssertEqual(original.standbyLength, .unlimited)
+        XCTAssertNil(original.standbyLength.duration)
         original.standbyLength = .sixty
         let restored = GlassesRemote(defaults: storage)
         XCTAssertEqual(restored.standbyLength, .sixty)
@@ -1059,7 +1060,7 @@ extension VoiceTests {
         XCTAssertFalse(unlimited.armed)
         XCTAssertFalse(unlimited.autoEnabled)
         storage.set(-2, forKey: "standbyMinutes")
-        XCTAssertEqual(GlassesRemote(defaults: storage).standbyLength, .ten)
+        XCTAssertEqual(GlassesRemote(defaults: storage).standbyLength, .unlimited)
     }
 }
 
