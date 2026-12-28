@@ -1,6 +1,6 @@
 # DotSpecs
 
-[English](README.md) · **한국어**
+[English](README.md) · **한국어** · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [Español](README.es.md)
 
 **DotSpecs**는 Ray-Ban Meta로 보는 장면을 개인 ChatGPT Dot에게 말로 물어보는 iPhone 앱입니다. 안경에서 통화하고, 음성 명령으로 사진 한 장을 같은 Dot 대화에 보낼 수 있습니다. Wi-Fi Aware를 우선하며 안경 핫스팟 연결도 지원합니다.
 
@@ -12,14 +12,29 @@ OpenAI와 Meta의 공식 앱이 아닌 개인 개발용 프로젝트입니다. �
 
 *iOS 시뮬레이터에서 모의 안경과 테스트 데이터로 촬영한 화면입니다.*
 
+## 언어 설정
+
+영어가 기본 언어입니다. iPhone의 선호 언어 순서에 따라 영어, 한국어, 일본어, 중국어 간체, 스페인어 중 하나를 사용합니다. **설정 → 앱 → DotSpecs → 언어**에서 앱 언어를 선택하세요. 메뉴가 보이지 않으면 **설정 → 일반 → 언어 및 지역**에서 언어를 추가하세요.
+
+아래 음성 명령과 버튼 이름은 한국어 기준입니다. 다른 언어의 명령은 [언어별 명령표](README.md#go-hands-free)를 확인하세요. 기기에서 해당 언어의 음성 인식을 사용할 수 없으면 통화 중 **한 장 촬영**을 누르고 직접 질문을 입력하세요. ChatGPT와 Meta AI의 언어 설정은 별도입니다.
+
 ## 시작하기
 
-1. [개발 환경](#개발-환경)을 확인하고 프로젝트 루트에서 `cp -n Config/Local.xcconfig.example Config/Local.xcconfig`을 실행합니다.
-2. `Config/Local.xcconfig`에 자신의 Apple 개발팀 ID와 고유한 번들 ID를 입력합니다. 이 파일과 서명 인증서, 로그인 정보는 Git에 추가하지 마세요.
-3. Xcode에서 `DotGlasses.xcodeproj`를 열고 `DotGlasses` 스킴으로 실행합니다. 시뮬레이터에서는 모의 안경으로 화면을 확인할 수 있습니다.
+Mac에서 [개발 환경](#개발-환경)을 확인하고 아래 명령을 실행하세요. 기존 로컬 설정은 그대로 둡니다.
+
+~~~sh
+git clone https://github.com/incago/DotSpecs.git
+cd DotSpecs
+cp -n Config/Local.xcconfig.example Config/Local.xcconfig
+open DotGlasses.xcodeproj
+~~~
+
+1. **시뮬레이터에서 둘러보기** — 패키지를 내려받은 뒤 Xcode에서 `DotGlasses` 스킴과 iPhone 시뮬레이터를 선택하고 **⌘R**을 누르세요. **카메라 연결**을 누르고 모의 페어링을 승인하면 로그인 없이 촬영을 체험할 수 있습니다.
+2. **개발 서명 설정** — Xcode의 **Settings → Accounts**에서 Apple 개발자 계정으로 로그인하세요. `Config/Local.xcconfig`의 `DEVELOPMENT_TEAM`과 `APP_BUNDLE_ID`에 자신의 개발팀 ID와 고유한 번들 ID를 넣고 **Signing & Capabilities**에서 자동 서명을 확인하세요. 로컬 설정 파일과 인증서, 로그인 정보는 Git에 추가하지 마세요.
+3. **실기기 설치** — iPhone을 연결하고 잠금을 푼 뒤 Mac을 신뢰하세요. 요청이 뜨면 [iPhone 개발자 모드](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)를 켜세요. 실행 대상으로 iPhone을 선택하고 **⌘R**을 누르세요. Wi-Fi Aware 서명이 안 되면 `DotGlasses-SoftAP` 스킴으로 안경 핫스팟을 시험할 수 있습니다. 같은 번들 ID를 사용하므로 기존 설치를 교체합니다.
 4. 실제 안경은 [첫 촬영](#첫-촬영) 안내에 따라 연결합니다. 개인 Dot을 사용하려면 [첫 통화 안내](#내-dot과-처음-통화하기)를 확인하세요.
 
-## 0.10.4 사용 방법
+## 0.11.0 사용 방법
 
 홈 하단에서 **Dot 통화 열기**를 선택합니다. 이전에 선택한 Dot이 있으면 로그인 상태와 대상을 확인해 통화 대기 화면을 엽니다. 전화는 사용자가 시작합니다. 다른 계정으로 바뀌었거나 세션이 만료됐다면 다시 로그인하고 Dot을 선택하세요. 사진만 확인하려면 **카메라 연결** 옆의 촬영 방식 메뉴에서 미리보기 또는 고해상도를 고르고 **카메라 연결**을 누르세요. 연결 상태는 왼쪽 위 안경 아이콘에서 확인할 수 있습니다. 화면 밝기 모드는 iPhone 설정을 따릅니다.
 
@@ -172,6 +187,15 @@ OpenAI와 Meta의 공식 앱이 아닌 개인 개발용 프로젝트입니다. �
 
 ## 내 Dot과 처음 통화하기
 
+<details>
+<summary>로그인부터 통화 대기까지 화면 보기</summary>
+
+| 로그인 | Dot 선택 | 통화 대기 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/sign-in.png" width="240" alt="로그인"> | <img src="docs/screenshots/choose-dot.png" width="240" alt="Dot 선택"> | <img src="docs/screenshots/ready.png" width="240" alt="통화 대기"> |
+
+</details>
+
 1. [ChatGPT 앱에서 개인 Dot을 열고](https://developers.openai.com/training/walkthroughs/dots/reach-your-dot) 전화 버튼이 있는지 확인합니다. 맥락을 시험하려면 그 Dot에 “오늘 테스트 단어는 라임이야”처럼 민감하지 않은 한 문장을 남깁니다.
 2. DotSpecs에서 카메라를 정지하고 홈의 **Dot 통화 열기**를 누릅니다. 안경 등록 없이도 iPhone으로 시험할 수 있습니다.
 3. **ChatGPT 로그인 열기**를 누르고 상단의 웹사이트 주소를 확인한 뒤 로그인합니다. 페이지가 열리지 않으면 **다시 열기**를 누릅니다. 인증 코드를 확인하러 다른 앱에 다녀온 뒤에도 키보드가 보이면 입력을 마치고 주소 옆 **완료**를 눌러 키보드를 내리세요. chatgpt.com으로 돌아와 로딩이 끝나면 하단의 **내 Dot 불러오기**를 누릅니다. Dot이 한 개면 통화 대기가 열리고, 여러 개면 이름과 대화 ID 끝 6자리를 보고 선택합니다.
@@ -202,7 +226,16 @@ OpenAI와 Meta의 공식 앱이 아닌 개인 개발용 프로젝트입니다. �
 
 ## 첫 촬영
 
-1. 안경을 착용하고 iPhone의 Bluetooth와 Wi-Fi를 켭니다. Meta AI 앱에서 안경이 연결되었는지 확인하고 안경 설정에서 개발자 모드를 켭니다.
+<details>
+<summary>다크 모드 카메라 화면 보기</summary>
+
+| 카메라 연결 | 촬영 | 사진 저장 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/home-dark.png" width="240" alt="카메라 연결"> | <img src="docs/screenshots/camera.png" width="240" alt="촬영"> | <img src="docs/screenshots/save.png" width="240" alt="사진 저장"> |
+
+</details>
+
+1. 안경을 착용하고 iPhone의 Bluetooth와 Wi-Fi를 켭니다. Meta AI 앱에서 안경을 연결합니다. [Meta 개발자 센터 안내](https://wearables.developer.meta.com/docs/develop/)에 따라 필요한 개발자 가입, 앱 등록, 계정 연결을 마친 뒤 Meta AI에서 안경 개발자 모드를 켭니다. iPhone 개발자 모드와 별도로 설정합니다.
 2. DotSpecs에서 **Meta AI에서 안경 등록**을 누릅니다. Meta AI에서 승인한 뒤 앱으로 돌아옵니다.
 3. **미리보기 → 카메라 연결**을 선택하고 안경 카메라와 로컬 네트워크 권한을 허용합니다. 처음 연결할 때는 iPhone을 잠그지 않습니다.
 4. Wi-Fi Aware 코드가 보이면 **계속**을 누르고 iOS가 요청할 때 코드를 입력합니다. 오른쪽 위 **×**를 누르면 연결을 중단합니다. 코드나 기기 식별자를 공유하지 마세요. 이미 페어링된 기기에서는 코드가 나타나지 않을 수 있습니다.
@@ -241,6 +274,7 @@ OpenAI와 Meta의 공식 앱이 아닌 개인 개발용 프로젝트입니다. �
 - 디버그 시뮬레이터는 자체 생성 테스트 패턴으로 시작합니다. 실기기 디버그에서는 연결 진단에서 모의 기기를 선택할 수 있습니다. 실기기용 앱에는 Meta 모의 SDK를 포함하지 않습니다. 공식 MWDATMockDevice는 테스트 타깃에서만 사용합니다.
 
 ~~~sh
+python3 Scripts/verify_localizations.py
 node --test DotGlassesTests/*.test.mjs
 xcodebuild -project DotGlasses.xcodeproj -scheme DotGlasses \
   -destination 'platform=iOS Simulator,name=iPhone 17' -parallel-testing-enabled NO test

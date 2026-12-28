@@ -17,15 +17,15 @@ struct VoiceFailure: Error, Equatable {
 
     static func response(_ kind: String, _ status: Int?) -> Self {
         switch (kind, status) {
-        case ("login", _), (_, 401): Self("ChatGPT에 로그인한 후 다시 시도하세요.")
-        case ("changed", _): Self("계정이 바뀌었습니다. 내 Dot을 다시 선택하세요.")
-        case (_, 403): Self("접근이 거부됐습니다. ChatGPT 앱에서 Dot 이용 권한을 확인하세요. (403)")
-        case (_, 409): Self("이미 진행 중인 통화가 있는지 ChatGPT에서 확인하세요. (409)")
-        case (_, 429): Self("사용 한도 또는 요청 제한에 도달했습니다. 잠시 후 다시 시도하세요. (429)")
-        case ("http", let code?): Self("ChatGPT가 요청을 거절했습니다. (HTTP \(code))")
-        case ("network", _): Self("ChatGPT에 연결하지 못했습니다. 인터넷과 로그인 상태를 확인하세요.")
-        case ("unknownCall", _): Self("통화 생성 결과를 확인할 수 없습니다. 재시도 전에 ChatGPT에서 통화 상태를 확인하세요.")
-        default: Self("ChatGPT 응답 형식이 변경됐거나 지원되지 않습니다.")
+        case ("login", _), (_, 401): Self(tr("ChatGPT에 로그인한 후 다시 시도하세요."))
+        case ("changed", _): Self(tr("계정이 바뀌었습니다. 내 Dot을 다시 선택하세요."))
+        case (_, 403): Self(tr("접근이 거부됐습니다. ChatGPT 앱에서 Dot 이용 권한을 확인하세요. (403)"))
+        case (_, 409): Self(tr("이미 진행 중인 통화가 있는지 ChatGPT에서 확인하세요. (409)"))
+        case (_, 429): Self(tr("사용 한도 또는 요청 제한에 도달했습니다. 잠시 후 다시 시도하세요. (429)"))
+        case ("http", let code?): Self(tr("ChatGPT가 요청을 거절했습니다. (HTTP %@)", code))
+        case ("network", _): Self(tr("ChatGPT에 연결하지 못했습니다. 인터넷과 로그인 상태를 확인하세요."))
+        case ("unknownCall", _): Self(tr("통화 생성 결과를 확인할 수 없습니다. 재시도 전에 ChatGPT에서 통화 상태를 확인하세요."))
+        default: Self(tr("ChatGPT 응답 형식이 변경됐거나 지원되지 않습니다."))
         }
     }
 }
@@ -95,7 +95,7 @@ final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignali
     func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         if action.targetFrame?.isMainFrame == false { return .allow }
         guard !locked, let url = action.request.url, Self.supported(url) else {
-            if !locked { issue = "이 로그인 경로를 열 수 없습니다. 다른 로그인 방법을 선택하세요." }
+            if !locked { issue = tr("이 로그인 경로를 열 수 없습니다. 다른 로그인 방법을 선택하세요.") }
             return .cancel
         }
         if action.targetFrame == nil {
@@ -115,7 +115,7 @@ final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignali
         if (error as NSError).code == NSURLErrorCancelled { return }
         loading = false
         origin = ""
-        issue = "인터넷 연결을 확인하고 다시 시도하세요."
+        issue = tr("인터넷 연결을 확인하고 다시 시도하세요.")
     }
 
     func webView(_ view: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -126,7 +126,7 @@ final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignali
         needsLogin = true
         loading = false
         origin = ""
-        issue = "ChatGPT 페이지를 다시 열어주세요."
+        issue = tr("ChatGPT 페이지를 다시 열어주세요.")
     }
 
     func webView(_ view: WKWebView, decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
@@ -139,7 +139,7 @@ final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignali
         }
         guard let file = Bundle.main.url(forResource: "Signal", withExtension: "js"),
               let source = try? String(contentsOf: file, encoding: .utf8) else {
-            throw VoiceFailure("통화 모듈을 불러올 수 없습니다.")
+            throw VoiceFailure(tr("통화 모듈을 불러올 수 없습니다."))
         }
         let arguments: [String: Any] = [
             "action": action, "callID": id, "offer": offer,
@@ -166,7 +166,7 @@ final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignali
         }
         let data = try await perform("list")
         let dots = try JSONDecoder().decode(ListResult.self, from: data).dots
-        guard !dots.isEmpty else { throw VoiceFailure("이 계정에 연결할 Dot이 없습니다. ChatGPT에서 개인 워크스페이스와 Dot 설정을 확인하세요.") }
+        guard !dots.isEmpty else { throw VoiceFailure(tr("이 계정에 연결할 Dot이 없습니다. ChatGPT에서 개인 워크스페이스와 Dot 설정을 확인하세요.")) }
         // A failed early lookup can set needsLogin while the user is still signing in.
         // Only clear it after the same live page returns a usable Dot list.
         guard web === page, page.url?.host == "chatgpt.com", origin == "chatgpt.com", !loading else {
@@ -193,7 +193,7 @@ extension DotBrowser: VisualTransport {
             throw VoiceFailure.response("login", nil)
         }
         guard let file = Bundle.main.url(forResource: "Visual", withExtension: "js"),
-              let script = try? String(contentsOf: file, encoding: .utf8) else { throw VoiceFailure("사진 전송 모듈이 없습니다.") }
+              let script = try? String(contentsOf: file, encoding: .utf8) else { throw VoiceFailure(tr("사진 전송 모듈이 없습니다.")) }
         var payload = payload
         if let expires { payload["expires"] = String(expires.timeIntervalSince1970 * 1000) }
         let args: [String: Any] = [
@@ -209,8 +209,8 @@ extension DotBrowser: VisualTransport {
         if let error = result["error"] as? String {
             if error == "login" || error == "changed" || result["status"] as? Int == 401 { needsLogin = true }
             if error == "uncertain" { throw UnknownPhotoReceipt() }
-            if error == "expired" { throw VoiceFailure("전송 시간이 지났어요. 잠금을 풀고 다시 요청하세요.") }
-            if error == "changed" { throw VoiceFailure("계정이나 Dot 대화가 달라져 중단했습니다. 다시 연결하세요.") }
+            if error == "expired" { throw VoiceFailure(tr("전송 시간이 지났어요. 잠금을 풀고 다시 요청하세요.")) }
+            if error == "changed" { throw VoiceFailure(tr("계정이나 Dot 대화가 달라져 중단했습니다. 다시 연결하세요.")) }
             throw VoiceFailure.response(error, result["status"] as? Int)
         }
         guard let data = try? JSONSerialization.data(withJSONObject: result),

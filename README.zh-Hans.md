@@ -1,0 +1,79 @@
+# DotSpecs
+
+[English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · **简体中文** · [Español](README.es.md)
+
+DotSpecs 是一款 iPhone 应用。戴上 Ray-Ban Meta 眼镜，就能与自己的 ChatGPT Dot 通话。通话时可以拍下眼前的画面，把照片和问题发到同一个对话中，通过眼镜听取回答。也可以只用 iPhone 通话，或免登录使用眼镜相机。
+
+| 首页 | 通话中 | 发送前确认 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/zh-Hans/home.png" width="260" alt="首页的相机和通话按钮"> | <img src="docs/screenshots/zh-Hans/call.png" width="260" alt="通话时拍照、静音和挂断"> | <img src="docs/screenshots/zh-Hans/review.png" width="260" alt="预览照片和编辑问题"> |
+
+*截图来自 iOS 模拟器，使用模拟眼镜和示例数据。*
+
+> 这是一个独立的实验性项目。通话和图片提问使用 ChatGPT 的非官方网页接口，可能因账号权限或服务变更而无法使用。通话需要联网，并且你的个人 Dot 必须已开通通话功能。使用现有的 ChatGPT 账号即可，无需单独申请 OpenAI API 密钥。
+
+## 语言
+
+应用会按 iPhone 的首选语言顺序选择英语、韩语、日语、简体中文或西班牙语，默认使用英语。要单独切换应用及拍照口令的语言，请打开 **设置 → App → DotSpecs → 语言**。如果没有这个选项，请先在 **设置 → 通用 → 语言与地区** 中添加另一种语言。ChatGPT 和 Meta AI 的语言需要分别设置。
+
+## 安装
+
+准备一台装有 Xcode 的 Mac，以及运行 iOS 26.5 或更高版本的 iPhone 或模拟器。本项目使用 Swift 6，构建环境为 Xcode 27.3。
+
+```sh
+git clone https://github.com/incago/DotSpecs.git
+cd DotSpecs
+cp -n Config/Local.xcconfig.example Config/Local.xcconfig
+open DotGlasses.xcodeproj
+```
+
+1. **先体验界面**。等待 Xcode 下载依赖，选择 **DotGlasses** 方案和 iPhone 模拟器，按 **⌘R**。点 **连接相机**，确认模拟配对，按快门查看测试图。
+2. **配置真机签名**。在 Xcode 的 Settings → Accounts 中登录 Apple 开发者账号。在 `Config/Local.xcconfig` 中将 `DEVELOPMENT_TEAM` 设为自己的团队 ID，`APP_BUNDLE_ID` 设为唯一的反向域名标识。项目使用付费 Apple Developer Program 团队做过签名测试。请勿提交本地配置、证书、登录凭据或令牌。
+3. **安装到 iPhone**。在 Signing & Capabilities 中检查团队、标识和自动签名，保留 `dotglasses://` 回调地址。连接并解锁 iPhone，信任 Mac，按提示开启 [Apple 开发者模式](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)。将运行目标切换为 iPhone，再按 **⌘R**。
+4. **选择连接方式**。优先使用 **DotGlasses** 方案连接 Wi-Fi Aware。如果签名描述文件不支持这一能力，可用 **DotGlasses-SoftAP** 测试眼镜热点。两者的应用标识相同，后安装的版本会替换前一个。
+
+## 连接眼镜并拍照
+
+1. 戴上眼镜，打开蓝牙和 Wi-Fi，在 Meta AI 中完成配对。按照 [Meta 开发者指南](https://wearables.developer.meta.com/docs/develop/) 完成所需的开发者注册、应用登记和账号关联，并在 Meta AI 中开启眼镜的开发者模式。它和 iPhone 的开发者模式需要分别开启。
+2. 在 DotSpecs 点 **在 Meta AI 注册眼镜**，在 Meta AI 中批准后返回。已经看到 **连接相机** 就可以直接进入下一步。
+3. 保持手机解锁，选择 **预览 → 连接相机**，允许使用蓝牙、本地网络和眼镜相机。如果出现 Wi-Fi Aware 配对码，点 **继续**，按系统提示输入。
+4. 看到 **可以拍照** 后按快门。点 **存储到照片** 可保留原图。单独使用相机拍照时，照片不会发给 ChatGPT。开始通话前请关闭预览，并点右下角的停止按钮。
+
+## 与 Dot 通话和提问
+
+<details>
+<summary>查看登录和选择 Dot 的界面</summary>
+
+| 登录 | 选择 Dot | 准备通话 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/zh-Hans/sign-in.png" width="240" alt="登录"> | <img src="docs/screenshots/zh-Hans/choose-dot.png" width="240" alt="选择 Dot"> | <img src="docs/screenshots/zh-Hans/ready.png" width="240" alt="准备通话"> |
+
+</details>
+
+1. 点 **打开 Dot 通话 → 登录 ChatGPT**。核对网址并登录，等待 `chatgpt.com` 页面加载完成，再点 **加载我的 Dot**。如果有多个同名 Dot，可对照会话 ID 的最后六位。
+2. 将眼镜选为 iPhone 的蓝牙音频输出，点 **开始通话**，允许使用麦克风。看到 **通话中** 后确认声音来自眼镜。麦克风按钮可切换静音，红色电话按钮可挂断。
+3. 在纸上写一个随机数字，通话中点 **拍一张**，输入“纸上写的是什么数字？”，再点 **发送照片** 或 **丢弃**。手动确认前离开应用会清除这次预览。消息已受理只表示服务收到了请求，仍需听取回答或查看对话。
+4. 只想使用一次口令时，选择 **语音提问 → 拍照后确认** 或 **立即发送这张照片**，在 7 秒内说“用眼镜看一下”。
+
+## 锁屏免提与眼镜遥控器
+
+首次设置时保持 iPhone 解锁。使用已注册的眼镜通话，取消静音，点 **开启免提 → 锁屏时也允许**，授权语音识别。听到三声短音后即可锁屏。
+
+| 说出的话 | 应用操作 |
+| --- | --- |
+| 用眼镜看一下 | 立即拍一张照片，连同识别出的请求一起发送。 |
+| 这是什么？ | 等待确认音，10 秒内说“拍照”，才会拍照并附上原问题发送。保持安静等到超时即可取消。 |
+| 关闭免提 | 停止监听拍照口令，同时关闭自动开启免提。 |
+
+一声短音表示请求拍照，两声表示消息已受理。口令在 iPhone 本机识别，周围人的声音也可能触发拍照。通话音频仍会发送给 Dot。静音或挂断会停止免提监听。
+
+先完成一次正常通话。停止播放其他媒体，选择眼镜作为音频输出，在通话页面选择 10、30 或 60 分钟，打开 **眼镜遥控器** 并核对设备名。可为当前眼镜和 Dot 启用 **自动开启免提**。默认连续待机，双击拨号，再双击挂断。听到一长一短的待机提示音后即可双击重拨。待机时三击可切换连续待机与单次模式。**控制中心的“下一首”也会拨号。** 播放音乐或视频前请关闭遥控器。
+
+## 设置、排错与隐私
+
+- **设置 → 照片传输** 可调整免提上传图片的长边。标准为 1,600 px，节省为 1,280 px。手动提问使用标准模式。可在 **速度与电量** 查看各阶段耗时。
+- 相机连接失败时，检查本地网络权限和 **连接诊断**，停止相机后改用预览模式重试。仅凭配对成功无法判断照片的实际传输路径。
+- 如无法使用免提，请检查麦克风、蓝牙通话音频和本机中文语音识别，也可以手动拍照并输入问题。遇到 403 请检查账号权限，409 请检查是否有未结束的通话，429 请检查使用额度。
+- 发送结果不明确时，先查看聊天记录再决定是否重发。挂断后点 **… → 断开连接** 可清除本地登录信息和 Dot 选择记录。已发送的消息和照片仍保留在 ChatGPT 中。报告问题时请隐藏配对码、会话 ID 和私人照片。
+
+[测试方法](README.md#tests) · [各语言口令对照表](README.md#go-hands-free) · [致谢与许可](README.md#acknowledgments)

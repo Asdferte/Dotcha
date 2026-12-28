@@ -1,6 +1,6 @@
 # DotSpecs
 
-**English** · [한국어](README.ko.md)
+**English** · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [Español](README.es.md)
 
 Call your personal ChatGPT Dot from Ray-Ban Meta glasses. During a call, you can take one photo, ask about it in the same chat, and listen for the answer through your glasses. You can also use the camera on its own or make a voice call with just an iPhone.
 
@@ -8,9 +8,15 @@ Call your personal ChatGPT Dot from Ray-Ban Meta glasses. During a call, you can
 
 | Home | Voice call | Photo review |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/home.png" width="260" alt="DotSpecs home screen with a cloud wearing round glasses, camera controls and the call button"> | <img src="docs/screenshots/call.png" width="260" alt="Active call with mute, end call and glasses controls"> | <img src="docs/screenshots/review.png" width="260" alt="A sample photo and an editable question during a call"> |
+| <img src="docs/screenshots/en/home.png" width="260" alt="DotSpecs home screen with a cloud wearing round glasses, camera controls and the call button"> | <img src="docs/screenshots/en/call.png" width="260" alt="Active call with mute, end call and glasses controls"> | <img src="docs/screenshots/en/review.png" width="260" alt="A sample photo and an editable question during a call"> |
 
-*Screenshots from the iOS Simulator use mock glasses and test data. The app interface and local camera commands are currently in Korean. This guide pairs the English instructions with the labels you will see.*
+*These iOS Simulator screenshots use mock glasses and sample data.*
+
+## Language
+
+DotSpecs follows your iPhone’s preferred supported language and defaults to English. It also supports Korean, Japanese, Simplified Chinese and Spanish. To choose a language just for DotSpecs, open **Settings → Apps → DotSpecs → Language**. If the option is missing, add another language under **Settings → General → Language & Region** first.
+
+The app language also selects the camera commands. ChatGPT and Meta AI have their own language settings. On-device speech recognition depends on your iPhone and installed language resources. You can always use the shutter and type a question during a call.
 
 > **Experimental integration.** DotSpecs is an independent project. Dot calls and photo questions use unofficial ChatGPT web interfaces that may change or be unavailable for your account. You need access to a personal Dot with calling enabled. DotSpecs uses your existing ChatGPT session and requires no separate OpenAI API key.
 
@@ -35,7 +41,7 @@ cd DotSpecs
 open DotGlasses.xcodeproj
 ```
 
-**For a quick demo**, select the **DotGlasses** scheme and an iPhone simulator in Xcode, then press **⌘R**. The Debug build starts with simulated glasses. Tap **카메라 연결** (Connect camera), confirm the simulated pairing and press the shutter to see a test image. You can stop here without signing in. For mock login and call screens, use the [offline UI tests](#tests).
+**For a quick demo**, select the **DotGlasses** scheme and an iPhone simulator in Xcode, then press **⌘R**. The Debug build starts with simulated glasses. Tap **Connect camera**, confirm the simulated pairing and press the shutter to see a test image. You can stop here without signing in. For mock login and call screens, use the [offline UI tests](#tests).
 
 ### 2. Set up signing for your iPhone
 
@@ -68,30 +74,21 @@ Apple’s Developer Mode lets the iPhone run your build. **Meta’s developer mo
 
 1. Pair the glasses with the Meta AI app on your iPhone. Wear them, turn on Wi-Fi and Bluetooth, and verify that the glasses appear connected in Meta AI.
 2. Follow the [Meta Wearables Developer Center setup](https://wearables.developer.meta.com/docs/develop/) for your account. Complete developer registration, app setup and Meta AI account linking if prompted. Enable developer mode for the glasses in Meta AI.
-3. In DotSpecs, tap **Meta AI에서 안경 등록** (Register glasses in Meta AI). Approve the connection in Meta AI and return to DotSpecs. If **카메라 연결** is already visible, registration is complete.
-4. Choose **미리보기** (Preview) next to **카메라 연결** (Connect camera), then tap the camera button. Allow Bluetooth, local network and glasses camera access when prompted. Keep the phone unlocked for initial pairing.
-5. If a Wi-Fi Aware code appears, tap **계속** (Continue) and enter the code when iOS asks. A previously paired device may skip this step.
-6. When **촬영 가능** (Ready) appears, press the round shutter. Tap **사진 보관함에 저장** (Save to Photos) to keep the original. Close the preview with **×**, then tap the stop button at the lower right before starting a call.
+3. In DotSpecs, tap **Register glasses in Meta AI**. Approve the connection in Meta AI and return to DotSpecs. If **Connect camera** is already visible, registration is complete.
+4. Choose **Preview** next to **Connect camera**, then tap the camera button. Allow Bluetooth, local network and glasses camera access when prompted. Keep the phone unlocked for initial pairing.
+5. If a Wi-Fi Aware code appears, tap **Continue** and enter the code when iOS asks. A previously paired device may skip this step.
+6. When **Ready to shoot** appears, press the round shutter. Tap **Save to Photos** to keep the original. Close the preview with **×**, then tap the stop button at the lower right before starting a call.
 
-The standalone camera keeps the latest shot in memory and does not send it to ChatGPT. For a single shot without a live preview, stop the camera and select **고해상도** (High resolution). If your glasses or firmware cannot capture in this mode, return to Preview.
-
-<details>
-<summary>See the camera controls in dark mode</summary>
-
-| Connect the camera | Press the shutter | Save to Photos |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/home-dark.png" width="240" alt="Dark mode home screen with the camera connection button above the call button"> | <img src="docs/screenshots/camera.png" width="240" alt="Test pattern with a shutter in the center and a stop button on the right"> | <img src="docs/screenshots/save.png" width="240" alt="Captured test image with its dimensions, file size and Save to Photos button"> |
-
-</details>
+The standalone camera keeps the latest shot in memory and does not send it to ChatGPT. For a single shot without a live preview, stop the camera and select **High resolution**. If your glasses or firmware cannot capture in this mode, return to Preview.
 
 ## Make a call
 
 You can try this step without glasses. To hear the call through the glasses, select them as the iPhone’s Bluetooth audio output first.
 
-1. On the home screen, tap **Dot 통화 열기** (Open Dot calls), then **ChatGPT 로그인 열기** (Open ChatGPT sign-in).
-2. Check the website address and sign in with the account that owns your Dot. Once you return to `chatgpt.com` and the page finishes loading, tap **내 Dot 불러오기** (Load my Dots). Tap **완료** (Done) beside the address if the keyboard covers the button.
+1. On the home screen, tap **Open Dot calls**, then **Sign in to ChatGPT**.
+2. Check the website address and sign in with the account that owns your Dot. Once you return to `chatgpt.com` and the page finishes loading, tap **Load my Dots**. Tap **Done** beside the address if the keyboard covers the button.
 3. Select the Dot you want. If names repeat, compare the last six characters of the conversation ID. With only one Dot, the app opens the call screen directly.
-4. Check the displayed name, tap **통화 시작** (Start call) and allow microphone access. Wait for **통화 중** (Connected). Confirm the audio route before speaking. Sound can come from the iPhone until Bluetooth is ready.
+4. Check the displayed name, tap **Start call** and allow microphone access. Wait for **In call**. Confirm the audio route before speaking. Sound can come from the iPhone until Bluetooth is ready.
 5. Tap the microphone to mute or unmute. Tap the red phone button to end. Returning to the app with a remembered Dot does not place a call by itself.
 
 <details>
@@ -99,7 +96,7 @@ You can try this step without glasses. To hear the call through the glasses, sel
 
 | Open sign-in | Choose a Dot | Ready to call |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/sign-in.png" width="240" alt="Sign-in introduction with the ChatGPT button at the bottom"> | <img src="docs/screenshots/choose-dot.png" width="240" alt="Two sample Dots with different conversation identifiers"> | <img src="docs/screenshots/ready.png" width="240" alt="Selected Dot, glasses remote switch and start call button"> |
+| <img src="docs/screenshots/en/sign-in.png" width="240" alt="Sign-in introduction with the ChatGPT button at the bottom"> | <img src="docs/screenshots/en/choose-dot.png" width="240" alt="Two sample Dots with different conversation identifiers"> | <img src="docs/screenshots/en/ready.png" width="240" alt="Selected Dot, glasses remote switch and start call button"> |
 
 </details>
 
@@ -107,37 +104,37 @@ You can try this step without glasses. To hear the call through the glasses, sel
 
 For a first test, write a random number on a piece of paper. Look at it through the glasses without saying the number aloud.
 
-1. During a connected call, leave the call screen open and tap **한 장 촬영** (Take one photo).
-2. Review the photo and type “What number is on the paper?” The checkmark finishes editing. Tap **버리기** (Discard) to cancel or **한 장 보내기** (Send one photo) to send the JPEG and question to this Dot’s chat.
-3. Listen for the answer and check the chat. **메시지 접수** means the service accepted the message. **사진 첨부 확인** means the receipt also identified the uploaded file. Neither confirms that the voice session has answered.
+1. During a connected call, leave the call screen open and tap **Take a photo**.
+2. Review the photo and type “What number is on the paper?” The checkmark finishes editing. Tap **Discard** to cancel or **Send photo** to send the JPEG and question to this Dot’s chat.
+3. Listen for the answer and check the chat. **Message accepted** means the service accepted the message. **Photo verified** means the receipt also identified the uploaded file. Neither confirms that the voice session has answered.
 
-Leaving the app before you approve a manual photo clears the review. If you see **메시지 접수 미확인** (Receipt unknown), check the Dot chat before sending again. Interrupting a transfer cannot recall a file that already reached the service.
+Leaving the app before you approve a manual photo clears the review. If you see **Receipt unknown**, check the Dot chat before sending again. Interrupting a transfer cannot recall a file that already reached the service.
 
-For a single spoken request, choose **말로 요청** (Ask by voice), then **촬영 후 확인** (Review first) or **이번 한 장 바로 보내기** (Send this shot immediately). Speak a Korean camera command within seven seconds. This choice applies to one request.
+For a single spoken request, choose **Ask by voice**, then **Review first** or **Send this shot immediately**. Say “Check with my glasses” in English or use the equivalent command in your app language within seven seconds. This choice applies to one request.
 
 ## Go hands-free
 
-Start with the phone unlocked. During a call, check that your registered glasses are connected for Bluetooth call audio, unmute, then tap **핸즈프리 켜기** (Enable hands-free) → **잠금 중에도 켜기** (Allow while locked). Grant speech recognition access. Wait for three short tones before locking the iPhone.
+Start with the phone unlocked. During a call, check that your registered glasses are connected for Bluetooth call audio, unmute, then tap **Enable hands-free** → **Allow while locked**. Grant speech recognition access. Wait for three short tones before locking the iPhone.
 
-**Voice commands for the camera work in Korean.** The English translations below explain their meaning. For other languages, use the manual photo button and type your question.
+Use the exact phrases in the row for your app language. **The first command sends one photo immediately.** For a two-step request, ask the short question, wait for the confirmation tone, then say the confirmation within ten seconds. To cancel, let the request expire.
 
-| Say this in Korean | Pronunciation | What happens |
-| --- | --- | --- |
-| **안경으로 확인해 줘** | *an-gyeong-eu-ro hwa-gin-hae jwo* | “Check this with my glasses.” Captures and sends one photo immediately. |
-| 이거 뭐야? | *i-geo mwo-ya?* | “What’s this?” Waits for confirmation before taking a photo. |
-| 찍어 줘 | *jji-geo jwo* | “Take it.” Say this after the confirmation tone to send a photo with the original question. |
-| 취소 | *chwi-so* | “Cancel.” The pending request also expires after ten seconds. |
-| 핸즈프리 꺼 줘 | *haen-jeu-peu-ri kkeo jwo* | “Turn off hands-free.” Stops listening for camera commands and disables automatic restart. |
+| App language | Capture and send now | Ask first | Confirm after the tone | Stop listening |
+| --- | --- | --- | --- | --- |
+| English | Check with my glasses | What is this? | Take a photo | Turn off hands-free |
+| 한국어 | 안경으로 확인해 줘 | 이거 뭐야? | 찍어 줘 | 핸즈프리 꺼 줘 |
+| 日本語 | メガネで確認して | これは何？ | 写真を撮って | ハンズフリーをオフにして |
+| 简体中文 | 用眼镜看一下 | 这是什么？ | 拍照 | 关闭免提 |
+| Español | Mira con mis gafas | ¿Qué es esto? | Haz una foto | Desactiva el manos libres |
 
 The phone recognizes camera commands on-device while the call continues to transmit audio to Dot. It cannot distinguish your voice from nearby voices. Turn hands-free off or mute the call around private conversations. Unmuting does not turn hands-free back on.
 
 ### Call and redial from the glasses
 
 1. Complete one normal call first. For automatic hands-free, enable it during that call once to grant speech recognition access.
-2. End the call, stop other media and select the glasses in the iPhone audio output picker. On the Dot call screen, choose **10, 30 or 60 minutes**, then enable **안경 리모컨** (Glasses remote). Verify the device name. The default is **연속 대기** (Continuous standby).
-3. If you want photo commands to work as soon as a remote call connects, enable **핸즈프리 자동 시작** (Auto-start hands-free) → **이번 대기와 재발신에 허용** (Allow for this standby session and redials). This permission applies only to remote calls with the same glasses and Dot.
+2. End the call, stop other media and select the glasses in the iPhone audio output picker. On the Dot call screen, choose **10, 30 or 60 minutes**, then enable **Glasses remote**. Verify the device name. The default is **Continuous standby**.
+3. If you want photo commands to work as soon as a remote call connects, enable **Auto-start hands-free** → **Allow for standby and redials**. This permission applies only to remote calls with the same glasses and Dot.
 4. Lock the phone. **Double-tap** the glasses to call. Double-tap again to hang up. Wait for the long–short standby tone before redialing.
-5. **Triple-tap during standby** to switch between continuous and **한 번만** (One call). Continuous standby also resumes after an app-initiated call if the remote was already on.
+5. **Triple-tap during standby** to switch between **Continuous standby** and **One call**. Continuous standby also resumes after an app-initiated call if the remote was already on.
 
 The remote uses iOS media commands. **Next Track in Control Center can also place a call.** Turn the remote off before playing music or video. The camera and microphone stay off during standby. Starting a call alone does not take a photo.
 
@@ -150,13 +147,13 @@ The remote uses iOS media commands. **Next Track in Control Center can also plac
 | [Two short tones](DotGlasses/Vision/Sent.wav) | Message accepted |
 | [Low, long tone](DotGlasses/Vision/Stopped.wav) | Hands-free stopped or an error occurred |
 
-In Apple Shortcuts, **Dot에 전화** calls the last selected Dot and **안경 리모컨 준비** prepares the remote without dialing. Both open the app and may require unlocking the phone.
+In Apple Shortcuts, **Call Dot** calls the last selected Dot and **Prepare glasses remote** prepares the remote without dialing. Both open the app and may require unlocking the phone.
 
 ## Settings and diagnostics
 
-- **사용 설정** (Settings) is available from the home screen gear. **사진 전송** (Photo upload) sets the maximum long edge for hands-free JPEGs. **기본** (Standard) uses 1,600 px for finer detail. **절약** (Economy) uses 1,280 px and lower JPEG quality. Manual questions use Standard. The original camera capture is unchanged.
-- **속도와 배터리** (Speed and battery) on the call screen shows capture, upload and message timings. A subsequent audio signal may belong to another part of the conversation. Check the answer yourself when measuring response time.
-- **연결 진단** (Connection diagnostics) opens from the glasses icon on the home screen. Successful Wi-Fi Aware pairing does not establish which route carried a particular photo. **미확인** means the route is unknown.
+- **Settings** is available from the home screen gear. **Photo upload** sets the maximum long edge for hands-free JPEGs. **Standard** uses 1,600 px for finer detail. **Economy** uses 1,280 px and lower JPEG quality. Manual questions use Standard. The original camera capture is unchanged.
+- **Speed and battery** on the call screen shows capture, upload and message timings. A subsequent audio signal may belong to another part of the conversation. Check the answer yourself when measuring response time.
+- **Connection details** opens from the glasses icon on the home screen. Successful Wi-Fi Aware pairing does not establish which route carried a particular photo. **Unknown** means the route is unknown.
 
 ## Troubleshooting
 
@@ -165,10 +162,10 @@ In Apple Shortcuts, **Dot에 전화** calls the last selected Dot and **안경 �
 | Xcode cannot sign the app | Verify the team ID, unique bundle ID and automatic signing. For a Wi-Fi Aware profile error, try the SoftAP scheme. |
 | Glasses do not appear | Check pairing in Meta AI, glasses developer mode, Bluetooth access and battery. Wear the glasses with both arms open. |
 | The camera fails to connect | Allow Local Network in iPhone Settings → Apps → DotSpecs. Stop the camera, select Preview and retry. |
-| Login expires or no Dot appears | Use **ChatGPT 다시 로그인** (Sign in again). Wait for the page to return to chatgpt.com, then load your Dots. Verify the account and calling access in ChatGPT. |
-| **마이크 설정 열기** appears | Open microphone settings, allow access and return. Tap Start call when ready. The app does not redial automatically. |
-| Hands-free is unavailable | Check that you have registered real glasses, connected Bluetooth call audio, enabled on-device Korean speech recognition and unmuted the microphone. |
-| The next double-tap plays other media | Stop the other app, select the glasses as audio output, check **리모컨 복귀** (Remote recovery) and enable the remote again if needed. |
+| Login expires or no Dot appears | Use **Sign in to ChatGPT again**. Wait for the page to return to chatgpt.com, then load your Dots. Verify the account and calling access in ChatGPT. |
+| **Open microphone settings** appears | Open microphone settings, allow access and return. Tap Start call when ready. The app does not redial automatically. |
+| Hands-free is unavailable | Check that you have registered real glasses, connected Bluetooth call audio, enabled on-device speech recognition for the app language and unmuted the microphone. |
+| The next double-tap plays other media | Stop the other app, select the glasses as audio output, check **Remote recovery** and enable the remote again if needed. |
 | The connection drops during a photo question | Check the Dot chat before retrying. A file may have uploaded even if message delivery is unknown. The app does not automatically resend it. |
 | Calling returns 403, 409 or 429 | Check account access for 403, an existing call for 409 and usage limits for 429. |
 
@@ -176,13 +173,14 @@ In Apple Shortcuts, **Dot에 전화** calls the last selected Dot and **안경 �
 
 DotSpecs keeps sign-in state in its own WebKit store. It saves identifiers for the last selected conversation and any call that still needs server cleanup. It does not record calls to audio files. During calls, audio goes to ChatGPT. A photo question sends the JPEG and question to the selected chat.
 
-To remove the local sign-in, selected Dot and pending call identifiers, end the call and choose **… → 연결 해제** (Disconnect). This does not delete messages or photos already sent to ChatGPT. Keep pairing codes, private photos, conversation IDs and account information out of bug reports.
+To remove the local sign-in, selected Dot and pending call identifiers, end the call and choose **… → Disconnect**. This does not delete messages or photos already sent to ChatGPT. Keep pairing codes, private photos, conversation IDs and account information out of bug reports.
 
 ## Tests
 
 From the repository root, run the offline JavaScript checks with a recent Node.js installation. For XCTest, substitute an available iPhone simulator name if needed.
 
 ```sh
+python3 Scripts/verify_localizations.py
 node --test DotGlassesTests/*.test.mjs
 xcrun simctl list devices available
 xcodebuild test -project DotGlasses.xcodeproj -scheme DotGlasses \

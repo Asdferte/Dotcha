@@ -47,20 +47,20 @@ struct CameraPairing: Equatable {
     }
 
     var summary: String {
-        if choice == .hotspot { return "핫스팟 선택" }
+        if choice == .hotspot { return tr("핫스팟 선택") }
         switch stage {
-        case .paired, .failed, .cancelled, .unknown, .stopped: return "Aware 페어링 " + stage.rawValue
-        case .noRequest: return "새 페어링 요청 없음"
-        case .disabled: return "Aware 사용 안 함"
-        default: return stage.rawValue
+        case .paired, .failed, .cancelled, .unknown, .stopped: return tr("Aware 페어링 ") + tr(stage.rawValue)
+        case .noRequest: return tr("새 페어링 요청 없음")
+        case .disabled: return tr("Aware 사용 안 함")
+        default: return tr(stage.rawValue)
         }
     }
 
     var measurementLabel: String {
         switch choice {
-        case .none: return "Aware 페어링 " + stage.rawValue
-        case .aware: return "Wi-Fi Aware 선택 · 페어링 " + stage.rawValue
-        case .hotspot: return "핫스팟 선택 · Aware 페어링 " + stage.rawValue
+        case .none: return tr("Aware 페어링 ") + tr(stage.rawValue)
+        case .aware: return tr("Wi-Fi Aware 선택 · 페어링 ") + tr(stage.rawValue)
+        case .hotspot: return tr("핫스팟 선택 · Aware 페어링 ") + tr(stage.rawValue)
         }
     }
 }
@@ -87,7 +87,7 @@ final class CameraModel {
     @ObservationIgnored var deviceListener: (any AnyListenerToken)?
     @ObservationIgnored var deviceGeneration = UUID()
     var glassesID: String?
-    var cameraPermission = "확인 전"
+    var cameraPermission = tr("확인 전")
     var pairing = CameraPairing()
     var code: String?
     var issue: String?
@@ -125,7 +125,7 @@ final class CameraModel {
     func takeDotPhoto(allowBackground: Bool = false, glasses: String? = nil,
                       _ completion: @escaping (Result<Shot, VoiceFailure>) -> Void) {
         guard registered, !active, !backgrounded || allowBackground, !reviewing, !registering else {
-            completion(.failure(VoiceFailure("안경 등록과 연결 상태를 확인한 뒤 앱을 열고 다시 시도하세요.")))
+            completion(.failure(VoiceFailure(tr("안경 등록과 연결 상태를 확인한 뒤 앱을 열고 다시 시도하세요."))))
             return
         }
         previousMode = mode
@@ -142,21 +142,21 @@ final class CameraModel {
 
     let awareBuild = Bundle.main.object(forInfoDictionaryKey: "WiFiAwareServices") != nil
     let supportsAware = WACapabilities.supportedFeatures.contains(.wifiAware)
-    var policy: String { awareBuild ? "Wi-Fi Aware 우선" : "SoftAP 비교" }
+    var policy: String { awareBuild ? tr("Wi-Fi Aware 우선") : tr("SoftAP 비교") }
     var connectionSummary: String {
         guard simulated else { return pairing.summary }
-        if pairing.stage == .paired { return "모의 페어링 완료" }
-        return "모의 " + pairing.summary
+        if pairing.stage == .paired { return tr("모의 페어링 완료") }
+        return tr("모의 ") + pairing.summary
     }
     var active: Bool { phase != .idle }
     var canShoot: Bool { phase == .ready && code == nil && !reviewing && mayUseCamera }
     var message: String {
         switch phase {
-        case .idle: registering ? "Meta AI에서 등록을 완료하세요" : (registered ? "카메라 대기 중" : "안경 등록 필요")
-        case .permission: "카메라 권한 확인 중"
-        case .starting: "카메라 연결 중"
-        case .ready: "촬영 가능"
-        case .shooting: "사진 수신 중"
+        case .idle: registering ? tr("Meta AI에서 등록을 완료하세요") : (registered ? tr("카메라 대기 중") : tr("안경 등록 필요"))
+        case .permission: tr("카메라 권한 확인 중")
+        case .starting: tr("카메라 연결 중")
+        case .ready: tr("촬영 가능")
+        case .shooting: tr("사진 수신 중")
         }
     }
 
@@ -169,7 +169,7 @@ final class CameraModel {
         let token = generation
         #if DEBUG
         if simulated {
-            cameraPermission = "모의 허용"
+            cameraPermission = tr("모의 허용")
             phase = .starting
             if takingDotPhoto {
                 pairing.stage = .noRequest
@@ -179,7 +179,7 @@ final class CameraModel {
             }
             pairing.stage = .prompt
             code = "123456"
-            armTimeout(60, "모의 페어링 시간이 지났어요.")
+            armTimeout(60, tr("모의 페어링 시간이 지났어요."))
             return
         }
         #endif
@@ -222,7 +222,7 @@ final class CameraModel {
         progress = 0
         shotTime = .now
         let token = generation
-        armTimeout(60, "사진을 받지 못했어요. 다시 연결해 주세요.")
+        armTimeout(60, tr("사진을 받지 못했어요. 다시 연결해 주세요."))
         #if DEBUG
         if simulated {
             sessionTasks.append(Task {
@@ -233,11 +233,11 @@ final class CameraModel {
             return
         }
         #endif
-        guard let camera else { fail("카메라에 다시 연결해 주세요."); return }
+        guard let camera else { fail(tr("카메라에 다시 연결해 주세요.")); return }
         switch mode {
         case .preview:
             if !camera.stream.capturePhoto(format: .jpeg) {
-                fail("안경에서 촬영을 시작하지 못했어요. 착용 상태를 확인하세요.")
+                fail(tr("안경에서 촬영을 시작하지 못했어요. 착용 상태를 확인하세요."))
             }
         case .full: camera.photo.capturePhoto(resolution: .full, quality: .high)
         }
@@ -247,7 +247,7 @@ final class CameraModel {
         guard token == generation, phase == .shooting else { return }
         let elapsed = shotTime.duration(to: .now) / .seconds(1)
         guard let image = UIImage(data: data), image.size.width > 0 else {
-            fail("수신한 사진을 열 수 없어요. 다시 촬영해 주세요.")
+            fail(tr("수신한 사진을 열 수 없어요. 다시 촬영해 주세요."))
             return
         }
         timeout?.cancel()
@@ -285,7 +285,7 @@ final class CameraModel {
         issue = text
     }
 
-    func stop(dotError: String = "촬영을 취소했습니다.") {
+    func stop(dotError: String = tr("촬영을 취소했습니다.")) {
         generation = UUID()
         timeout?.cancel()
         sessionTasks.forEach { $0.cancel() }
@@ -318,7 +318,7 @@ final class CameraModel {
         defer { saving = false }
         let auth = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard auth == .authorized || auth == .limited else {
-            issue = "설정에서 \(AppIdentity.name)의 사진 추가 권한을 허용하세요."
+            issue = tr("설정에서 %@의 사진 추가 권한을 허용하세요.", AppIdentity.name)
             return
         }
         let bytes = shot.data
@@ -327,7 +327,7 @@ final class CameraModel {
                 PHAssetCreationRequest.forAsset().addResource(with: .photo, data: bytes, options: nil)
             }
             savedID = shot.id
-        } catch { issue = "저장하지 못했어요. 사진 접근 권한과 저장 공간을 확인하세요." }
+        } catch { issue = tr("저장하지 못했어요. 사진 접근 권한과 저장 공간을 확인하세요.") }
     }
 
     #if DEBUG
@@ -340,11 +340,11 @@ final class CameraModel {
         latest = nil
         measurements = []
         registering = false
-        cameraPermission = "확인 전"
+        cameraPermission = tr("확인 전")
         pairing = CameraPairing()
         if enabled {
             registered = true
-            deviceName = "모의 안경"
+            deviceName = tr("모의 안경")
         } else {
             registered = false
             deviceName = nil
@@ -364,7 +364,7 @@ final class CameraModel {
             }
             UIColor.black.withAlphaComponent(0.8).setFill()
             ctx.cgContext.fillEllipse(in: CGRect(x: 155, y: 305, width: 590, height: 590))
-            for (text,y,sz) in [(AppIdentity.name,510,74),("모의 촬영",625,44)] {
+            for (text,y,sz) in [(AppIdentity.name,510,74),(tr("모의 촬영"),625,44)] {
                 let style: [NSAttributedString.Key:Any] = [.font:UIFont.boldSystemFont(ofSize:CGFloat(sz)),.foregroundColor:UIColor.white]
                 let w = (text as NSString).size(withAttributes:style).width
                 (text as NSString).draw(at: CGPoint(x:(900-w)/2,y:CGFloat(y)),withAttributes:style)

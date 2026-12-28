@@ -74,11 +74,11 @@ extension VisualTransport {
     private(set) var delivered: Double?
     private(set) var elapsed: Double?
     private(set) var attachmentConfirmed = false
-    static let checkReceipt = "메시지 접수 미확인 · 다시 보내기 전에 Dot 채팅을 확인하세요."
+    static let checkReceipt = tr("메시지 접수 미확인 · 다시 보내기 전에 Dot 채팅을 확인하세요.")
     private var interruptedPost = false
     var needsReceiptCheck: Bool { phase == .posting || interruptedPost }
     var receiptLabel: String {
-        attachmentConfirmed ? "메시지 접수 · 사진 첨부 확인" : "메시지 접수 · 사진 첨부 미확인"
+        attachmentConfirmed ? tr("메시지 접수 · 사진 첨부 확인") : tr("메시지 접수 · 사진 첨부 미확인")
     }
     var recoveryDetail: String? {
         if delivered != nil { return receiptLabel }
@@ -101,7 +101,7 @@ extension VisualTransport {
     }
 
     func validateGlasses() {
-        if !validCamera { stopHandsFree("안경 연결이 바뀌어 핸즈프리를 껐습니다.") }
+        if !validCamera { stopHandsFree(tr("안경 연결이 바뀌어 핸즈프리를 껐습니다.")) }
     }
 
     private(set) var armed = false
@@ -130,9 +130,9 @@ extension VisualTransport {
     var questionIssue: String? {
         guard phase == .review else { return nil }
         let text = trimmed
-        if text.isEmpty { return "사진과 함께 보낼 질문을 입력하세요." }
+        if text.isEmpty { return tr("사진과 함께 보낼 질문을 입력하세요.") }
         // Match the UTF-16 limit used when posting the message.
-        if text.utf16.count > 2000 { return "질문이 너무 길어요. 내용을 줄여 주세요." }
+        if text.utf16.count > 2000 { return tr("질문이 너무 길어요. 내용을 줄여 주세요.") }
         return nil
     }
     var canSend: Bool {
@@ -224,9 +224,9 @@ extension VisualTransport {
         guard !handsFree else { return }
         switch phase {
         case .review:
-            cancel("앱을 벗어나 사진 질문을 취소했어요. 사진과 질문은 보내지 않았어요.")
+            cancel(tr("앱을 벗어나 사진 질문을 취소했어요. 사진과 질문은 보내지 않았어요."))
         case .listening, .clarify, .capturing:
-            cancel("앱이 배경으로 전환되어 사진 요청을 취소했습니다.")
+            cancel(tr("앱이 배경으로 전환되어 사진 요청을 취소했습니다."))
         case .uploading, .posting:
             interruptRequest()
         case .waiting:
@@ -265,22 +265,22 @@ extension VisualTransport {
         case .posting:
             message = Self.checkReceipt
         case .uploading:
-            message = "사진 업로드를 중단했어요. 질문은 보내지 않았어요."
+            message = tr("사진 업로드를 중단했어요. 질문은 보내지 않았어요.")
         case .review:
-            message = "사진과 질문은 보내지 않았어요."
+            message = tr("사진과 질문은 보내지 않았어요.")
         case .listening, .clarify, .capturing:
-            message = "사진 요청을 취소했어요. 사진은 보내지 않았어요."
+            message = tr("사진 요청을 취소했어요. 사진은 보내지 않았어요.")
         }
         let wasPosting = phase == .posting
         metrics.finishPhoto()
-        if handsFree { disarmHandsFree("핸즈프리를 껐어요. " + message) }
+        if handsFree { disarmHandsFree(tr("핸즈프리를 껐어요. ") + message) }
         else { cancel(message) }
         interruptedPost = wasPosting
     }
 
     func resumeAfterRecovery() {
         guard handsFree, let camera, camera.registered, !camera.active, validCamera else {
-            if handsFree { stopHandsFree("복구 후 안경 연결을 다시 확인하세요.") }
+            if handsFree { stopHandsFree(tr("복구 후 안경 연결을 다시 확인하세요.")) }
             return
         }
         arm()
@@ -288,8 +288,8 @@ extension VisualTransport {
     }
 
     func muted() {
-        if handsFree { stopHandsFree("음소거로 핸즈프리를 껐습니다."); return }
-        if phase == .listening || phase == .clarify { cancel("음소거로 음성 요청을 취소했습니다.") }
+        if handsFree { stopHandsFree(tr("음소거로 핸즈프리를 껐습니다.")); return }
+        if phase == .listening || phase == .clarify { cancel(tr("음소거로 음성 요청을 취소했습니다.")) }
     }
 
     func startHandsFree(_ camera: CameraModel, bluetooth: Bool, muted: Bool,
@@ -313,7 +313,7 @@ extension VisualTransport {
         if grant != nil && armed { sounds.play(.ready) }
     }
 
-    func stopHandsFree(_ message: String = "핸즈프리를 껐습니다.") {
+    func stopHandsFree(_ message: String = tr("핸즈프리를 껐습니다.")) {
         guard handsFree else { return }
         let wasPosting = phase == .posting
         if wasPosting { metrics.finishPhoto() }
@@ -329,14 +329,14 @@ extension VisualTransport {
 
     private func arm() {
         guard handsFree, phase == .ready, !armed else { return }
-        guard validCamera else { stopHandsFree("안경 연결이 바뀌어 핸즈프리를 껐습니다."); return }
-        guard let camera else { stopHandsFree("안경 연결을 확인하세요."); return }
+        guard validCamera else { stopHandsFree(tr("안경 연결이 바뀌어 핸즈프리를 껐습니다.")); return }
+        guard let camera else { stopHandsFree(tr("안경 연결을 확인하세요.")); return }
         token = UUID()
         let id = token
         armed = true
         continuous.listen { [weak self, weak camera] result in
             guard let self, let camera, handsFree, armed, token == id else { return }
-            guard validCamera else { stopHandsFree("안경 연결이 바뀌어 핸즈프리를 껐습니다."); return }
+            guard validCamera else { stopHandsFree(tr("안경 연결이 바뀌어 핸즈프리를 껐습니다.")); return }
             armed = false
             continuous.stop()
             switch result {
@@ -349,6 +349,8 @@ extension VisualTransport {
         }
     }
 
+    private let commands = CommandLanguage.current
+
     private func handleHandsFree(_ text: String, camera: CameraModel) {
         guard !text.isEmpty else {
             note(.empty)
@@ -357,14 +359,14 @@ extension VisualTransport {
             return
         }
         let name = destination?.name
-        if KoreanCommand.turnsOffHandsFree(text, name: name) {
+        if commands.turnsOffHandsFree(text, name: name) {
             stopHandsFree()
             return
         }
-        let command = KoreanCommand.classify(text, name: name, handsFree: true)
+        let command = commands.classify(text, name: name, handsFree: true)
         if let pendingQuestion, let confirmUntil {
             // A confirmation is valid for only the next utterance of this call.
-            if ContinuousClock.now < confirmUntil, KoreanCommand.confirmsPhoto(text, name: name) {
+            if ContinuousClock.now < confirmUntil, commands.confirmsPhoto(text, name: name) {
                 beginCapture(camera, prompt: pendingQuestion, immediate: true)
             } else if command == .capture {
                 beginCapture(camera, prompt: text, immediate: true)
@@ -389,7 +391,7 @@ extension VisualTransport {
             }
             rearm(after: .milliseconds(120))
         case .ignore:
-            note(KoreanCommand.unfinishedPrimary(text) ? .incomplete : .ignored)
+            note(commands.unfinishedPrimary(text) ? .incomplete : .ignored)
             rearm(after: .milliseconds(120))
         }
     }
@@ -431,8 +433,8 @@ extension VisualTransport {
     }
 
     private func interpret(_ text: String, camera: CameraModel, sendOnce: Bool) {
-        switch KoreanCommand.classify(text, name: destination?.name) {
-        case .ignore: cancel("명확한 촬영 요청이 없어 사진을 찍지 않았습니다.")
+        switch commands.classify(text, name: destination?.name) {
+        case .ignore: cancel(tr("명확한 촬영 요청이 없어 사진을 찍지 않았습니다."))
         case .capture:
             phase = .ready
             capture(camera, prompt: text, sendOnce: sendOnce)
@@ -444,14 +446,14 @@ extension VisualTransport {
             task = Task { [weak self] in
                 do { try await Task.sleep(for: timeout) } catch { return }
                 guard let self, token == id, phase == .clarify else { return }
-                cancel("확인 시간이 지나 촬영하지 않았습니다.")
+                cancel(tr("확인 시간이 지나 촬영하지 않았습니다."))
             }
         }
     }
 
-    func capture(_ camera: CameraModel, prompt: String = "사진에서 보이는 내용을 한국어로 짧게 설명해 줘.", sendOnce: Bool = false) {
+    func capture(_ camera: CameraModel, prompt: String = tr("사진에서 보이는 내용을 한국어로 짧게 설명해 줘."), sendOnce: Bool = false) {
         guard !handsFree, destination != nil, phase == .ready || phase == .clarify else { return }
-        let immediate = sendOnce && phase == .ready && KoreanCommand.classify(prompt, name: destination?.name) == .capture
+        let immediate = sendOnce && phase == .ready && commands.classify(prompt, name: destination?.name) == .capture
         beginCapture(camera, prompt: prompt, immediate: immediate)
     }
 
@@ -480,8 +482,8 @@ extension VisualTransport {
             deadline = Task { [weak self] in
                 do { try await Task.sleep(for: limit) } catch { return }
                 guard let self, token == id else { return }
-                let step = phase == .capturing ? "안경 촬영" : "Dot 전송"
-                stopHandsFree(step + " 시간이 지났어요. 잠금을 풀고 연결 상태를 확인하세요.")
+                let step = phase == .capturing ? tr("안경 촬영") : tr("Dot 전송")
+                stopHandsFree(step + tr(" 시간이 지났어요. 잠금을 풀고 연결 상태를 확인하세요."))
             }
         }
         camera.takeDotPhoto(allowBackground: handsFree, glasses: handsFreeGlassesID) { [weak self] result in
@@ -491,7 +493,7 @@ extension VisualTransport {
             case .failure(let error):
                 if handsFree { stopHandsFree(error.message) } else { cancel(error.message) }
             case .success(let shot):
-                if handsFree && shot.simulated { stopHandsFree("모의 사진은 자동으로 보내지 않습니다."); return }
+                if handsFree && shot.simulated { stopHandsFree(tr("모의 사진은 자동으로 보내지 않습니다.")); return }
                 if handsFree { note(.received) }
                 let seconds = start.duration(to: .now) / .seconds(1)
                 arrival = seconds
@@ -532,9 +534,9 @@ extension VisualTransport {
         task = Task { [weak self] in
             let jpeg = await Self.jpeg(data, size: size)
             guard let self, token == id, !Task.isCancelled else { return }
-            guard validCamera else { stopHandsFree("안경 연결이 바뀌어 전송을 중단했습니다."); return }
+            guard validCamera else { stopHandsFree(tr("안경 연결이 바뀌어 전송을 중단했습니다.")); return }
             guard let jpeg, jpeg.count <= 4_500_000 else {
-                let error = "사진을 전송용 JPEG로 변환하지 못했습니다."
+                let error = tr("사진을 전송용 JPEG로 변환하지 못했습니다.")
                 if handsFree { stopHandsFree(error) } else { cancel(error) }
                 return
             }
@@ -544,13 +546,13 @@ extension VisualTransport {
                 guard token == id, !Task.isCancelled else { return }
                 preparation = nil
                 guard validCamera, !handsFree || start.duration(to: .now) < requestLimit else {
-                    stopHandsFree("전송 준비가 만료됐어요. 안경을 확인하고 다시 요청하세요.")
+                    stopHandsFree(tr("전송 준비가 만료됐어요. 안경을 확인하고 다시 요청하세요."))
                     return
                 }
-                guard prepared?.ready != false else { throw VoiceFailure("전송 준비를 확인하지 못했습니다.") }
+                guard prepared?.ready != false else { throw VoiceFailure(tr("전송 준비를 확인하지 못했습니다.")) }
                 let file = try await transport.upload(jpeg, to: dot, id: id, expires: expires)
                 guard token == id, !Task.isCancelled else { return }
-                guard validCamera else { stopHandsFree("안경 연결이 바뀌어 전송을 중단했습니다."); return }
+                guard validCamera else { stopHandsFree(tr("안경 연결이 바뀌어 전송을 중단했습니다.")); return }
                 if handsFree { metrics.uploaded(start.duration(to: .now) / .seconds(1), timing: file.timing) }
                 phase = .posting
                 let receipt = try await transport.submit(file, question: text, to: dot, id: id, expires: expires)
@@ -591,8 +593,8 @@ extension VisualTransport {
                 guard token == id, !Task.isCancelled else { return }
                 if phase == .waiting { finishWaiting(); return }
                 if phase == .posting, error is UnknownPhotoReceipt { interruptRequest(); return }
-                let step = phase == .posting ? "사진 업로드 완료 · 메시지 전송" : (preparation == nil ? "사진 업로드" : "전송 준비")
-                let detail = (error as? VoiceFailure)?.message ?? "Dot 채팅에서 도착 여부를 확인하세요."
+                let step = phase == .posting ? tr("사진 업로드 완료 · 메시지 전송") : (preparation == nil ? tr("사진 업로드") : tr("전송 준비"))
+                let detail = (error as? VoiceFailure)?.message ?? tr("Dot 채팅에서 도착 여부를 확인하세요.")
                 if handsFree { disarmHandsFree(step + " · " + detail); return }
                 status = step + " · " + detail
                 phase = .failed
@@ -607,6 +609,6 @@ extension VisualTransport {
         task?.cancel()
         task = nil
         phase = .delivered
-        status = "새 텍스트는 확인하지 못했어요. 음성 답변은 통화에서 확인하세요."
+        status = tr("새 텍스트는 확인하지 못했어요. 음성 답변은 통화에서 확인하세요.")
     }
 }

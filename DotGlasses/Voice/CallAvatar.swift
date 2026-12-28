@@ -5,10 +5,10 @@ enum CallExpression: Equatable {
 
     var title: String {
         switch self {
-        case .listening: "듣는 중"
-        case .speaking: "말하는 중"
-        case .muted: "마이크 꺼짐"
-        case .recovering: "다시 연결 중"
+        case .listening: tr("듣는 중")
+        case .speaking: tr("말하는 중")
+        case .muted: tr("마이크 꺼짐")
+        case .recovering: tr("다시 연결 중")
         }
     }
 
@@ -168,7 +168,7 @@ struct CallPortrait: View {
                     .lineLimit(1).privacySensitive()
                 ViewThatFits(in: .horizontal) {
                     status(state.title).fixedSize()
-                    if state == .muted { status("음소거").fixedSize() }
+                    if state == .muted { status(tr("음소거")).fixedSize() }
                     Text(state.title)
                 }.font(.subheadline).accessibilityLabel(state.title)
             }

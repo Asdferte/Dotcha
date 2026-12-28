@@ -1,0 +1,79 @@
+# DotSpecs
+
+[English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · **Español**
+
+DotSpecs te permite llamar a tu Dot personal de ChatGPT desde unas Ray-Ban Meta. Durante la llamada puedes hacer una foto, enviarla con una pregunta al mismo chat y escuchar la respuesta por las gafas. También puedes llamar solo con el iPhone o usar la cámara de las gafas sin iniciar sesión.
+
+| Inicio | Llamada | Revisión de la foto |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/es/home.png" width="260" alt="Acceso a la cámara y a las llamadas"> | <img src="docs/screenshots/es/call.png" width="260" alt="Controles de cámara, micrófono y llamada"> | <img src="docs/screenshots/es/review.png" width="260" alt="Foto y pregunta antes de enviarlas"> |
+
+*Capturas del simulador de iOS con gafas simuladas y datos de ejemplo.*
+
+> DotSpecs es un proyecto independiente y experimental. Las llamadas y las preguntas con foto utilizan interfaces web no oficiales de ChatGPT que pueden cambiar o dejar de funcionar. Necesitas conexión a internet y una cuenta con llamadas habilitadas para tu Dot personal. Puedes usar tu sesión de ChatGPT sin una clave de la API de OpenAI.
+
+## Idioma
+
+DotSpecs utiliza el primer idioma compatible de la lista de preferencias del iPhone. Admite inglés, coreano, japonés, chino simplificado y español. El inglés es el idioma predeterminado. Para cambiar la interfaz y las órdenes de cámara, abre **Ajustes → Apps → DotSpecs → Idioma**. Si la opción no aparece, añade otro idioma en **Ajustes → General → Idioma y región**. ChatGPT y Meta AI tienen sus propios ajustes de idioma.
+
+## Instalación
+
+Necesitas un Mac con Xcode y un iPhone o simulador con iOS 26.5 o posterior. El proyecto utiliza Swift 6 y se ha compilado con Xcode 27.3.
+
+```sh
+git clone https://github.com/incago/DotSpecs.git
+cd DotSpecs
+cp -n Config/Local.xcconfig.example Config/Local.xcconfig
+open DotGlasses.xcodeproj
+```
+
+1. **Prueba en el simulador.** Espera a que Xcode descargue las dependencias. Elige el esquema **DotGlasses** y un simulador de iPhone. Pulsa **⌘R**, toca **Conectar cámara**, confirma el enlace simulado y pulsa el disparador para ver una imagen de prueba.
+2. **Configura la firma.** En Xcode, inicia sesión en Settings → Accounts con tu cuenta de desarrollador de Apple. En `Config/Local.xcconfig`, asigna a `DEVELOPMENT_TEAM` el ID de tu equipo y a `APP_BUNDLE_ID` un identificador único de dominio inverso. Las pruebas de firma se realizaron con un equipo del Apple Developer Program de pago. Mantén en privado la configuración local, los certificados y las credenciales.
+3. **Instala en el iPhone.** Comprueba el equipo y la firma automática en Signing & Capabilities. Conserva el esquema `dotglasses://`. Conecta y desbloquea el iPhone, confirma que confías en el Mac y activa el [modo de desarrollador de Apple](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) si se solicita. Selecciona el iPhone como destino y pulsa **⌘R**.
+4. **Elige la conexión.** El esquema **DotGlasses** da prioridad a Wi-Fi Aware. Si el perfil de firma no admite esa función, prueba el punto de acceso de las gafas con **DotGlasses-SoftAP**. Ambos usan el mismo identificador, por lo que cada instalación sustituye a la anterior.
+
+## Conecta las gafas y haz una foto
+
+1. Ponte las gafas, activa Bluetooth y Wi-Fi y enlázalas en Meta AI. Sigue la [guía de Meta](https://wearables.developer.meta.com/docs/develop/) para registrarte, dar de alta la app y vincular tu cuenta cuando se solicite. Activa el modo de desarrollador de las gafas en Meta AI. Es independiente del que activaste en el iPhone.
+2. En DotSpecs, toca **Registrar gafas en Meta AI**, autoriza la conexión y vuelve a la app. Si ya ves **Conectar cámara**, continúa.
+3. Con la pantalla desbloqueada, elige **Vista previa** y toca **Conectar cámara**. Autoriza el acceso a Bluetooth, la red local y la cámara de las gafas. Si aparece un código de Wi-Fi Aware, toca **Continuar** e introdúcelo cuando iOS lo pida.
+4. Cuando veas **Cámara lista**, pulsa el disparador. Toca **Guardar en Fotos** para conservar el original. La cámara por sí sola no envía fotos a ChatGPT. Antes de llamar, cierra la foto y detén la cámara con el botón inferior derecho.
+
+## Llama a Dot y pregunta por una foto
+
+<details>
+<summary>Ver las pantallas de inicio de sesión y selección de Dot</summary>
+
+| Iniciar sesión | Elegir un Dot | Antes de llamar |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/es/sign-in.png" width="240" alt="Iniciar sesión"> | <img src="docs/screenshots/es/choose-dot.png" width="240" alt="Elegir un Dot"> | <img src="docs/screenshots/es/ready.png" width="240" alt="Antes de llamar"> |
+
+</details>
+
+1. Toca **Abrir llamadas de Dot → Iniciar sesión en ChatGPT**. Comprueba la dirección, inicia sesión y espera a que termine de cargar `chatgpt.com`. Toca **Cargar mis Dots**. Si hay nombres repetidos, compara los seis últimos caracteres del identificador de conversación.
+2. Selecciona las gafas como salida de audio del iPhone. Toca **Iniciar llamada** y permite el acceso al micrófono. Cuando veas **En llamada**, comprueba dónde se oye el sonido. Usa el micrófono para silenciarte y el teléfono rojo para colgar.
+3. Escribe un número en un papel. Durante la llamada, toca **Hacer foto**, escribe «¿Qué número ves?» y elige **Enviar foto** o **Descartar**. Si sales de la app antes de confirmar, se borra la vista previa. **Mensaje aceptado** indica que el servicio recibió el mensaje. Escucha la respuesta o consulta el chat para comprobar el resultado.
+4. Para una sola petición hablada, toca **Preguntar por voz** y elige **Revisar antes** o **Enviar esta foto ya**. Di «Mira con mis gafas» en los siguientes siete segundos.
+
+## Manos libres y mando de las gafas
+
+Durante una llamada con las gafas registradas, activa el micrófono y toca **Activar manos libres → Permitir con pantalla bloqueada**. Autoriza el reconocimiento de voz. Espera a oír tres tonos cortos antes de bloquear el iPhone.
+
+| Qué decir | Qué sucede |
+| --- | --- |
+| Mira con mis gafas | Hace una foto y la envía de inmediato junto con la frase reconocida. |
+| ¿Qué es esto? | Espera el tono de confirmación y di «Haz una foto» en diez segundos para enviar una foto con la pregunta original. Guarda silencio hasta que venza el plazo para cancelar. |
+| Desactiva el manos libres | Detiene la escucha de órdenes y desactiva el inicio automático. |
+
+Un tono corto indica que se ha pedido la foto y dos que se ha aceptado el mensaje. El iPhone reconoce las órdenes en el dispositivo y puede reaccionar a voces cercanas. El audio de la llamada sigue llegando a Dot. Silenciar el micrófono o colgar detiene el modo manos libres.
+
+Después de una primera llamada, detén otras reproducciones y selecciona las gafas como salida de audio. Elige 10, 30 o 60 minutos y activa **Mando de gafas**. Si quieres, habilita **Inicio automático de manos libres** para esas gafas y ese Dot. Dos toques llaman y otros dos cuelgan. Espera un tono largo y uno corto antes de volver a llamar. Durante la espera, tres toques alternan entre espera continua y una sola llamada. **El botón de pista siguiente del centro de control también puede llamar.** Apaga el mando antes de reproducir música o vídeo.
+
+## Ajustes, problemas y privacidad
+
+- **Ajustes → Envío de fotos** permite elegir el lado largo de las fotos enviadas en manos libres. Estándar usa 1.600 px y Ahorro, 1.280 px. Las preguntas manuales usan Estándar. Consulta los tiempos en **Velocidad y batería**.
+- Si la cámara no conecta, revisa **Diagnóstico de conexión** y el permiso de red local. Detén la cámara y prueba Vista previa. El enlace Wi-Fi Aware por sí solo no confirma la ruta de una foto.
+- Si falla el manos libres, revisa el micrófono, el audio Bluetooth y la disponibilidad del reconocimiento de español en el dispositivo. Puedes hacer la foto y escribir la pregunta a mano. Ante un error 403, comprueba el acceso de la cuenta. Para 409, busca una llamada activa. Para 429, revisa los límites de uso.
+- Si no sabes si se envió la foto, comprueba el chat antes de repetir la operación. Para borrar la sesión local y la selección de Dot, cuelga y toca **… → Desvincular**. Las fotos y los mensajes enviados permanecen en ChatGPT. Omite códigos, identificadores y fotos privadas al comunicar un problema.
+
+[Pruebas](README.md#tests) · [Órdenes en todos los idiomas](README.md#go-hands-free) · [Créditos y licencias](README.md#acknowledgments)

@@ -28,11 +28,11 @@ import MWDATCore
         var preflightTime: Double?
         var preparation, upload, post: WebTiming?
         var step: String {
-            if accepted != nil { return "메시지 접수" }
-            if uploaded != nil { return "메시지 전송" }
-            if prepared != nil { return "업로드" }
-            if arrival != nil { return "사진 변환" }
-            return "사진 수신"
+            if accepted != nil { return tr("메시지 접수") }
+            if uploaded != nil { return tr("메시지 전송") }
+            if prepared != nil { return tr("업로드") }
+            if arrival != nil { return tr("사진 변환") }
+            return tr("사진 수신")
         }
     }
 

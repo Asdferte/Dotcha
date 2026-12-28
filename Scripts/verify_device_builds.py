@@ -5,6 +5,8 @@ import plistlib
 from pathlib import Path
 import subprocess
 
+from verify_localizations import LANGUAGES, read_table
+
 
 ROOT = Path(__file__).resolve().parents[1]
 RESOURCES = (
@@ -31,6 +33,13 @@ def inspect(products, configuration):
     entitlements = plistlib.loads(signed.stdout)
     info = plistlib.loads((app / "Info.plist").read_bytes())
     check(info["CFBundleSupportedPlatforms"] == ["iPhoneOS"], "iPhoneOS 대상")
+    check(info["CFBundleDevelopmentRegion"] == "en", "영어 기본 언어")
+    for language in LANGUAGES:
+        for table in ("Localizable", "InfoPlist", "AppShortcuts"):
+            packaged = app / f"{language}.lproj" / f"{table}.strings"
+            check(packaged.is_file(), f"{language} · {table}")
+            check(plistlib.loads(packaged.read_bytes()) == read_table(language, table),
+                  f"{configuration} · {language} · {table} 번역 불일치")
     for name in ("CFBundleDisplayName", "CFBundleName"):
         check(info.get(name) == "DotSpecs", f"{configuration} 앱 이름 · {name}")
     schemes = [scheme for entry in info.get("CFBundleURLTypes", [])

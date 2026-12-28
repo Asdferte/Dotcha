@@ -72,9 +72,9 @@ struct PrepareDotRemote: AppIntent {
 
 struct VoiceShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: CallPersonalDot(), phrases: ["\(.applicationName)에서 닷에 전화"],
+        AppShortcut(intent: CallPersonalDot(), phrases: ["Call Dot with \(.applicationName)"],
                     shortTitle: "Dot에 전화", systemImageName: "phone.fill")
-        AppShortcut(intent: PrepareDotRemote(), phrases: ["\(.applicationName) 리모컨 준비"],
+        AppShortcut(intent: PrepareDotRemote(), phrases: ["Prepare remote with \(.applicationName)"],
                     shortTitle: "안경 리모컨 준비", systemImageName: "eyeglasses")
     }
 }

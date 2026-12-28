@@ -2,11 +2,17 @@ import XCTest
 
 @MainActor
 final class CaptureTests: XCTestCase {
+    // The original regression fixtures assert Korean copy regardless of host locale.
+    private func launch(_ app: XCUIApplication, language: String = "ko", locale: String = "ko_KR") {
+        app.launchArguments += ["-AppleLanguages", "(" + language + ")", "-AppleLocale", locale]
+        app.launch()
+    }
+
     func testDotCallEntryWithoutLogin() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-demo"]
-        app.launch()
+        launch(app)
         let phone = app.buttons["dotVoice"]
         XCTAssertTrue(phone.wait(for: \.isHittable, toEqual: true, timeout: 25))
         phone.tap()
@@ -21,7 +27,7 @@ final class CaptureTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-darkUI"]
-        app.launch()
+        launch(app)
         XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["DotSpecs"].exists)
         snapshot(app, "DarkHome")
@@ -56,7 +62,7 @@ final class CaptureTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-lightUI", "-UIPreferredContentSizeCategoryName",
                                "UICTContentSizeCategoryAccessibilityXXXL"]
-        app.launch()
+        launch(app)
         let start = app.buttons["start"]
         XCTAssertTrue(start.waitForExistence(timeout: 25))
         for _ in 0..<4 where !start.isHittable { app.scrollViews.firstMatch.swipeUp(velocity: .slow) }
@@ -118,7 +124,7 @@ final class CaptureTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-darkUI", "-UIPreferredContentSizeCategoryName",
                                "UICTContentSizeCategoryAccessibilityL"]
-        app.launch()
+        launch(app)
         let start = app.buttons["start"]
         XCTAssertTrue(start.waitForExistence(timeout: 25))
         func reveal(_ button: XCUIElement) {
@@ -176,7 +182,7 @@ extension CaptureTests {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-mockDialer", "-mockMetrics", "-lightUI"]
-        app.launch()
+        launch(app)
         let settings = app.buttons["preferences"]
         XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 30))
         XCTAssertTrue(app.staticTexts["DotSpecs"].exists)
@@ -225,7 +231,7 @@ extension CaptureTests {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-mockDialer", "-darkUI",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
-        app.launch()
+        launch(app)
         let settings = app.buttons["preferences"]
         XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 25))
         settings.tap()
@@ -265,7 +271,7 @@ extension CaptureTests {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-mockDialer", "-mockMetrics", "-darkUI",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
-        app.launch()
+        launch(app)
         let voice = app.buttons["dotVoice"]
         XCTAssertTrue(voice.waitForExistence(timeout: 25))
         snapshot(app, "LargeHome")
@@ -331,7 +337,7 @@ extension CaptureTests {
             app.launchArguments += ["-darkUI", "-UIPreferredContentSizeCategoryName",
                                     "UICTContentSizeCategoryAccessibilityXXXL"]
         } else { app.launchArguments += ["-lightUI"] }
-        app.launch()
+        launch(app)
         let voice = app.buttons["dotVoice"]
         XCTAssertTrue(voice.wait(for: \.isHittable, toEqual: true, timeout: 25))
         voice.tap()
@@ -391,7 +397,7 @@ extension CaptureTests {
         if large {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
-        app.launch()
+        launch(app)
         let voice = app.buttons["dotVoice"]
         XCTAssertTrue(voice.wait(for: \.isHittable, toEqual: true, timeout: 25))
         voice.tap()
@@ -447,7 +453,7 @@ extension CaptureTests {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         let prefix = large ? "Large" : "Regular"
-        app.launch()
+        launch(app)
         func textContaining(_ text: String) -> XCUIElement {
             app.descendants(matching: .any).matching(
                 NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)
@@ -521,7 +527,7 @@ extension CaptureTests {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-mockDialer", "-mockMetrics", "-lightUI",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        app.launch()
+        launch(app)
         let settings = app.buttons["preferences"]
         XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 25))
         settings.tap()
@@ -602,7 +608,7 @@ extension CaptureTests {
         if large {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
-        app.launch()
+        launch(app)
         let voice = app.buttons["dotVoice"]
         XCTAssertTrue(voice.wait(for: \.isHittable, toEqual: true, timeout: 25))
         voice.tap()
@@ -665,7 +671,7 @@ extension CaptureTests {
         if large {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
-        app.launch()
+        launch(app)
         let voice = app.buttons["dotVoice"]
         XCTAssertTrue(voice.wait(for: \.isHittable, toEqual: true, timeout: 25))
         voice.tap()
@@ -704,7 +710,7 @@ extension CaptureTests {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-previewLogin", "-previewLoginInput", "-darkUI",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
-        app.launch()
+        launch(app)
         let voice = app.buttons["dotVoice"]
         XCTAssertTrue(voice.wait(for: \.isHittable, toEqual: true, timeout: 25))
         voice.tap()
@@ -787,7 +793,7 @@ extension CaptureTests {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-previewLogin", "-lightUI"]
-        app.launch()
+        launch(app)
         let phone = app.buttons["dotVoice"]
         XCTAssertTrue(phone.wait(for: \.isHittable, toEqual: true, timeout: 30))
         phone.tap()
@@ -819,7 +825,7 @@ extension CaptureTests {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-mockDialer", "-previewPhotoQuestion", "-lightUI"]
-        app.launch()
+        launch(app)
         let voice = app.buttons["dotVoice"]
         XCTAssertTrue(voice.wait(for: \.isHittable, toEqual: true, timeout: 25))
         voice.tap()
@@ -843,7 +849,7 @@ extension CaptureTests {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-mockDialer", "-previewPhotoQuestion", "-darkUI",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
-        app.launch()
+        launch(app)
         let voice = app.buttons["dotVoice"]
         XCTAssertTrue(voice.wait(for: \.isHittable, toEqual: true, timeout: 25))
         voice.tap()
@@ -882,7 +888,7 @@ extension CaptureTests {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-mockDialer", "-previewPhotoQuestion", "-darkUI",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
-        app.launch()
+        launch(app)
         let voice = app.buttons["dotVoice"]
         XCTAssertTrue(voice.wait(for: \.isHittable, toEqual: true, timeout: 25))
         voice.tap()
@@ -929,5 +935,66 @@ extension CaptureTests {
         snapshot(app, "ReviewReceipt")
         end.tap()
         XCTAssertTrue(app.buttons["통화 시작"].waitForExistence(timeout: 8))
+    }
+}
+
+extension CaptureTests {
+    func testEnglishScreens() {
+        checkLanguage("en", "en_US", "Sign in to ChatGPT", "Reopen", "Load my Dots", "Luna",
+                      "Start call", "Discard", "Send photo", "End call")
+    }
+
+    func testJapaneseScreens() {
+        checkLanguage("ja", "ja_JP", "ChatGPTにログイン", "開き直す", "Dotを読み込む", "ルナ",
+                      "通話開始", "破棄", "1枚送信", "通話終了")
+    }
+
+    func testChineseScreens() {
+        checkLanguage("zh-Hans", "zh_CN", "登录 ChatGPT", "重新打开", "加载我的 Dot", "露娜",
+                      "开始通话", "丢弃", "发送照片", "结束通话")
+    }
+
+    func testSpanishScreens() {
+        checkLanguage("es", "es_ES", "Iniciar sesión en ChatGPT", "Reabrir", "Cargar mis Dots", "Luna",
+                      "Iniciar llamada", "Descartar", "Enviar foto", "Colgar")
+    }
+
+    private func checkLanguage(_ language: String, _ locale: String, _ login: String, _ retry: String,
+                               _ fetch: String, _ name: String, _ dial: String, _ discard: String,
+                               _ send: String, _ end: String) {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        func open(_ options: [String]) {
+            app.launchArguments = ["-demo", "-lightUI"] + options
+            launch(app, language: language, locale: locale)
+            let calls = app.buttons["dotVoice"]
+            XCTAssertTrue(calls.wait(for: \.isHittable, toEqual: true, timeout: 35))
+            if options.contains("-previewLogin") { snapshot(app, language + "-home") }
+            calls.tap()
+        }
+        open(["-previewLogin"])
+        XCTAssertTrue(app.buttons[login].wait(for: \.isHittable, toEqual: true, timeout: 12))
+        snapshot(app, language + "-sign-in")
+        app.buttons[login].tap()
+        app.buttons[retry].tap()
+        app.buttons[fetch].tap()
+        let dot = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        XCTAssertTrue(dot.waitForExistence(timeout: 8))
+        snapshot(app, language + "-choose-dot")
+        dot.tap()
+        XCTAssertTrue(app.buttons[dial].waitForExistence(timeout: 8))
+        snapshot(app, language + "-ready")
+        XCTAssertFalse(app.buttons[dial].isEnabled)
+
+        open(["-mockDialer", "-previewPhotoQuestion"])
+        XCTAssertTrue(app.buttons[discard].waitForExistence(timeout: 15))
+        if !app.buttons[discard].isHittable { app.scrollViews.firstMatch.swipeUp(velocity: .slow) }
+        XCTAssertTrue(app.buttons[send].isHittable)
+        XCTAssertTrue(app.buttons[end].isHittable)
+        snapshot(app, language + "-review")
+        app.buttons[discard].tap()
+        XCTAssertTrue(app.buttons[send].waitForNonExistence(timeout: 6))
+        snapshot(app, language + "-call")
+        app.buttons[end].tap()
     }
 }

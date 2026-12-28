@@ -51,6 +51,10 @@
 		DC9D090E0DD42BCC191F670A /* SystemPhone.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA0A620EC04EDCED5A61469D /* SystemPhone.swift */; };
 		E47D5A5550A31A6CFAC08DF3 /* Stopped.wav in Resources */ = {isa = PBXBuildFile; fileRef = 11A4C05AB2D4FA2D3B404A12 /* Stopped.wav */; };
 		FE853231546B05B9FBF68B73 /* VoicePeer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A00C88895CDDB896A9ECFC5 /* VoicePeer.swift */; };
+		E70AECCD65984CD88E44FCBD /* Localization.swift */ = {isa = PBXBuildFile; fileRef = CFB7B7F718E543E9A3AA8DAB /* Localization.swift */; };
+		F6002965625841189A58ABAE /* Localizable.strings */ = {isa = PBXBuildFile; fileRef = 0D829D6B63E245EA92C74488 /* Localizable.strings */; };
+		15DD3E65C2C74AA2ACECF163 /* InfoPlist.strings */ = {isa = PBXBuildFile; fileRef = 74E4EAC8FABD4CFCB40EDDF9 /* InfoPlist.strings */; };
+		10809883B38E424495C9621D /* AppShortcuts.strings */ = {isa = PBXBuildFile; fileRef = 07E04BA63D374D9C93ABCEAA /* AppShortcuts.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -117,6 +121,22 @@
 		F745C29458B3AD8D7C4868EC /* Glasses.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Glasses.swift; sourceTree = "<group>"; };
 		F92A0B5C060F6C97B2932D00 /* Signal.js */ = {isa = PBXFileReference; includeInIndex = 1; path = Signal.js; sourceTree = "<group>"; };
 		FC7D89A83690872F28066A5E /* DotGlassesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DotGlassesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CFB7B7F718E543E9A3AA8DAB /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
+		12BF8B3A3D9E45E3A34E3FB0 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		6A201FB2E14447C38099C445 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ko"; path = "ko.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		581A35A0717F4526BB941FD2 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ja"; path = "ja.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		A6B6ABC5BA3649F6A85AF117 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		DAAAE2D7D6044BA99B44AE6A /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es"; path = "es.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		C03881737CFF4808AE3ED80D /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		A64D6F76A4D844F49D02F0F7 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ko"; path = "ko.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		1ECF045E48D8480C876F764E /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ja"; path = "ja.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		AAFFAE2B4BED4BA795D16035 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		29EA84A9096B4CA388CE195A /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es"; path = "es.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		21DBCE8E749B40D4885C141B /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		70A594F3F0AF4094830F12E0 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ko"; path = "ko.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		34BFEA3E9DD0456E9C6D93FE /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ja"; path = "ja.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		4D1F83F65C7642F6996AB441 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		C03BC2F4A5CD48E2A1FE428C /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es"; path = "es.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -205,6 +225,10 @@
 		74BF058AB493160F713FCA45 /* DotGlasses */ = {
 			isa = PBXGroup;
 			children = (
+				CFB7B7F718E543E9A3AA8DAB /* Localization.swift */,
+				0D829D6B63E245EA92C74488 /* Localizable.strings */,
+				74E4EAC8FABD4CFCB40EDDF9 /* InfoPlist.strings */,
+				07E04BA63D374D9C93ABCEAA /* AppShortcuts.strings */,
 				E350CBEC9E566DF8282EA930 /* CameraModel.swift */,
 				3A1B825F858C751E6AC0DF9D /* CameraView.swift */,
 				82D10A888E91C70A9D9553EF /* Diagnostics.swift */,
@@ -356,9 +380,12 @@
 			};
 			buildConfigurationList = EDF247ABBFF44EB5285F2112 /* Build configuration list for PBXProject "DotGlasses" */;
 			compatibilityVersion = "Xcode 3.2";
-			developmentRegion = ko;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
+				ja,
+				"zh-Hans",
+				es,
 				ko,
 				Base,
 				en,
@@ -393,6 +420,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F6002965625841189A58ABAE /* Localizable.strings in Resources */,
+				15DD3E65C2C74AA2ACECF163 /* InfoPlist.strings in Resources */,
+				10809883B38E424495C9621D /* AppShortcuts.strings in Resources */,
 				2F1C4E97B96428DDD344FF58 /* Assets.xcassets in Resources */,
 				A26852D426DECE530358FF82 /* DotWatch-LICENSE.txt in Resources */,
 				951D046EB2D97E56EBFC6C4A /* Signal.js in Resources */,
@@ -433,6 +463,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E70AECCD65984CD88E44FCBD /* Localization.swift in Sources */,
 				CFA092DD23304147CD8C69A4 /* CameraModel.swift in Sources */,
 				6F096D3878E99584CE5C05A9 /* CameraView.swift in Sources */,
 				121A28F7920864E25AB3DA89 /* Diagnostics.swift in Sources */,
@@ -480,6 +511,45 @@
 			targetProxy = 7D9071DD4A03FADED46D8AF3 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		0D829D6B63E245EA92C74488 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				12BF8B3A3D9E45E3A34E3FB0 /* en */,
+				6A201FB2E14447C38099C445 /* ko */,
+				581A35A0717F4526BB941FD2 /* ja */,
+				A6B6ABC5BA3649F6A85AF117 /* zh-Hans */,
+				DAAAE2D7D6044BA99B44AE6A /* es */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		74E4EAC8FABD4CFCB40EDDF9 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				C03881737CFF4808AE3ED80D /* en */,
+				A64D6F76A4D844F49D02F0F7 /* ko */,
+				1ECF045E48D8480C876F764E /* ja */,
+				AAFFAE2B4BED4BA795D16035 /* zh-Hans */,
+				29EA84A9096B4CA388CE195A /* es */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		07E04BA63D374D9C93ABCEAA /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				21DBCE8E749B40D4885C141B /* en */,
+				70A594F3F0AF4094830F12E0 /* ko */,
+				34BFEA3E9DD0456E9C6D93FE /* ja */,
+				4D1F83F65C7642F6996AB441 /* zh-Hans */,
+				C03BC2F4A5CD48E2A1FE428C /* es */,
+			);
+			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		2B6E8FFA07FB46BF236B80DA /* SoftAP */ = {
@@ -551,12 +621,12 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/Aware.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Aware.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 0.10.4;
+				MARKETING_VERSION = 0.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -573,10 +643,10 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
-				MARKETING_VERSION = 0.10.4;
+				MARKETING_VERSION = 0.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).DotGlassesUITests";
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -595,10 +665,10 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
-				MARKETING_VERSION = 0.10.4;
+				MARKETING_VERSION = 0.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).DotGlassesTests";
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -618,12 +688,12 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/SoftAP.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/SoftAP.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 0.10.4;
+				MARKETING_VERSION = 0.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -641,10 +711,10 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
-				MARKETING_VERSION = 0.10.4;
+				MARKETING_VERSION = 0.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).DotGlassesTests";
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -662,10 +732,10 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
-				MARKETING_VERSION = 0.10.4;
+				MARKETING_VERSION = 0.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).DotGlassesUITests";
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -745,10 +815,10 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
-				MARKETING_VERSION = 0.10.4;
+				MARKETING_VERSION = 0.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).DotGlassesTests";
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -768,12 +838,12 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/Aware.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Aware.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 0.10.4;
+				MARKETING_VERSION = 0.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -790,10 +860,10 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
-				MARKETING_VERSION = 0.10.4;
+				MARKETING_VERSION = 0.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).DotGlassesUITests";
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;

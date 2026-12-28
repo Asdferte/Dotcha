@@ -173,7 +173,7 @@ private final class SpeechBufferSink: @unchecked Sendable {
             Task { @MainActor in
                 guard let self, self.current == token else { return }
                 guard state == .authorized else {
-                    self.finish(.failure(VoiceFailure("설정에서 음성 인식을 허용하거나 촬영 버튼을 이용하세요.")))
+                    self.finish(.failure(VoiceFailure(tr("설정에서 음성 인식을 허용하거나 촬영 버튼을 이용하세요."))))
                     return
                 }
                 self.begin(token)
@@ -182,9 +182,9 @@ private final class SpeechBufferSink: @unchecked Sendable {
     }
 
     private func begin(_ token: UUID) {
-        guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "ko-KR")),
+        guard let recognizer = SFSpeechRecognizer(locale: CommandLanguage.current.speechLocale),
               recognizer.supportsOnDeviceRecognition, recognizer.isAvailable else {
-            finish(.failure(VoiceFailure("이 기기에서 한국어 오프라인 인식을 사용할 수 없습니다. 촬영 버튼을 이용하세요.")))
+            finish(.failure(VoiceFailure(tr("이 기기에서 한국어 오프라인 인식을 사용할 수 없습니다. 촬영 버튼을 이용하세요."))))
             return
         }
         self.recognizer = recognizer
@@ -192,15 +192,13 @@ private final class SpeechBufferSink: @unchecked Sendable {
         self.sink = sink
         sink.request.requiresOnDeviceRecognition = true
         sink.request.shouldReportPartialResults = handsFree
-        sink.request.contextualStrings = [KoreanCommand.primary, "안경으로 설명해 줘", "안경으로", "안경 카메라로",
-                                          "유통기한", "메뉴판", "읽어 줄래", "설명해 줘",
-                                          "뭐라고 쓰여 있어", "찍어 줘", "핸즈프리 꺼 줘"]
+        sink.request.contextualStrings = CommandLanguage.current.hints
         // CallKit and WebRTC retain ownership of AVAudioSession, including Bluetooth routing.
         let audio = AVAudioEngine()
         let node = audio.inputNode
         let format = node.outputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else {
-            finish(.failure(VoiceFailure("통화 마이크를 함께 사용할 수 없습니다. 촬영 버튼을 이용하세요.")))
+            finish(.failure(VoiceFailure(tr("통화 마이크를 함께 사용할 수 없습니다. 촬영 버튼을 이용하세요."))))
             return
         }
         self.engine = audio
@@ -234,12 +232,12 @@ private final class SpeechBufferSink: @unchecked Sendable {
                     }
                 }
                 if let text, !failed { self.finish(.success(text)) }
-                else if failed { self.finish(.failure(VoiceFailure("음성 요청을 확인하지 못했어요. 촬영 버튼으로도 질문할 수 있습니다."))) }
+                else if failed { self.finish(.failure(VoiceFailure(tr("음성 요청을 확인하지 못했어요. 촬영 버튼으로도 질문할 수 있습니다.")))) }
             }
         }
         do { try audio.start() }
         catch {
-            finish(.failure(VoiceFailure("통화 중 음성 인식이 제한됐습니다. 촬영 버튼을 이용하세요.")))
+            finish(.failure(VoiceFailure(tr("통화 중 음성 인식이 제한됐습니다. 촬영 버튼을 이용하세요."))))
             return
         }
         let duration: Duration = handsFree ? .seconds(45) : .seconds(7)
@@ -256,7 +254,7 @@ private final class SpeechBufferSink: @unchecked Sendable {
     private func waitForPause(_ token: UUID, received: ContinuousClock.Instant, partial: String) {
         guard engine != nil else { return }
         lastPartial = received
-        let pause: Duration = KoreanCommand.unfinishedPrimary(partial) ? .milliseconds(1650) : .milliseconds(950)
+        let pause: Duration = CommandLanguage.current.unfinishedPrimary(partial) ? .milliseconds(1650) : .milliseconds(950)
         silence?.cancel()
         silence = Task { [weak self] in
             do { try await Task.sleep(for: pause) } catch { return }
@@ -271,7 +269,7 @@ private final class SpeechBufferSink: @unchecked Sendable {
         timer = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(3)) } catch { return }
             guard let self, current == token else { return }
-            finish(.failure(VoiceFailure("음성 요청 시간이 지났어요.")))
+            finish(.failure(VoiceFailure(tr("음성 요청 시간이 지났어요."))))
         }
     }
 

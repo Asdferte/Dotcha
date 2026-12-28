@@ -1,0 +1,5 @@
+"NSBluetoothAlwaysUsageDescription" = "Find and connect to your glasses to control the camera.";
+"NSLocalNetworkUsageDescription" = "Receive live previews and photos from your glasses over Wi-Fi.";
+"NSMicrophoneUsageDescription" = "Send your voice to your ChatGPT Dot during a call.";
+"NSPhotoLibraryAddUsageDescription" = "Add a photo to your library when you tap Save.";
+"NSSpeechRecognitionUsageDescription" = "Recognize camera commands on your iPhone. Hands-free also listens during calls while the screen is locked.";

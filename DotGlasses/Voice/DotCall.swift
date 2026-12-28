@@ -42,7 +42,7 @@ struct CallAudioRoute {
 
     static func current() -> Self {
         let route = AVAudioSession.sharedInstance().currentRoute
-        return Self(input: route.inputs.first?.portName ?? "확인 중", output: route.outputs.first?.portName ?? "확인 중",
+        return Self(input: route.inputs.first?.portName ?? tr("확인 중"), output: route.outputs.first?.portName ?? tr("확인 중"),
                     bluetooth: route.inputs.first?.portType == .bluetoothHFP && route.outputs.first?.portType == .bluetoothHFP,
                     ports: route.inputs.map(\.uid) + route.outputs.map(\.uid))
     }
@@ -51,7 +51,7 @@ struct CallAudioRoute {
         let session = AVAudioSession.sharedInstance()
         guard let port = session.availableInputs?.first(where: {
             $0.portType == .bluetoothHFP && $0.portName == device
-        }) else { throw VoiceFailure("선택한 Bluetooth 기기의 통화 마이크를 찾을 수 없습니다.") }
+        }) else { throw VoiceFailure(tr("선택한 Bluetooth 기기의 통화 마이크를 찾을 수 없습니다.")) }
         try session.setPreferredInput(port)
     }
 }
@@ -217,7 +217,7 @@ struct IncomingAudioDetector {
         autoStarted = false
         startedInBackground = fromBackground
         hfpRoute = nil
-        source = bluetoothName != nil ? "리모컨" : (shortcut ? "단축어" : "앱")
+        source = bluetoothName != nil ? tr("리모컨") : (shortcut ? tr("단축어") : tr("앱"))
         backgrounded = fromBackground
         bluetooth = false
         audioReady = nil
@@ -310,7 +310,7 @@ struct IncomingAudioDetector {
     private func protectTransition() {
         if backgroundTask == .invalid {
             backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Dot call transition") { [weak self] in
-                if self?.phase != .live { self?.end("잠금을 풀고 다시 연결하세요.") }
+                if self?.phase != .live { self?.end(tr("잠금을 풀고 다시 연결하세요.")) }
                 self?.finishBackgroundTask()
             }
         }
@@ -323,7 +323,7 @@ struct IncomingAudioDetector {
         }
     }
 
-    private static let routeChangeMessage = "Bluetooth 연결이 바뀌어 통화를 종료했어요."
+    private static let routeChangeMessage = tr("Bluetooth 연결이 바뀌어 통화를 종료했어요.")
 
     func updateRoute() {
         guard phase == .live else { return }
@@ -336,7 +336,7 @@ struct IncomingAudioDetector {
             return
         }
         if bluetooth { hfpRoute = ports }
-        let description = "마이크 · \(input)\n출력 · \(output)"
+        let description = tr("마이크 · %@\n출력 · %@", input, output)
         if route != description { route = description }
         validateGlasses()
     }
@@ -372,7 +372,7 @@ struct IncomingAudioDetector {
             switch access {
             case .granted: break
             case .undetermined:
-                throw VoiceFailure("iPhone 잠금을 풀고 앱에서 마이크 접근을 허용하세요.")
+                throw VoiceFailure(tr("iPhone 잠금을 풀고 앱에서 마이크 접근을 허용하세요."))
             case .denied:
                 denied = true
                 end()
@@ -388,12 +388,12 @@ struct IncomingAudioDetector {
                     // Only the stop endpoint can take this path. Never retry create or attach.
                     try check()
                     conflicts.append(previous)
-                    serverStatus = "이전 통화 종료 요청 409 · 새 발신 확인 중"
+                    serverStatus = tr("이전 통화 종료 요청 409 · 새 발신 확인 중")
                     continue
                 }
                 entries.removeAll { $0 == previous }
                 try journal.save(entries)
-                serverStatus = "이전 통화 정리 완료"
+                serverStatus = tr("이전 통화 정리 완료")
                 try check()
             }
             phase = .system
@@ -402,7 +402,7 @@ struct IncomingAudioDetector {
             let token = attempt
             phone.onEnd = { [weak self] reason in
                 guard let self, attempt == token, busy, phase != .ending else { return }
-                lastControl = "시스템 통화 종료"
+                lastControl = tr("시스템 통화 종료")
                 end(reason)
             }
             phone.onMute = { [weak self] value in
@@ -411,7 +411,7 @@ struct IncomingAudioDetector {
                 if pendingMute == true && !value { return }
                 pendingMute = nil
                 applyMute(value)
-                lastControl = value ? "음소거" : "음소거 해제"
+                lastControl = value ? tr("음소거") : tr("음소거 해제")
             }
             try await phone.activate()
             try check()
@@ -437,14 +437,14 @@ struct IncomingAudioDetector {
             if !conflicts.isEmpty {
                 entries.removeAll { $0 != pending && conflicts.contains($0) }
                 try journal.save(entries)
-                serverStatus = "이전 통화 종료 요청 409 · 새 발신 접수"
+                serverStatus = tr("이전 통화 종료 요청 409 · 새 발신 접수")
             }
             phase = .negotiating
             let deadline = ContinuousClock.now + .seconds(25)
             while !peer.connected {
                 try check()
                 guard !peer.failed, ContinuousClock.now < deadline else {
-                    throw VoiceFailure("음성 연결이 되지 않았습니다. 다른 Wi-Fi나 셀룰러에서 시도하세요.")
+                    throw VoiceFailure(tr("음성 연결이 되지 않았습니다. 다른 Wi-Fi나 셀룰러에서 시도하세요."))
                 }
                 try await Task.sleep(for: .milliseconds(100))
             }
@@ -477,12 +477,12 @@ struct IncomingAudioDetector {
             var pendingAutomatic = requiredBluetooth == nil ? nil : grant
             var lostAt: ContinuousClock.Instant?
             while phase == .live {
-                guard !peer.failed else { throw VoiceFailure("음성 연결이 끊겼습니다.") }
+                guard !peer.failed else { throw VoiceFailure(tr("음성 연결이 끊겼습니다.")) }
                 updateRoute()
                 try check()
                 let now = ContinuousClock.now
                 if let lostAt, lostAt.duration(to: now) >= recoveryLimit {
-                    throw VoiceFailure("네트워크 복구 시간이 지났습니다. 연결을 확인한 뒤 다시 전화하세요.")
+                    throw VoiceFailure(tr("네트워크 복구 시간이 지났습니다. 연결을 확인한 뒤 다시 전화하세요."))
                 }
                 if !peer.connected {
                     if lostAt == nil {
@@ -517,14 +517,14 @@ struct IncomingAudioDetector {
         } catch {
             if phase != .ending {
                 if !conflicts.isEmpty && allocated == nil {
-                    serverStatus = "이전 통화 종료 요청 409 · 기록 유지"
+                    serverStatus = tr("이전 통화 종료 요청 409 · 기록 유지")
                 }
-                let message = (error as? VoiceFailure)?.message ?? "오류가 발생했습니다. 다시 시도하세요."
-                end(phase == .live ? message : "\(phase.rawValue) · \(message)")
+                let message = (error as? VoiceFailure)?.message ?? tr("오류가 발생했습니다. 다시 시도하세요.")
+                end(phase == .live ? message : "\(tr(phase.rawValue)) · \(message)")
             }
         }
         end()
-        if restoring { returnStatus = "통화 오디오 해제 대기" }
+        if restoring { returnStatus = tr("통화 오디오 해제 대기") }
         let audioLimit = ContinuousClock.now + .milliseconds(2300)
         if let allocated {
             do {
@@ -534,21 +534,21 @@ struct IncomingAudioDetector {
                     try journal.save(entries)
                 } else {
                     // The existing journal is checked before the next call can open its microphone.
-                    serverStatus = "서버 종료 응답 대기 · 다음 발신 전에 다시 확인합니다."
+                    serverStatus = tr("서버 종료 응답 대기 · 다음 발신 전에 다시 확인합니다.")
                 }
             } catch is VoiceStopConflict {
-                serverStatus = "통화 종료 요청 409 · 다음 발신 때 다시 확인합니다."
+                serverStatus = tr("통화 종료 요청 409 · 다음 발신 때 다시 확인합니다.")
             } catch {
                 grant?.revoke()
-                serverStatus = "서버 종료 미확인 · 다음 통화 전에 다시 정리합니다."
-                if callFailure == nil { callFailure = "통화 종료 응답을 확인하지 못했습니다." }
+                serverStatus = tr("서버 종료 미확인 · 다음 통화 전에 다시 정리합니다.")
+                if callFailure == nil { callFailure = tr("통화 종료 응답을 확인하지 못했습니다.") }
             }
         }
         if restoring {
             while phone?.releasingAudio == true && ContinuousClock.now < audioLimit {
                 try? await Task.sleep(for: .milliseconds(50))
             }
-            returnStatus = phone?.releasingAudio == true ? "통화 오디오 해제 지연" : "통화 오디오 정리 완료"
+            returnStatus = phone?.releasingAudio == true ? tr("통화 오디오 해제 지연") : tr("통화 오디오 정리 완료")
         }
         phone = nil
         recent.insert(Attempt(id: attempt, source: source, latency: latency, audioReady: audioReady,
@@ -607,7 +607,7 @@ struct IncomingAudioDetector {
                     if current.contains(pending) {
                         current.removeAll { $0 == pending }
                         try journal.save(current)
-                        serverStatus = "서버 종료 확인 완료"
+                        serverStatus = tr("서버 종료 확인 완료")
                     }
                 }
                 sender.finish()
@@ -636,10 +636,10 @@ extension DotCall {
     func previewCallHistory() {
         guard !busy, recent.isEmpty, visual.metrics.mode == nil else { return }
         recent = [
-            Attempt(id: UUID(), source: "리모컨", latency: 12.48, audioReady: 1.3,
+            Attempt(id: UUID(), source: tr("리모컨"), latency: 12.48, audioReady: 1.3,
                     firstOutput: nil, estimatedAudio: 15.3, recoveries: 1, background: true,
                     startedInBackground: true, hfp: true, cleanEnd: true, autoRequested: true, autoStarted: true),
-            Attempt(id: UUID(), source: "단축어", latency: nil, audioReady: 1.2,
+            Attempt(id: UUID(), source: tr("단축어"), latency: nil, audioReady: 1.2,
                     firstOutput: nil, estimatedAudio: nil, recoveries: 0, background: true,
                     startedInBackground: false, hfp: false, cleanEnd: false, autoRequested: false, autoStarted: false)
         ]
@@ -660,13 +660,13 @@ extension DotCall {
         previewingCall = true
         callFailure = nil
         unconfirmedPhoto = false
-        source = photo ? "앱" : "리모컨"
+        source = photo ? tr("앱") : tr("리모컨")
         bluetooth = !photo
         phase = .live
         since = Date()
         applyMute(true)
         visual.begin(dot, on: PreviewPhotoRoom(expireOnPost: expireOnPost))
-        if photo { visual.capture(camera, prompt: "사진에 어떤 색이 보이나요?") }
+        if photo { visual.capture(camera, prompt: tr("사진에 어떤 색이 보이나요?")) }
     }
 }
 
@@ -685,7 +685,7 @@ extension DotCall {
         return PhotoReceipt(room: photo.room, id: "preview", confirmed: true)
     }
     func reply(after receipt: PhotoReceipt, from dot: PersonalDot, id: UUID) async throws -> PhotoReply {
-        PhotoReply(text: "모의 전송을 확인했어요.", linked: true)
+        PhotoReply(text: tr("모의 전송을 확인했어요."), linked: true)
     }
     func cancelPhoto(_ id: UUID) {}
 }

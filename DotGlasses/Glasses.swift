@@ -8,7 +8,7 @@ extension CameraModel {
         guard !simulated else { return }
         if !configured {
             do { try Wearables.configure() }
-            catch { issue = "Meta SDK 설정을 확인하세요. \(error.localizedDescription)"; return }
+            catch { issue = tr("Meta SDK 설정을 확인하세요. %@", error.localizedDescription); return }
             configured = true
             observe()
         }
@@ -61,7 +61,7 @@ extension CameraModel {
                     registered = state == .registered
                     updateDevice()
                     if registered { issue = nil }
-                    if !registered && active { fail("등록이 해제됐어요. Meta AI에서 다시 등록하세요.") }
+                    if !registered && active { fail(tr("등록이 해제됐어요. Meta AI에서 다시 등록하세요.")) }
                 }
             },
             Task { [weak self] in
@@ -77,12 +77,12 @@ extension CameraModel {
                         pairing = CameraPairing(stage: .prompt)
                         if takingDotPhoto {
                             pairingHandle = handle
-                            fail("먼저 통화를 마치고 카메라 화면에서 Wi-Fi Aware 페어링을 완료하세요.")
+                            fail(tr("먼저 통화를 마치고 카메라 화면에서 Wi-Fi Aware 페어링을 완료하세요."))
                             continue
                         }
                         pairingHandle = handle
                         code = handle.pairingCode
-                        armTimeout(105, "연결 시간이 지났어요. 카메라를 다시 연결하세요.")
+                        armTimeout(105, tr("연결 시간이 지났어요. 카메라를 다시 연결하세요."))
                     case .finished(let result):
                         finishPairing(result)
                     @unknown default: break
@@ -130,9 +130,9 @@ extension CameraModel {
         catch {
             registering = false
             switch error {
-            case .metaAINotInstalled: issue = "먼저 Meta AI 앱을 설치하고 안경을 연결하세요."
+            case .metaAINotInstalled: issue = tr("먼저 Meta AI 앱을 설치하고 안경을 연결하세요.")
             case .alreadyRegistered: registered = true
-            default: issue = "등록 실패 · Meta AI 개발자 모드를 확인하세요. \(error.localizedDescription)"
+            default: issue = tr("등록 실패 · Meta AI 개발자 모드를 확인하세요. %@", error.localizedDescription)
             }
         }
     }
@@ -142,24 +142,24 @@ extension CameraModel {
         if !configured { configure() }
         guard configured else { return }
         do { _ = try await Wearables.shared.handleUrl(url) }
-        catch { registering = false; issue = "Meta AI 요청을 완료하지 못했어요. 다시 시도하세요." }
+        catch { registering = false; issue = tr("Meta AI 요청을 완료하지 못했어요. 다시 시도하세요.") }
     }
 
     func requestCamera(_ token: UUID) {
-        armTimeout(120, "카메라 권한 요청 시간이 지났어요. 다시 시도하세요.")
+        armTimeout(120, tr("카메라 권한 요청 시간이 지났어요. 다시 시도하세요."))
         sessionTasks.append(Task {
             let api = Wearables.shared
             do {
                 var status = try await api.checkPermissionStatus(.camera)
                 guard generation == token else { return }
                 if takingDotPhoto && status != .granted {
-                    fail("통화 전에 카메라 화면에서 안경 카메라 권한을 허용하세요.")
+                    fail(tr("통화 전에 카메라 화면에서 안경 카메라 권한을 허용하세요."))
                     return
                 }
                 if status != .granted { status = try await api.requestPermission(.camera) }
                 guard generation == token else { return }
-                cameraPermission = status == .granted ? "허용" : "거부"
-                guard status == .granted else { fail("Meta AI에서 안경 카메라 사용을 허용하세요."); return }
+                cameraPermission = status == .granted ? tr("허용") : tr("거부")
+                guard status == .granted else { fail(tr("Meta AI에서 안경 카메라 사용을 허용하세요.")); return }
                 // Permission approval may temporarily switch to Meta AI.
                 while !mayUseCamera {
                     try await Task.sleep(for: .milliseconds(100))
@@ -167,11 +167,11 @@ extension CameraModel {
                 guard generation == token, let selector else { return }
                 phase = .starting
                 startTime = Date()
-                armTimeout(90, "안경을 착용하고 Bluetooth와 Wi-Fi 연결을 확인하세요.")
+                armTimeout(90, tr("안경을 착용하고 Bluetooth와 Wi-Fi 연결을 확인하세요."))
                 let source: any DeviceSelector
                 if let requestedGlassesID {
                     guard selector.activeDevice == requestedGlassesID else {
-                        fail("리모컨에 연결한 안경이 바뀌었습니다.")
+                        fail(tr("리모컨에 연결한 안경이 바뀌었습니다."))
                         return
                     }
                     source = SpecificDeviceSelector(device: requestedGlassesID)
@@ -193,34 +193,34 @@ extension CameraModel {
                     guard generation == token else { return }
                     switch state {
                     case .started: if camera == nil { try attachCamera(next, token) }
-                    case .paused: fail("연결이 일시 중단됐어요. 안경을 착용한 뒤 다시 연결하세요.")
-                    case .stopped: fail("안경과 연결이 종료됐어요. 다시 연결하세요.")
+                    case .paused: fail(tr("연결이 일시 중단됐어요. 안경을 착용한 뒤 다시 연결하세요."))
+                    case .stopped: fail(tr("안경과 연결이 종료됐어요. 다시 연결하세요."))
                     default: break
                     }
                 }
             } catch {
                 guard generation == token else { return }
                 if let e = error as? DeviceSessionError { fail(Self.sessionMessage(e)) }
-                else { fail("안경 연결과 Meta AI 카메라 권한을 확인하세요. \(error.localizedDescription)") }
+                else { fail(tr("안경 연결과 Meta AI 카메라 권한을 확인하세요. %@", error.localizedDescription)) }
             }
         })
     }
 
     private static func sessionMessage(_ error: DeviceSessionError) -> String {
         switch error {
-        case .noEligibleDevice, .deviceNotWorn: "안경을 착용하고 Meta AI에서 연결 상태를 확인하세요."
+        case .noEligibleDevice, .deviceNotWorn: tr("안경을 착용하고 Meta AI에서 연결 상태를 확인하세요.")
         case .datAppOnTheGlassesUpdateRequired, .dwaOutOfStuRange, .insufficientSDKVersion:
-            "안경 펌웨어와 Meta AI 앱을 업데이트한 뒤 다시 연결하세요."
-        case .batteryCritical: "안경을 충전한 뒤 다시 연결하세요."
-        case .thermalCritical, .thermalEmergency: "안경이 식은 뒤 다시 시도하세요."
-        default: "세션 오류 · \(error.localizedDescription)"
+            tr("안경 펌웨어와 Meta AI 앱을 업데이트한 뒤 다시 연결하세요.")
+        case .batteryCritical: tr("안경을 충전한 뒤 다시 연결하세요.")
+        case .thermalCritical, .thermalEmergency: tr("안경이 식은 뒤 다시 시도하세요.")
+        default: tr("세션 오류 · %@", error.localizedDescription)
         }
     }
 
     private func attachCamera(_ session: DeviceSession, _ token: UUID) throws {
         let config = StreamConfiguration(videoCodec: .raw, audioCodec: nil, resolution: .medium, frameRate: 15)
         guard let next = try session.addCamera(config: config) else {
-            fail("안경 카메라를 사용할 수 없어요. 다른 촬영을 종료하세요."); return
+            fail(tr("안경 카메라를 사용할 수 없어요. 다른 촬영을 종료하세요.")); return
         }
         camera = next
         if mode == .full { startPhoto(next.photo, token) }
@@ -241,17 +241,17 @@ extension CameraModel {
     private func startStream(_ stream: MWDATCamera.Stream, _ token: UUID) {
         listen(stream.errorPublisher, token) { model, error in
             switch error {
-            case .localNetworkPermissionDenied: model.fail("설정에서 \(AppIdentity.name)의 로컬 네트워크 접근을 허용하세요.")
+            case .localNetworkPermissionDenied: model.fail(tr("설정에서 %@의 로컬 네트워크 접근을 허용하세요.", AppIdentity.name))
             case .deviceNotConnected, .timeout:
-                model.fail("안경 Wi-Fi에 연결하지 못했어요. 로컬 네트워크 권한과 연결 요청을 확인하세요.")
-            case .hingesClosed: model.fail("안경 다리를 펼치고 착용하세요.")
-            case .permissionDenied: model.fail("Meta AI에서 안경 카메라 사용을 허용하세요.")
-            default: model.fail("미리보기 오류 · \(error.localizedDescription)")
+                model.fail(tr("안경 Wi-Fi에 연결하지 못했어요. 로컬 네트워크 권한과 연결 요청을 확인하세요."))
+            case .hingesClosed: model.fail(tr("안경 다리를 펼치고 착용하세요."))
+            case .permissionDenied: model.fail(tr("Meta AI에서 안경 카메라 사용을 허용하세요."))
+            default: model.fail(tr("미리보기 오류 · %@", error.localizedDescription))
             }
         }
         listen(stream.statePublisher, token) { model, state in
             if state == .paused || (state == .stopped && model.phase != .starting) {
-                model.fail("미리보기가 중단됐어요. 다시 연결하세요.")
+                model.fail(tr("미리보기가 중단됐어요. 다시 연결하세요."))
             }
         }
         listen(stream.photoDataPublisher, token) { model, photo in model.receive(photo.data, token) }
@@ -276,9 +276,9 @@ extension CameraModel {
     private func startPhoto(_ photo: MWDATCamera.Photo, _ token: UUID) {
         listen(photo.statePublisher, token) { model, state in
             if state == .started { model.markReady() }
-            if state == .stopped && model.phase != .starting { model.fail("사진 세션이 종료됐어요.") }
+            if state == .stopped && model.phase != .starting { model.fail(tr("사진 세션이 종료됐어요.")) }
         }
-        listen(photo.errorPublisher, token) { model, error in model.fail("촬영 오류 · \(error.localizedDescription)") }
+        listen(photo.errorPublisher, token) { model, error in model.fail(tr("촬영 오류 · %@", error.localizedDescription)) }
         listen(photo.transferProgressPublisher, token) { model, progress in model.progress = progress.fraction }
         listen(photo.photoDataPublisher, token) { model, photo in model.receive(photo.imageData, token) }
         photo.start()

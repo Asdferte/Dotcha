@@ -47,7 +47,7 @@ import CallKit
             if ended { throw CancellationError() }
             if let startError { throw startError }
             if ContinuousClock.now >= deadline {
-                throw VoiceFailure("iOS가 통화 오디오를 시작하지 못했습니다. 잠금을 풀고 다시 시도하세요.")
+                throw VoiceFailure(tr("iOS가 통화 오디오를 시작하지 못했습니다. 잠금을 풀고 다시 시도하세요."))
             }
             if providerReady && !submitted {
                 submitted = true
@@ -62,7 +62,7 @@ import CallKit
         let action = CXStartCallAction(call: id, handle: CXHandle(type: .generic, value: "Dot"))
         controller.request(CXTransaction(action: action)) { [weak self] error in
             if let code = (error as NSError?)?.code {
-                Task { @MainActor in self?.startError = VoiceFailure("iOS에서 발신 요청을 거절했습니다. (CallKit \(code))") }
+                Task { @MainActor in self?.startError = VoiceFailure(tr("iOS에서 발신 요청을 거절했습니다. (CallKit %@)", code)) }
             }
         }
     }
@@ -79,7 +79,7 @@ import CallKit
             if error != nil {
                 Task { @MainActor in
                     guard let self, !self.ended else { return }
-                    self.onEnd?("음소거 상태를 확인할 수 없어 통화를 종료했습니다.")
+                    self.onEnd?(tr("음소거 상태를 확인할 수 없어 통화를 종료했습니다."))
                 }
             }
         }
@@ -124,7 +124,7 @@ import CallKit
 
     func providerDidReset(_ provider: CXProvider) {
         systemEnded = true
-        if !ended { onEnd?("iOS 통화 서비스가 초기화됐습니다.") }
+        if !ended { onEnd?(tr("iOS 통화 서비스가 초기화됐습니다.")) }
         invalidate()
     }
 
@@ -148,7 +148,7 @@ import CallKit
             action.fulfill()
             provider.reportOutgoingCall(with: id, startedConnectingAt: Date())
         } catch {
-            startError = VoiceFailure("통화 오디오 설정에 실패했습니다.")
+            startError = VoiceFailure(tr("통화 오디오 설정에 실패했습니다."))
             action.fail()
         }
     }
@@ -164,7 +164,7 @@ import CallKit
             activated = nil
             RTCAudioSession.sharedInstance().audioSessionDidDeactivate(active)
         }
-        if !ended { onEnd?("시스템에서 통화 오디오를 중단했습니다.") }
+        if !ended { onEnd?(tr("시스템에서 통화 오디오를 중단했습니다.")) }
         else if systemEnded { invalidate() }
     }
 
@@ -183,6 +183,6 @@ import CallKit
     }
 
     func provider(_ provider: CXProvider, timedOutPerforming action: CXAction) {
-        if !ended { onEnd?("iOS 통화 제어 시간이 초과됐습니다.") }
+        if !ended { onEnd?(tr("iOS 통화 제어 시간이 초과됐습니다.")) }
     }
 }

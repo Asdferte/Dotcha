@@ -82,7 +82,7 @@ private final class OutputMarker: NSObject, RTCDataChannelDelegate {
         config.iceServers = []
         let factory = Self.factory
         guard let pc = factory.peerConnection(with: config, constraints: constraints, delegate: nil) else {
-            throw VoiceFailure("음성 연결을 준비하지 못했습니다.")
+            throw VoiceFailure(tr("음성 연결을 준비하지 못했습니다."))
         }
         self.pc = pc
         mic = factory.audioTrack(withTrackId: "microphone")
@@ -90,7 +90,7 @@ private final class OutputMarker: NSObject, RTCDataChannelDelegate {
         guard pc.add(mic, streamIds: ["dotglasses"]) != nil,
               let channel = pc.dataChannel(forLabel: "oai-events", configuration: RTCDataChannelConfiguration()) else {
             pc.close()
-            throw VoiceFailure("오디오 채널을 열 수 없습니다.")
+            throw VoiceFailure(tr("오디오 채널을 열 수 없습니다."))
         }
         self.channel = channel
         outputMarker = OutputMarker { [weak self] instant in
@@ -134,7 +134,7 @@ private final class OutputMarker: NSObject, RTCDataChannelDelegate {
 
     func accept(_ sdp: String) async throws {
         guard sdp.hasPrefix("v=0"), sdp.contains("m=audio "), !sdp.contains("m=video ") else {
-            throw VoiceFailure("Dot의 오디오 응답 형식을 확인할 수 없습니다.")
+            throw VoiceFailure(tr("Dot의 오디오 응답 형식을 확인할 수 없습니다."))
         }
         try await pc.setRemoteDescription(RTCSessionDescription(type: .answer, sdp: sdp))
     }

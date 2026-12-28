@@ -813,3 +813,31 @@ extension VisualTests {
         XCTAssertFalse(v.needsReceiptCheck)
     }
 }
+
+final class LocalizedCommandTests: XCTestCase {
+    func testExplicitCaptureAndSeparateConfirmation() {
+        let samples: [(CommandLanguage, String, String, String, String, String)] = [
+            (.english, "Check with my glasses.", "What’s this?", "Take a photo!", "Turn off hands free", "Don't check with my glasses"),
+            (.korean, "안경으로 확인해줘", "이거 뭐야?", "찍어 줘", "핸즈프리 꺼 줘", "안경으로 찍지 마"),
+            (.japanese, "眼鏡で確認して。", "これは何？", "写真を撮って", "ハンズフリーをオフにして", "メガネで確認しないで"),
+            (.chinese, "用眼镜看一下。", "这是什么？", "拍照", "关闭免提", "不要用眼镜看一下"),
+            (.spanish, "Mira con mis gafas.", "¿Qué es esto?", "Haz una foto", "Desactiva el manos libres", "No mires con mis gafas")
+        ]
+        for (language, direct, ask, confirm, stop, negative) in samples {
+            XCTAssertEqual(language.classify(direct, handsFree: true), .capture)
+            XCTAssertEqual(language.classify(language.primary), .capture)
+            XCTAssertEqual(language.classify(ask, handsFree: true), .confirm)
+            XCTAssertEqual(language.classify(confirm, handsFree: true), .ignore)
+            XCTAssertTrue(language.confirmsPhoto(confirm))
+            XCTAssertTrue(language.turnsOffHandsFree(stop))
+            XCTAssertTrue(language.unfinishedPrimary(String(language.primary.dropLast())))
+            for text in [negative, "", "“\(direct)”", direct + " " + direct, "Cancel", "Yes"] {
+                XCTAssertEqual(language.classify(text, handsFree: true), .ignore)
+                XCTAssertFalse(language.confirmsPhoto(text))
+            }
+            for other in CommandLanguage.allCases where other != language {
+                XCTAssertEqual(language.classify(other.primary, handsFree: true), .ignore)
+            }
+        }
+    }
+}

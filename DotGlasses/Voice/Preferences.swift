@@ -3,7 +3,7 @@ import SwiftUI
 enum CueVolume: Int, CaseIterable {
     case soft, regular, clear
     var title: String {
-        switch self { case .soft: "작게"; case .regular: "보통"; case .clear: "크게" }
+        switch self { case .soft: tr("작게"); case .regular: tr("보통"); case .clear: tr("크게") }
     }
     var gain: Float {
         switch self { case .soft: 0.18; case .regular: 0.35; case .clear: 0.65 }
@@ -21,14 +21,14 @@ struct StandbyLengthPicker: View {
     var body: some View {
         if textSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 4) {
-                Text("대기 시간").font(.subheadline).foregroundStyle(.secondary)
+                Text(tr("대기 시간")).font(.subheadline).foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
                 ForEach(StandbyLength.allCases, id: \.self) { length in
                     let selected = length == remote.standbyLength
                     if length != StandbyLength.allCases.first { Divider() }
                     Button { remote.standbyLength = length } label: {
                         HStack {
-                            Text("\(length.rawValue)분")
+                            Text(tr("%@분", length.rawValue))
                             Spacer()
                             if selected {
                                 Image(systemName: "checkmark").fontWeight(.semibold).accessibilityHidden(true)
@@ -43,9 +43,9 @@ struct StandbyLengthPicker: View {
                 }
             }
         } else {
-            Picker("대기 시간", selection: $remote.standbyLength) {
+            Picker(tr("대기 시간"), selection: $remote.standbyLength) {
                 ForEach(StandbyLength.allCases, id: \.self) { length in
-                    Text("\(length.rawValue)분").tag(length)
+                    Text(tr("%@분", length.rawValue)).tag(length)
                 }
             }
         }
@@ -61,7 +61,7 @@ struct PhotoSizePicker: View {
         if textSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 4) {
                 if !segmented {
-                    Text("사진 전송").font(.subheadline).foregroundStyle(.secondary)
+                    Text(tr("사진 전송")).font(.subheadline).foregroundStyle(.secondary)
                         .accessibilityAddTraits(.isHeader)
                 }
                 ForEach(SessionMetrics.Size.allCases, id: \.self) { size in
@@ -70,9 +70,9 @@ struct PhotoSizePicker: View {
                 }
             }
         } else {
-            let picker = Picker("사진 전송", selection: $selection) {
+            let picker = Picker(tr("사진 전송"), selection: $selection) {
                 ForEach(SessionMetrics.Size.allCases, id: \.self) { size in
-                    Text("\(size.rawValue) · \(size.pixels)px").tag(size)
+                    Text("\(tr(size.rawValue)) · \(size.pixels)px").tag(size)
                 }
             }
             if segmented { picker.pickerStyle(.segmented) }
@@ -87,9 +87,9 @@ struct PhotoSizePicker: View {
             HStack {
                 ViewThatFits(in: .horizontal) {
                     if textSize < .accessibility3 {
-                        HStack(spacing: 12) { Text(size.rawValue); pixels }.fixedSize()
+                        HStack(spacing: 12) { Text(tr(size.rawValue)); pixels }.fixedSize()
                     }
-                    VStack(alignment: .leading, spacing: 2) { Text(size.rawValue); pixels }
+                    VStack(alignment: .leading, spacing: 2) { Text(tr(size.rawValue)); pixels }
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "checkmark").font(.body.weight(.semibold))
@@ -99,7 +99,7 @@ struct PhotoSizePicker: View {
             .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(size.rawValue), 긴 변 최대 \(size.pixels)픽셀")
+        .accessibilityLabel(tr("%@, 긴 변 최대 %@픽셀", tr(size.rawValue), size.pixels))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("photoSize\(size.pixels)")
     }
@@ -118,31 +118,31 @@ struct PreferencesView: View {
             Form {
                 Section {
                     StandbyLengthPicker(remote: remote)
-                    Toggle("대기 안내음 작게", isOn: $quietStandby).tint(.green)
-                } header: { Text("안경 리모컨") } footer: {
-                    Text("다음 대기부터 적용됩니다. 안경 리모컨과 핸즈프리 자동 시작은 매번 직접 허용해야 합니다.")
+                    Toggle(tr("대기 안내음 작게"), isOn: $quietStandby).tint(.green)
+                } header: { Text(tr("안경 리모컨")) } footer: {
+                    Text(tr("다음 대기부터 적용됩니다. 안경 리모컨과 핸즈프리 자동 시작은 매번 직접 허용해야 합니다."))
                 }
                 Section {
                     PhotoSizePicker(selection: $metrics.size, segmented: false)
-                    Picker("통화 중 안내음", selection: $volume) {
+                    Picker(tr("통화 중 안내음"), selection: $volume) {
                         ForEach(CueVolume.allCases, id: \.rawValue) { v in Text(v.title).tag(v.rawValue) }
                     }
-                    Toggle("간단한 사용 안내", isOn: $compactHints).tint(.green)
-                } header: { Text("핸즈프리") } footer: {
-                    Text("안내음 크기는 \(AppIdentity.name)에서 재생하는 소리에만 적용됩니다. 안경의 촬영 표시와 통화 음량은 그대로 유지됩니다.")
+                    Toggle(tr("간단한 사용 안내"), isOn: $compactHints).tint(.green)
+                } header: { Text(tr("핸즈프리")) } footer: {
+                    Text(tr("안내음 크기는 %@에서 재생하는 소리에만 적용됩니다. 안경의 촬영 표시와 통화 음량은 그대로 유지됩니다.", AppIdentity.name))
                 }
-                Section("안내음 구분") {
-                    LabeledContent("리모컨 대기", value: "길게 한 번, 짧게 한 번")
-                    LabeledContent("핸즈프리 준비", value: "짧게 세 번")
-                    LabeledContent("촬영 확인 대기", value: "올라갔다 내려가는 소리")
-                    LabeledContent("촬영 요청", value: "한 번")
-                    LabeledContent("메시지 접수", value: "두 번")
-                    LabeledContent("핸즈프리 중단", value: "낮고 긴 소리")
+                Section(tr("안내음 구분")) {
+                    LabeledContent(tr("리모컨 대기"), value: tr("길게 한 번, 짧게 한 번"))
+                    LabeledContent(tr("핸즈프리 준비"), value: tr("짧게 세 번"))
+                    LabeledContent(tr("촬영 확인 대기"), value: tr("올라갔다 내려가는 소리"))
+                    LabeledContent(tr("촬영 요청"), value: tr("한 번"))
+                    LabeledContent(tr("메시지 접수"), value: tr("두 번"))
+                    LabeledContent(tr("핸즈프리 중단"), value: tr("낮고 긴 소리"))
                 }.font(.subheadline)
             }
-            .navigationTitle("사용 설정")
+            .navigationTitle(tr("사용 설정"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("완료") { dismiss() } }
+            .toolbar { Button(tr("완료")) { dismiss() } }
         }.tint(.ink)
     }
 }
@@ -167,21 +167,21 @@ struct GlassesStatus: View {
     var body: some View {
         HStack(spacing: 7) {
             Image(systemName: "eyeglasses").accessibilityHidden(true)
-            Text(model.simulated ? "모의 안경" : [model.deviceName, status].compactMap { $0 }.joined(separator: " · "))
+            Text(model.simulated ? tr("모의 안경") : [model.deviceName, status].compactMap { $0 }.joined(separator: " · "))
                 .privacySensitive()
             if let battery = model.glassesBattery {
                 Label("\(battery)%", systemImage: icon(battery)).monospacedDigit()
                     .foregroundStyle(battery <= 15 ? Color.orange : .ink)
-                    .accessibilityLabel("안경 배터리 \(battery)퍼센트")
+                    .accessibilityLabel(tr("안경 배터리 %@퍼센트", battery))
             }
         }.font(.subheadline).foregroundStyle(.secondary)
             .multilineTextAlignment(.center).accessibilityElement(children: .combine)
     }
 
     private var status: String {
-        if !model.registered { return model.registering ? "등록 중" : "Meta AI 등록 필요" }
-        if model.glassesLinked == true { return "연결됨" }
-        return model.glassesLinked == false ? "안경 연결 대기" : "등록 완료 · 연결 확인 중"
+        if !model.registered { return model.registering ? tr("등록 중") : tr("Meta AI 등록 필요") }
+        if model.glassesLinked == true { return tr("연결됨") }
+        return model.glassesLinked == false ? tr("안경 연결 대기") : tr("등록 완료 · 연결 확인 중")
     }
     private func icon(_ battery: Int) -> String {
         switch battery {

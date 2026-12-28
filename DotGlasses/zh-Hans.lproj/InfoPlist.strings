@@ -1,0 +1,5 @@
+"NSBluetoothAlwaysUsageDescription" = "查找并连接眼镜以控制相机。";
+"NSLocalNetworkUsageDescription" = "通过 Wi-Fi 接收眼镜的实时预览和照片。";
+"NSMicrophoneUsageDescription" = "通话时将你的语音发送给 ChatGPT 中的 Dot。";
+"NSPhotoLibraryAddUsageDescription" = "点按保存时将照片添加到图库。";
+"NSSpeechRecognitionUsageDescription" = "在 iPhone 上识别拍照指令。启用免提后，锁屏通话时也会监听指令。";

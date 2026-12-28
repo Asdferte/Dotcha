@@ -1,0 +1,5 @@
+"NSBluetoothAlwaysUsageDescription" = "Busca tus gafas y se conecta a ellas para controlar la cámara.";
+"NSLocalNetworkUsageDescription" = "Recibe la vista previa y las fotos de tus gafas por Wi-Fi.";
+"NSMicrophoneUsageDescription" = "Envía tu voz a tu Dot de ChatGPT durante la llamada.";
+"NSPhotoLibraryAddUsageDescription" = "Añade una foto a tu fototeca cuando pulses Guardar.";
+"NSSpeechRecognitionUsageDescription" = "Reconoce órdenes de cámara en el iPhone. El modo manos libres también escucha durante las llamadas con la pantalla bloqueada.";

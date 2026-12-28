@@ -1,0 +1,5 @@
+"NSBluetoothAlwaysUsageDescription" = "グラスに接続してカメラを操作します。";
+"NSLocalNetworkUsageDescription" = "Wi-Fiでグラスからプレビュー映像と写真を受信します。";
+"NSMicrophoneUsageDescription" = "通話中に音声をChatGPTのDotに送信します。";
+"NSPhotoLibraryAddUsageDescription" = "保存をタップした写真をライブラリに追加します。";
+"NSSpeechRecognitionUsageDescription" = "iPhone上で撮影コマンドを認識します。ハンズフリーでは通話中、画面ロック中も認識します。";
