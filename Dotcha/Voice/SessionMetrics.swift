@@ -27,6 +27,7 @@ import MWDATCore
         }
         let background: Bool
         let start: ContinuousClock.Instant
+        var fromShutter = false
         var result = Result.running
         var arrival, prepared, uploaded, accepted, output: Double?
         var estimatedOutput: Double?
@@ -43,6 +44,14 @@ import MWDATCore
         }
     }
 
+    @ObservationIgnored var shutterSettingChanged: (() -> Void)?
+    var sendWithShutter = UserDefaults.standard.bool(forKey: "handsFreeSendWithShutter") {
+        didSet {
+            UserDefaults.standard.set(sendWithShutter, forKey: "handsFreeSendWithShutter")
+            shutterSettingChanged?()
+        }
+    }
+
     var quickCapture = UserDefaults.standard.bool(forKey: "handsFreeQuickCapture") {
         didSet {
             UserDefaults.standard.set(quickCapture, forKey: "handsFreeQuickCapture")
@@ -53,7 +62,18 @@ import MWDATCore
         UserDefaults.standard.bool(forKey: "handsFreeKeepCameraOpen") {
         didSet {
             UserDefaults.standard.set(keepCameraOpen, forKey: "handsFreeKeepCameraOpen")
-            if !keepCameraOpen { camera?.releasePreview() }
+            if !keepCameraOpen {
+                prepareCameraOnStart = false
+                camera?.releasePreview()
+            }
+        }
+    }
+    var prepareCameraOnStart = UserDefaults.standard.bool(forKey: "handsFreeQuickCapture") &&
+        UserDefaults.standard.bool(forKey: "handsFreeKeepCameraOpen") &&
+        UserDefaults.standard.bool(forKey: "handsFreePrepareCameraOnStart") {
+        didSet {
+            UserDefaults.standard.set(prepareCameraOnStart, forKey: "handsFreePrepareCameraOnStart")
+            if !prepareCameraOnStart, camera?.preparingFirstPhoto == true { camera?.releasePreview() }
         }
     }
     var size = Size(rawValue: UserDefaults.standard.string(forKey: "photoSize") ?? "") ?? .standard {
@@ -63,11 +83,12 @@ import MWDATCore
     @ObservationIgnored private var awaitingOutput = false
 
     @discardableResult
-    func startPhoto(at start: ContinuousClock.Instant, background: Bool) -> CaptureMode {
+    func startPhoto(at start: ContinuousClock.Instant, background: Bool, fromShutter: Bool = false) -> CaptureMode {
         finishPhoto()
         awaitingOutput = false
         let mode: CaptureMode = quickCapture ? .preview : .full
-        photos.insert(Photo(time: .now, captureMode: mode, size: size, background: background, start: start), at: 0)
+        photos.insert(Photo(time: .now, captureMode: mode, size: size, background: background,
+                            start: start, fromShutter: fromShutter), at: 0)
         if photos.count > 50 { photos.removeLast() }
         return mode
     }

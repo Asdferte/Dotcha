@@ -156,6 +156,9 @@ struct MetricsView: View {
                 ForEach(items) { item in
                     DisclosureGroup {
                         LabeledContent(tr("상태"), value: tr(item.result.rawValue) + (item.accepted == nil ? " · " + item.step : ""))
+                        if item.fromShutter {
+                            Label(tr("안경 촬영 버튼 · 한 장 요청"), systemImage: "camera.fill")
+                        }
                         LabeledContent(tr("촬영 요청 → 수신"), value: seconds(item.arrival))
                         if let shutter = item.shutterToPhone, let arrival = item.arrival {
                             VStack(alignment: .leading, spacing: 5) {

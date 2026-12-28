@@ -17,6 +17,7 @@ extension CameraModel {
     }
 
     func clearDeviceListener() {
+        stopListeningForShutter()
         releasePreview()
         deviceGeneration = UUID()
         if let old = deviceListener { Task { await old.cancel() } }
@@ -54,7 +55,10 @@ extension CameraModel {
         // Some glasses report only the link. Never infer removal from an unknown sensor.
         if wear != .unknown { wearState = wear }
         if hinge != .unknown { hingesClosed = hinge == .closed }
-        if !linked || glassesWorn == false { releasePreview() }
+        if !linked || glassesWorn == false {
+            stopListeningForShutter()
+            releasePreview()
+        }
         if previous != (glassesLinked, glassesWorn) { glassesChanged?() }
     }
 
@@ -90,7 +94,7 @@ extension CameraModel {
                     case .awaitingConfirmation(let handle):
                         guard matchesPairingDevice(handle.deviceIdentifier) else { continue }
                         pairing = CameraPairing(stage: .prompt)
-                        if takingDotPhoto || phase == .holding {
+                        if dotCameraActive {
                             pairingHandle = handle
                             fail(tr("먼저 통화를 마치고 카메라 화면에서 Wi-Fi Aware 페어링을 완료하세요."))
                             continue
@@ -169,7 +173,7 @@ extension CameraModel {
                 guard generation == token else { return }
                 var status = try await api.checkPermissionStatus(.camera)
                 guard generation == token else { return }
-                if takingDotPhoto && status != .granted {
+                if dotCameraActive && status != .granted {
                     fail(tr("통화 전에 카메라 화면에서 안경 카메라 권한을 허용하세요."))
                     return
                 }
@@ -210,8 +214,19 @@ extension CameraModel {
                 for await state in states {
                     guard generation == token else { return }
                     switch state {
-                    case .started: if camera == nil { try attachCamera(next, token) }
-                    case .paused: fail(tr("연결이 일시 중단됐어요. 안경을 착용한 뒤 다시 연결하세요."))
+                    case .started:
+                        guard matchesRequestedGlasses(next.deviceId) else {
+                            fail(tr("리모컨에 연결한 안경이 바뀌었습니다."))
+                            return
+                        }
+                        if dotCameraActive { shutter.attach(to: next) }
+                        if buttonOnly {
+                            timeout?.cancel()
+                            phase = .buttonStandby
+                        } else if camera == nil { try attachCamera(next, token) }
+                    case .paused:
+                        shutter.interrupted(paused: true)
+                        fail(tr("연결이 일시 중단됐어요. 안경을 착용한 뒤 다시 연결하세요."))
                     case .stopped: fail(tr("안경과 연결이 종료됐어요. 다시 연결하세요."))
                     default: break
                     }
@@ -237,7 +252,7 @@ extension CameraModel {
         }
     }
 
-    private func attachCamera(_ session: DeviceSession, _ token: UUID) throws {
+    func attachCamera(_ session: DeviceSession, _ token: UUID) throws {
         guard matchesRequestedGlasses(session.deviceId) else {
             fail(tr("리모컨에 연결한 안경이 바뀌었습니다."))
             return
@@ -275,6 +290,7 @@ extension CameraModel {
             }
         }
         listen(stream.statePublisher, token) { model, state in
+            if state == .paused { model.shutter.interrupted(paused: true) }
             if model.phase == .holding {
                 // SDK events may be queued. Only advertise a live connection.
                 if model.camera?.stream.state != .streaming { model.releasePreview() }
@@ -284,10 +300,10 @@ extension CameraModel {
                 model.fail(tr("미리보기가 중단됐어요. 다시 연결하세요."))
             }
         }
-        if takingDotPhoto {
+        if dotCameraActive {
             // The first frame signals readiness only. Never display, cache or
-            // upload video frames. markReady issues a single JPEG request.
-            recordDotStage(.firstFrame)
+            // upload video frames. Only an explicit request can fire the shutter.
+            if takingDotPhoto { recordDotStage(.firstFrame) }
             let (ready, signal) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
             listeners.append(stream.videoFramePublisher.listen { _ in
                 signal.yield(())
@@ -295,7 +311,7 @@ extension CameraModel {
             })
             sessionTasks.append(Task { [weak self] in
                 for await _ in ready {
-                    guard !Task.isCancelled, let self, generation == token, takingDotPhoto else { return }
+                    guard !Task.isCancelled, let self, generation == token, dotCameraActive else { return }
                     markReady()
                 }
             })

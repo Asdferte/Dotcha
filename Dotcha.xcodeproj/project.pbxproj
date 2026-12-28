@@ -31,12 +31,14 @@
 		727F34A262FCF471D41E6EF4 /* VisualQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 208609E04EA5F7247C83C012 /* VisualQuestion.swift */; };
 		750C921B8B59E2DEEE1FF90A /* ConfirmPhoto.wav in Resources */ = {isa = PBXBuildFile; fileRef = E264371BA98ED15CCCC33893 /* ConfirmPhoto.wav */; };
 		904DFDD4293BCB7C84A28693 /* HandsFree.swift in Sources */ = {isa = PBXBuildFile; fileRef = D283511664F310B9B2F0E9B9 /* HandsFree.swift */; };
+		FD04D981BBFF4C81B21F4951 /* GlassesShutter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD02D981BBFF4C81B21F4951 /* GlassesShutter.swift */; };
 		951D046EB2D97E56EBFC6C4A /* Signal.js in Resources */ = {isa = PBXBuildFile; fileRef = F92A0B5C060F6C97B2932D00 /* Signal.js */; };
 		9AF1917085883AC3DA5B2B3B /* HandsFreeReady.wav in Resources */ = {isa = PBXBuildFile; fileRef = 0B3FAFC813EEDF198A028957 /* HandsFreeReady.wav */; };
 		9EFDBF1E693C06C13092092F /* KoreanCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE58186097A03ED6F90946B0 /* KoreanCommand.swift */; };
 		A2619787E9EFEAD0853EE1EF /* Sent.wav in Resources */ = {isa = PBXBuildFile; fileRef = 91BF53AC2515E7DFF9842977 /* Sent.wav */; };
 		A26852D426DECE530358FF82 /* DotWatch-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 8212FEA561CA85946FD8EB0F /* DotWatch-LICENSE.txt */; };
 		A2EB1D7905FDBA66157C9AF7 /* MWDATCamera in Frameworks */ = {isa = PBXBuildFile; productRef = 2DD7C66AB76B83E5E28E2F34 /* MWDATCamera */; };
+		FD03D981BBFF4C81B21F4951 /* MWDATInputs in Frameworks */ = {isa = PBXBuildFile; productRef = FD01D981BBFF4C81B21F4951 /* MWDATInputs */; };
 		A4E3F29978207EE2F52B6718 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = D6A5A3397D28B6417174B794 /* WebRTC */; };
 		A72D3747F6E5D154765BD3AC /* CameraTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D132A8C5C00652AA4085EC89 /* CameraTests.swift */; };
 		A9C077055CA1FADCF580D6FB /* VoiceShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCFE07102485640CC48BAA2D /* VoiceShortcuts.swift */; };
@@ -114,6 +116,7 @@
 		C381F7F01DE21A9CEC0698EE /* GlassesRemote.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlassesRemote.swift; sourceTree = "<group>"; };
 		D132A8C5C00652AA4085EC89 /* CameraTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraTests.swift; sourceTree = "<group>"; };
 		D283511664F310B9B2F0E9B9 /* HandsFree.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HandsFree.swift; sourceTree = "<group>"; };
+		FD02D981BBFF4C81B21F4951 /* GlassesShutter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlassesShutter.swift; sourceTree = "<group>"; };
 		D99F018CEE15DF65A32E4819 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E1CC39E9EB437B5FC04AD101 /* Aware.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Aware.entitlements; sourceTree = "<group>"; };
 		E264371BA98ED15CCCC33893 /* ConfirmPhoto.wav */ = {isa = PBXFileReference; includeInIndex = 1; path = ConfirmPhoto.wav; sourceTree = "<group>"; };
@@ -149,6 +152,7 @@
 				2D18A76D551D71F2BD2E2DAB /* Foundation.framework in Frameworks */,
 				D87C393CABC00B776914E1DB /* MWDATCore in Frameworks */,
 				A2EB1D7905FDBA66157C9AF7 /* MWDATCamera in Frameworks */,
+				FD03D981BBFF4C81B21F4951 /* MWDATInputs in Frameworks */,
 				A4E3F29978207EE2F52B6718 /* WebRTC in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -276,6 +280,7 @@
 				A3F2FAAE13E7726E0CD515C6 /* VisualPanel.swift */,
 				208609E04EA5F7247C83C012 /* VisualQuestion.swift */,
 				D283511664F310B9B2F0E9B9 /* HandsFree.swift */,
+				FD02D981BBFF4C81B21F4951 /* GlassesShutter.swift */,
 				413C354485516EC10505BF77 /* Capture.wav */,
 				91BF53AC2515E7DFF9842977 /* Sent.wav */,
 				11A4C05AB2D4FA2D3B404A12 /* Stopped.wav */,
@@ -366,6 +371,7 @@
 			packageProductDependencies = (
 				1EDB5D94D15B7E7FA5AB146A /* MWDATCore */,
 				2DD7C66AB76B83E5E28E2F34 /* MWDATCamera */,
+				FD01D981BBFF4C81B21F4951 /* MWDATInputs */,
 				D6A5A3397D28B6417174B794 /* WebRTC */,
 			);
 			productName = Dotcha;
@@ -485,6 +491,7 @@
 				CEF306135494D9E2CF28EF4E /* VisualPanel.swift in Sources */,
 				727F34A262FCF471D41E6EF4 /* VisualQuestion.swift in Sources */,
 				904DFDD4293BCB7C84A28693 /* HandsFree.swift in Sources */,
+				FD04D981BBFF4C81B21F4951 /* GlassesShutter.swift in Sources */,
 				4F3151A733393B8F9D74BA6E /* SessionMetrics.swift in Sources */,
 				BEBDE25419DFE9A7A786F25A /* MetricsView.swift in Sources */,
 				00CB980BE5D39276F052C44B /* Preferences.swift in Sources */,
@@ -625,7 +632,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/Aware.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 49;
+				CURRENT_PROJECT_VERSION = 51;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Aware.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
@@ -648,7 +655,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 49;
+				CURRENT_PROJECT_VERSION = 51;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -670,7 +677,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 49;
+				CURRENT_PROJECT_VERSION = 51;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -693,7 +700,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/SoftAP.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 49;
+				CURRENT_PROJECT_VERSION = 51;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/SoftAP.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
@@ -717,7 +724,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 49;
+				CURRENT_PROJECT_VERSION = 51;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -738,7 +745,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 49;
+				CURRENT_PROJECT_VERSION = 51;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -821,7 +828,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 49;
+				CURRENT_PROJECT_VERSION = 51;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -844,7 +851,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/Aware.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 49;
+				CURRENT_PROJECT_VERSION = 51;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Aware.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
@@ -867,7 +874,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 49;
+				CURRENT_PROJECT_VERSION = 51;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -1010,6 +1017,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B8F94990F38C49454D14027D /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
 			productName = MWDATCamera;
+		};
+		FD01D981BBFF4C81B21F4951 /* MWDATInputs */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B8F94990F38C49454D14027D /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
+			productName = MWDATInputs;
 		};
 		5C31D0342C5BC2EF582AB031 /* MWDATMockDevice */ = {
 			isa = XCSwiftPackageProductDependency;

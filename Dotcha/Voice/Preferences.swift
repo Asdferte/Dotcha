@@ -108,7 +108,29 @@ struct QuickCaptureOptions: View {
             }
             .tint(.green)
             .accessibilityIdentifier("handsFreeKeepCameraOpen")
+            if metrics.keepCameraOpen {
+                Toggle(isOn: $metrics.prepareCameraOnStart) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(tr("첫 촬영 미리 준비"), systemImage: "camera.badge.clock")
+                            .labelStyle(.titleAndIcon)
+                        Text(tr("핸즈프리가 시작되면 잠금 중에도 안경 카메라를 열어요. 준비 후 60초간 기다리며 요청할 때만 한 장 찍어요."))
+                            .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .tint(.green)
+                .accessibilityIdentifier("handsFreePrepareCameraOnStart")
+            }
         }
+        Toggle(isOn: $metrics.sendWithShutter) {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(tr("안경 촬영 버튼으로 바로 전송"), systemImage: "camera.fill")
+                    .labelStyle(.titleAndIcon)
+                Text(tr("실험 기능 · 핸즈프리 통화 중 안경 위 버튼을 짧게 한 번 누르면 잠금 중에도 사진 한 장과 설명 요청을 현재 Dot에 바로 보내요."))
+                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(.green)
+        .accessibilityIdentifier("handsFreeSendWithShutter")
     }
 }
 

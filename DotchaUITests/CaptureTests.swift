@@ -384,7 +384,18 @@ extension CaptureTests {
         let originalHold = try XCTUnwrap(hold.value as? String)
         if originalHold == "0" { hold.switches.firstMatch.tap() }
         XCTAssertEqual(hold.value as? String, "1")
+        let prepare = app.switches["handsFreePrepareCameraOnStart"].firstMatch
+        for _ in 0..<3 where !prepare.switches.firstMatch.isHittable { app.swipeUp(velocity: .slow) }
+        let originalPrepare = try XCTUnwrap(prepare.value as? String)
+        if originalPrepare == "0" { prepare.switches.firstMatch.tap() }
+        XCTAssertEqual(prepare.value as? String, "1")
         snapshot(app, "QuickCaptureSettings")
+        let shutter = app.switches["handsFreeSendWithShutter"].firstMatch
+        for _ in 0..<3 where !shutter.switches.firstMatch.isHittable { app.swipeUp(velocity: .slow) }
+        let initialShutter = try XCTUnwrap(shutter.value as? String)
+        if initialShutter == "0" { shutter.switches.firstMatch.tap() }
+        XCTAssertEqual(shutter.value as? String, "1")
+        snapshot(app, "GlassesShutter")
         app.buttons["완료"].firstMatch.tap()
         let voice = app.buttons["dotVoice"]
         XCTAssertTrue(voice.wait(for: \.isHittable, toEqual: true, timeout: 12))
@@ -397,14 +408,23 @@ extension CaptureTests {
         XCTAssertTrue(toggle.wait(for: \.isHittable, toEqual: true, timeout: 10))
         XCTAssertEqual(toggle.value as? String, "1")
         XCTAssertEqual(hold.value as? String, "1")
+        XCTAssertEqual(prepare.value as? String, "1")
         snapshot(app, "QuickCaptureMetrics")
         toggle.switches.firstMatch.tap()
         XCTAssertTrue(hold.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(prepare.exists)
+        XCTAssertEqual(shutter.value as? String, "1")
+        if initialShutter == "0" { shutter.switches.firstMatch.tap() }
+        XCTAssertEqual(shutter.value as? String, initialShutter)
         toggle.switches.firstMatch.tap()
         XCTAssertTrue(hold.waitForExistence(timeout: 5))
         XCTAssertEqual(hold.value as? String, "0")
+        hold.switches.firstMatch.tap()
+        XCTAssertTrue(prepare.waitForExistence(timeout: 5))
+        XCTAssertEqual(prepare.value as? String, "0")
         if initial == "0" { toggle.switches.firstMatch.tap() }
-        else if originalHold == "1" { hold.switches.firstMatch.tap() }
+        else if originalHold == "0" { hold.switches.firstMatch.tap() }
+        else if originalPrepare == "1" { prepare.switches.firstMatch.tap() }
     }
 
     func testDashboardSettingsAndMetricsWithoutAccount() {

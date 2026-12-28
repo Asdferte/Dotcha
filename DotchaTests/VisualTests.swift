@@ -352,6 +352,52 @@ extension VisualTests {
         XCTAssertTrue(room.uploads.isEmpty)
     }
 
+    func testPrepareOnceOnlyAfterConsentAndNeverOnListenerRestart() async throws {
+        let defaults = UserDefaults.standard
+        let keys = ["handsFreeQuickCapture", "handsFreeKeepCameraOpen", "handsFreePrepareCameraOnStart"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        camera.useDemo(true)
+        camera.glassesID = "glasses"
+        camera.glassesLinked = true
+        let v = VisualQuestion(continuous: listener)
+        defer {
+            v.end()
+            for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) }
+        }
+        v.metrics.quickCapture = true
+        v.metrics.keepCameraOpen = true
+        v.metrics.prepareCameraOnStart = true
+        v.begin(dot, on: room)
+        listener.delayStart = true
+        v.startHandsFree(camera, bluetooth: true, muted: true)
+        XCTAssertFalse(v.handsFree)
+        v.startHandsFree(camera, bluetooth: true, muted: false)
+        XCTAssertFalse(camera.active)
+        let ready = try XCTUnwrap(listener.ready)
+        ready()
+        XCTAssertTrue(camera.preparingFirstPhoto)
+        XCTAssertEqual(camera.phase, .holding)
+        camera.releasePreview()
+        ready()
+        listener.delayStart = false
+        listener.callback?(.success(""))
+        try await waitFor { v.armed }
+        XCTAssertFalse(camera.active)
+        v.pauseForRecovery()
+        v.resumeAfterRecovery()
+        XCTAssertTrue(v.armed)
+        XCTAssertFalse(camera.active)
+        v.stopHandsFree()
+        v.startHandsFree(camera, bluetooth: true, muted: false)
+        XCTAssertTrue(camera.preparingFirstPhoto)
+        v.metrics.prepareCameraOnStart = false
+        XCTAssertFalse(camera.active)
+        XCTAssertTrue(v.armed)
+        XCTAssertTrue(v.metrics.keepCameraOpen)
+        XCTAssertTrue(v.metrics.photos.isEmpty)
+        XCTAssertTrue(room.uploads.isEmpty)
+    }
+
     func testQuickCaptureUsesOnePreviewShotOnlyWhileHandsFree() async throws {
         let previous = UserDefaults.standard.object(forKey: "handsFreeQuickCapture")
         defer { UserDefaults.standard.set(previous, forKey: "handsFreeQuickCapture") }

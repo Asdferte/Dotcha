@@ -621,3 +621,15 @@
 "빠른 촬영 · 연결 재사용" = "Quick capture · Reused connection";
 "요청 → 셔터" = "Request → shutter";
 "사진 수신 후" = "After photo receipt";
+"첫 촬영 미리 준비" = "Prepare for the first photo";
+"핸즈프리가 시작되면 잠금 중에도 안경 카메라를 열어요. 준비 후 60초간 기다리며 요청할 때만 한 장 찍어요." = "When hands-free starts, the glasses camera opens even if iPhone is locked. Once ready, it waits 60 seconds and takes a photo only on request.";
+"첫 촬영 준비 중" = "Preparing camera";
+"첫 촬영 준비 완료 · %@초" = "Camera ready · %@s left";
+"안경 촬영 버튼으로 바로 전송" = "Send with glasses button";
+"실험 기능 · 핸즈프리 통화 중 안경 위 버튼을 짧게 한 번 누르면 잠금 중에도 사진 한 장과 설명 요청을 현재 Dot에 바로 보내요." = "Experimental · During a hands-free call, a short press on the top button takes one photo and sends it to the current Dot for a description, even while locked.";
+"촬영 버튼 꺼짐" = "Shutter button off";
+"안경 촬영 버튼 연결 중" = "Connecting glasses button";
+"안경 위 버튼 한 번 · 사진 바로 전송" = "Press the top button once to send a photo";
+"촬영 버튼 연결 실패 · 음성으로 요청하세요" = "Button unavailable · Ask by voice";
+"안경 세션 일시 정지 · 버튼 전송 중지" = "Glasses session paused · Button sending stopped";
+"안경 촬영 버튼 · 한 장 요청" = "Glasses button · One photo requested";

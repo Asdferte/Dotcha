@@ -2,6 +2,7 @@ import UIKit
 import Observation
 import ImageIO
 import UniformTypeIdentifiers
+import MWDATCore
 
 struct WebTiming: Decodable {
     let auth, profile, transfer: Double
@@ -36,6 +37,7 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
             case ignored = "음성 인식 완료 · 촬영 명령 불일치"
             case confirm = "확인 대기"
             case capture = "촬영 명령 인식 · 한 장 요청"
+            case shutter = "안경 촬영 버튼 · 한 장 요청"
             case received = "안경 사진 수신"
             case sent = "Dot 메시지 접수"
             case failed = "음성 인식 중단"
@@ -158,6 +160,7 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
         self.continuous = continuous
         self.sounds = sounds
         self.requestLimit = requestLimit
+        metrics.shutterSettingChanged = { [weak self] in self?.syncShutter() }
     }
 
     func begin(_ dot: PersonalDot, on service: any VisualTransport, remoteGrant: RemoteHandsFree? = nil) {
@@ -177,6 +180,7 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
     }
 
     func cancel(_ message: String = "") {
+        if handsFree { camera?.stopListeningForShutter() }
         automatic = nil
         previewOwner = nil
         handsFreeGlassesID = nil
@@ -201,7 +205,10 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
         task = nil
         speech.stop()
         if [.uploading, .posting, .waiting].contains(phase) { transport?.cancelPhoto(old) }
-        if !preservingPreview || camera?.phase != .holding { camera?.cancelDotPhoto() }
+        if !(handsFree && camera?.buttonOnly == true) &&
+            (!preservingPreview || (camera?.phase != .holding && camera?.preparingFirstPhoto != true)) {
+            camera?.cancelDotPhoto()
+        }
         camera = nil
         photo = nil
         question = ""
@@ -230,6 +237,7 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
     }
 
     func pauseForRecovery() {
+        camera?.stopListeningForShutter()
         camera?.releasePreview()
         if handsFree && phase == .ready {
             // Preserve consent only while still on the original route in this live call.
@@ -304,7 +312,7 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
         handsFree = true
         automatic = grant
         self.camera = camera
-        arm(announceReady: true)
+        arm(announceReady: true, initialStart: true)
     }
 
     // Button and voice opt-outs also apply to future remote calls.
@@ -328,7 +336,36 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
         sounds.play(.stopped)
     }
 
-    private func arm(announceReady: Bool = false) {
+    private func syncShutter() {
+        guard handsFree, let camera else { return }
+        guard metrics.sendWithShutter else {
+            if camera.shutter.status != .off { camera.stopListeningForShutter() }
+            return
+        }
+        guard phase == .ready, armed, validCamera, let owner = previewOwner, let glasses = handsFreeGlassesID else { return }
+        if camera.shutter.status == .off {
+            camera.shutter.enable(onPress: { [weak self] in
+                self?.pressedShutter(owner)
+            }, resume: { [weak self] in
+                guard let self, self.previewOwner == owner else { return }
+                self.syncShutter()
+            })
+        }
+        camera.listenForShutter(glasses: glasses)
+    }
+
+    private func pressedShutter(_ owner: UUID) {
+        guard owner == previewOwner, handsFree, armed, phase == .ready, destination != nil,
+              metrics.sendWithShutter, validCamera, let camera, !camera.simulated,
+              camera.glassesLinked == true, camera.shutter.status == .ready,
+              camera.matchesRequestedGlasses(camera.session?.deviceId) else { return }
+        // A single press consents to one photo and a fixed prompt only.
+        // Never append ambient speech or a pending voice confirmation.
+        beginCapture(camera, prompt: tr("사진에서 보이는 내용을 한국어로 짧게 설명해 줘."),
+                     immediate: true, fromShutter: true)
+    }
+
+    private func arm(announceReady: Bool = false, initialStart: Bool = false) {
         guard handsFree, phase == .ready, listenerState == .idle else { return }
         guard validCamera else { stopHandsFree(tr("안경 연결이 바뀌어 핸즈프리를 껐습니다.")); return }
         guard let camera else { stopHandsFree(tr("안경 연결을 확인하세요.")); return }
@@ -345,6 +382,13 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
                 note(.listening)
                 sounds.play(.ready)
             }
+            // Only after consent and a live listener. Recognition restarts
+            // and reconnects must never reopen a preview the user closed.
+            if initialStart, metrics.quickCapture, metrics.keepCameraOpen, metrics.prepareCameraOnStart,
+               let glasses = handsFreeGlassesID, let owner = previewOwner {
+                camera.prepareFirstPhoto(glasses: glasses, owner: owner)
+            }
+            syncShutter()
         }) { [weak self, weak camera] result in
             guard let self, let camera, handsFree, listenerState != .idle, token == id else { return }
             guard validCamera else { stopHandsFree(tr("안경 연결이 바뀌어 핸즈프리를 껐습니다.")); return }
@@ -468,7 +512,7 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
         beginCapture(camera, prompt: prompt, immediate: immediate)
     }
 
-    private func beginCapture(_ camera: CameraModel, prompt: String, immediate: Bool) {
+    private func beginCapture(_ camera: CameraModel, prompt: String, immediate: Bool, fromShutter: Bool = false) {
         let owner = handsFree && metrics.quickCapture && metrics.keepCameraOpen ? previewOwner : nil
         resetRequest(preservingPreview: owner != nil)
         start = .now
@@ -478,8 +522,8 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
         self.camera = camera
         var captureMode = CaptureMode.full
         if handsFree {
-            captureMode = metrics.startPhoto(at: start, background: camera.backgrounded)
-            note(.capture)
+            captureMode = metrics.startPhoto(at: start, background: camera.backgrounded, fromShutter: fromShutter)
+            note(fromShutter ? .shutter : .capture)
             sounds.play(.capture)
             let limit = requestLimit
             deadline = Task { [weak self] in

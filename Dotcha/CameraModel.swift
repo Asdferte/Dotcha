@@ -95,7 +95,7 @@ final class CameraModel {
         guard !simulated else { return }
         UserDefaults.standard.set(stage.rawValue, forKey: "lastDotPhotoStage")
     }
-    enum Phase { case idle, permission, starting, ready, shooting, holding }
+    enum Phase { case idle, permission, starting, ready, shooting, holding, buttonStandby }
     var phase = Phase.idle
     var mode = CaptureMode.preview
     var registered = false
@@ -153,8 +153,53 @@ final class CameraModel {
     @ObservationIgnored var previewShotID = UUID()
     @ObservationIgnored var holdDuration: Duration = .seconds(60)
     private(set) var holdUntil: ContinuousClock.Instant?
+    // True while opening or holding the first preview without a shutter request.
+    private(set) var preparingFirstPhoto = false
+    let shutter = GlassesShutter()
+    private(set) var buttonOnly = false
     var takingDotPhoto: Bool { forDot != nil }
-    var mayUseCamera: Bool { !backgrounded || ((takingDotPhoto || phase == .holding) && allowBackgroundShot) }
+    var dotCameraActive: Bool { buttonOnly || preparingFirstPhoto || takingDotPhoto || phase == .holding }
+    var mayUseCamera: Bool { !backgrounded || (dotCameraActive && allowBackgroundShot) }
+
+    func listenForShutter(glasses: String) {
+        guard shutter.status == .connecting, !simulated, registered, !reviewing, !registering,
+              glassesLinked == true, glassesWorn != false, glassesID == glasses, !glasses.isEmpty else { return }
+        if active {
+            if dotCameraActive, requestedGlassesID == glasses, let session, matchesRequestedGlasses(session.deviceId) {
+                shutter.attach(to: session)
+            }
+            return
+        }
+        buttonOnly = true
+        allowBackgroundShot = true
+        requestedGlassesID = glasses
+        start()
+    }
+
+    func stopListeningForShutter() {
+        shutter.disable(session: buttonOnly ? nil : session)
+        if buttonOnly { stop() }
+    }
+
+    func prepareFirstPhoto(glasses: String, owner: UUID) {
+        guard registered, !active, !reviewing, !registering, glassesLinked == true,
+              glassesWorn != false, glassesID == glasses, !glasses.isEmpty else { return }
+        previousMode = mode
+        mode = .preview
+        requestedGlassesID = glasses
+        allowBackgroundShot = true
+        holdOwner = owner
+        preparingFirstPhoto = true
+        let token = generation
+        // Bound startup separately from the 60s idle period. A real request
+        // that joins startup gets its normal hands-free deadline.
+        sessionTasks.append(Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(20)) } catch { return }
+            guard let self, generation == token, preparingFirstPhoto, phase != .holding else { return }
+            releasePreview()
+        })
+        start()
+    }
 
     private var previewUsable: Bool {
         guard registered, mode == .preview, let requestedGlassesID, glassesID == requestedGlassesID,
@@ -184,7 +229,10 @@ final class CameraModel {
     func releasePreview() {
         // Turning off retention during a requested shot lets that one shot finish.
         holdOwner = nil
-        if phase == .holding { stop() }
+        if preparingFirstPhoto || phase == .holding {
+            stop()
+            shutter.resume?()
+        }
     }
 
     private func clearHoldTimer() {
@@ -197,15 +245,50 @@ final class CameraModel {
                       keepFor owner: UUID? = nil,
                       _ completion: @escaping (Result<Shot, VoiceFailure>) -> Void) {
         let eligible = allowBackground && captureMode == .preview && glasses != nil
-        if phase == .holding {
+        if buttonOnly {
+            guard allowBackground, glasses == requestedGlassesID, glasses == glassesID, registered,
+                  glassesLinked == true, glassesWorn != false, !registering, !reviewing else {
+                completion(.failure(VoiceFailure(tr("안경 연결을 확인하세요."))))
+                return
+            }
+            buttonOnly = false
+            previousMode = mode
+            mode = captureMode
+            holdOwner = eligible ? owner : nil
+            forDot = completion
+            // If the device session is still starting, its .started event
+            // will attach the camera. Otherwise promote it in place.
+            if phase == .buttonStandby {
+                guard let session, session.state == .started else {
+                    fail(tr("안경 연결을 확인하세요."))
+                    return
+                }
+                phase = .starting
+                startTime = Date()
+                do { try attachCamera(session, generation) }
+                catch { fail(tr("안경 연결을 확인하세요.")) }
+            }
+            return
+        }
+        if preparingFirstPhoto || phase == .holding {
             guard eligible, owner != nil, owner == holdOwner, glasses == requestedGlassesID,
-                  !registering, !reviewing, previewUsable else {
+                  !registering, !reviewing, registered, glassesID == glasses,
+                  glassesLinked != false, glassesWorn != false, mode == .preview, code == nil else {
                 releasePreview()
                 completion(.failure(VoiceFailure(tr("안경 연결을 확인하세요."))))
                 return
             }
-            if let until = holdUntil, ContinuousClock.now < until {
+            if preparingFirstPhoto && (phase == .permission || phase == .starting) {
+                // The command arrived before the first frame. Use the existing
+                // opening session and let markReady issue the only shutter.
+                preparingFirstPhoto = false
+                forDot = completion
+                recordDotStage(.firstFrame)
+                return
+            }
+            if let until = holdUntil, ContinuousClock.now < until, previewUsable {
                 clearHoldTimer()
+                preparingFirstPhoto = false
                 reusedConnection = true
                 forDot = completion
                 phase = .ready
@@ -250,7 +333,7 @@ final class CameraModel {
     }
 
     func cancelDotPhoto() {
-        if takingDotPhoto || phase == .holding { stop() }
+        if dotCameraActive { stop() }
     }
 
     let awareBuild = Bundle.main.object(forInfoDictionaryKey: "WiFiAwareServices") != nil
@@ -271,6 +354,7 @@ final class CameraModel {
         case .ready: tr("촬영 가능")
         case .shooting: tr("사진 수신 중")
         case .holding: tr("카메라 연결 유지 중")
+        case .buttonStandby: shutter.status.label
         }
     }
 
@@ -285,7 +369,7 @@ final class CameraModel {
         if simulated {
             cameraPermission = tr("모의 허용")
             phase = .starting
-            if takingDotPhoto {
+            if dotCameraActive {
                 pairing.stage = .noRequest
                 startTime = Date()
                 markReady()
@@ -305,8 +389,12 @@ final class CameraModel {
         // A first frame can arrive while the user is still entering a code.
         if code == nil { timeout?.cancel() }
         startup = Date().timeIntervalSince(startTime)
-        phase = .ready
         if pairing.stage == .waiting { pairing.stage = .noRequest }
+        if preparingFirstPhoto {
+            if !holdPreview() { stop() }
+            return
+        }
+        phase = .ready
         if takingDotPhoto && canShoot { capture() }
     }
 
@@ -406,14 +494,18 @@ final class CameraModel {
     }
 
     func fail(_ text: String) {
+        if dotCameraActive { shutter.interrupted() }
         if phase == .shooting { record(nil, 0) }
-        if takingDotPhoto || phase == .holding { stop(dotError: text); return }
+        if dotCameraActive { stop(dotError: text); return }
         stop()
         issue = text
     }
 
     func stop(dotError: String = tr("촬영을 취소했습니다.")) {
         generation = UUID()
+        shutter.detach()
+        buttonOnly = false
+        preparingFirstPhoto = false
         clearHoldTimer()
         holdOwner = nil
         reusedConnection = false

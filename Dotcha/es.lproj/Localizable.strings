@@ -621,3 +621,15 @@
 "빠른 촬영 · 연결 재사용" = "Captura rápida · Conexión reutilizada";
 "요청 → 셔터" = "Solicitud → disparo";
 "사진 수신 후" = "Tras recibir la foto";
+"첫 촬영 미리 준비" = "Preparar la primera foto";
+"핸즈프리가 시작되면 잠금 중에도 안경 카메라를 열어요. 준비 후 60초간 기다리며 요청할 때만 한 장 찍어요." = "Al iniciar el modo manos libres, la cámara se abre incluso con el iPhone bloqueado. Una vez lista, espera 60 segundos y solo toma una foto si se lo pides.";
+"첫 촬영 준비 중" = "Preparando la cámara";
+"첫 촬영 준비 완료 · %@초" = "Cámara lista · quedan %@ s";
+"안경 촬영 버튼으로 바로 전송" = "Enviar con el botón de las gafas";
+"실험 기능 · 핸즈프리 통화 중 안경 위 버튼을 짧게 한 번 누르면 잠금 중에도 사진 한 장과 설명 요청을 현재 Dot에 바로 보내요." = "Experimental · Durante una llamada en modo manos libres, pulsa brevemente el botón superior para tomar una foto y enviarla al Dot actual para que la describa, incluso con el iPhone bloqueado.";
+"촬영 버튼 꺼짐" = "Botón de captura desactivado";
+"안경 촬영 버튼 연결 중" = "Conectando el botón de las gafas";
+"안경 위 버튼 한 번 · 사진 바로 전송" = "Pulsa una vez el botón superior para enviar una foto";
+"촬영 버튼 연결 실패 · 음성으로 요청하세요" = "Botón no disponible · Usa un comando de voz";
+"안경 세션 일시 정지 · 버튼 전송 중지" = "Sesión de las gafas en pausa · Envío por botón detenido";
+"안경 촬영 버튼 · 한 장 요청" = "Botón de las gafas · Se solicitó una foto";

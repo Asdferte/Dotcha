@@ -76,12 +76,23 @@ struct VisualPanel: View {
         VStack(spacing: 12) {
             Label(tr("핸즈프리 켜짐 · 잠금 중에도 사용"), systemImage: "eyeglasses")
                 .font(.headline)
+            if visual.metrics.sendWithShutter && visual.phase == .ready && visual.armed {
+                Label(camera.shutter.status.label, systemImage: "camera.fill")
+                    .foregroundStyle(camera.shutter.status == .ready ? Color.green : Color.secondary)
+                    .font(.subheadline.weight(.medium))
+                    .accessibilityIdentifier("glassesShutterState")
+            }
             if let until = camera.holdUntil {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     let remaining = max(0, Int((ContinuousClock.now.duration(to: until) / .seconds(1)).rounded(.up)))
-                    Label(tr("카메라 연결 유지 중 · %@초", remaining), systemImage: "video.fill")
+                    Label(camera.preparingFirstPhoto ? tr("첫 촬영 준비 완료 · %@초", remaining) :
+                            tr("카메라 연결 유지 중 · %@초", remaining), systemImage: "video.fill")
                         .monospacedDigit().foregroundStyle(.green)
                 }
+            } else if camera.preparingFirstPhoto {
+                ProgressView(tr("첫 촬영 준비 중"))
+            }
+            if camera.holdUntil != nil || camera.preparingFirstPhoto {
                 Button(tr("지금 카메라 닫기")) { camera.releasePreview() }
                     .buttonStyle(.bordered).accessibilityIdentifier("closeHeldCamera")
             }
@@ -95,7 +106,7 @@ struct VisualPanel: View {
                 Text(tr("10초 안에 “찍어 줘”라고 말하세요.\n“취소”하거나 대답하지 않으면 찍지 않습니다."))
                 Button(tr("이번 질문 취소")) { visual.dismissConfirmation() }.buttonStyle(.bordered)
             } else if visual.phase == .ready {
-                if visual.metrics.quickCapture && camera.holdUntil == nil {
+                if visual.metrics.quickCapture && camera.holdUntil == nil && !camera.preparingFirstPhoto {
                     Label(visual.metrics.keepCameraOpen ? tr("촬영 후 60초간 연결 유지") : tr("빠른 촬영"),
                           systemImage: "bolt.fill").font(.subheadline.weight(.medium))
                 }
