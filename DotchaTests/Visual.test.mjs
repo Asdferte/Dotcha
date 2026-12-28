@@ -102,7 +102,7 @@ test("expired background requests never start upload or post after unlock", asyn
     assert.equal(c.traffic.length,0);
 });
 
-test("preflight is read-only and single-use, always recheck account and revalidate post", async () => {
+test("upload authenticates once and post rechecks the room", async () => {
     const paths = [];
     let room = "room";
     const fetch = async (path, {method}) => {
@@ -114,12 +114,11 @@ test("preflight is read-only and single-use, always recheck account and revalida
         return Response.json({id:"f1"});
     };
     const call = (action,payload) => run(action,target,"one",payload,{origin:"https://chatgpt.com"},window,fetch);
-    const ready = await call("prepare",{measure:"1"});
-    assert.deepEqual(Object.keys(ready).sort(), ["ready","timing"]);
-    assert.equal(paths.length,1);
+    assert.deepEqual(await call("prepare",{}),{error:"format"});
+    assert.equal(paths.length,0);
     const file = await call("upload",{image,measure:"1"});
-    assert.equal(file.timing.parallel,true);
-    assert.equal(paths.filter(x=>x.endsWith("/session")).length,2);
+    assert.equal(file.timing.parallel,false);
+    assert.equal(paths.filter(x=>x.endsWith("/session")).length,1);
     assert.equal(paths.filter(x=>x.endsWith("/dot")).length,1);
     assert.equal(globalThis.dotVisualRooms.size,1);
     room = "other";
@@ -127,49 +126,49 @@ test("preflight is read-only and single-use, always recheck account and revalida
     assert.equal(paths.filter(p=>p.endsWith("/messages")).length,0);
 });
 
-test("prepared room cannot bypass cancellation, changed workspace or expiry", async () => {
-    const c = client();
+test("post reads cannot bypass cancellation, changed workspace or expiry", async () => {
+    const c = client({response:()=>Response.json({id:"f1"})});
     const other = client({account:"b"});
-    await c.request("prepare",{});
-    assert.equal((await other.request("upload",{image,room:"room"})).error,"changed");
+    await c.request("upload",{image,measure:"1"});
+    assert.equal((await other.request("post",input)).error,"changed");
     assert.equal(other.traffic.length,0);
-    await c.request("prepare",{});
+    await c.request("upload",{image,measure:"1"});
     await c.request("cancel",{});
     assert.equal(globalThis.dotVisualRooms.size,0);
     const moved = client({profile:{...defaultProfile, active_root_thread_id:"other"}});
     assert.equal((await moved.request("upload",{image})).error,"changed");
-    await c.request("prepare",{});
+    await c.request("upload",{image,measure:"1"});
     globalThis.dotVisualRooms.get("id1").until = Date.now()-1;
-    assert.equal((await moved.request("upload",{image})).error,"changed");
+    assert.equal((await moved.request("post",input)).error,"changed");
     assert.equal(moved.traffic.length,0);
 });
 
-test("room validation runs alongside session and rejects a thread switch before upload", async () => {
+test("post checks the room alongside the session and rejects a thread switch", async () => {
     let authCount = 0, profileCount = 0, writes = 0, release;
     const blocked = new Promise(resolve => { release = resolve; });
     const fetch = async (path, {method}) => {
-        if (method !== "GET") { writes++; return Response.json({id:"unexpected"}); }
+        if (method !== "GET") { writes++; return Response.json({id:"f1"}); }
         if (path.endsWith("/session")) {
             if (++authCount === 2) await blocked;
             return Response.json({accessToken:"test", account:{id:"a"}});
         }
-        profileCount++;
+        if (++profileCount === 1) return Response.json(defaultProfile);
         return Response.json({...defaultProfile, active_root_thread_id:"moved"});
     };
     const call = (action, payload) => run(action,target,"pair",payload,{origin:"https://chatgpt.com"},window,fetch);
-    await call("prepare",{});
-    const uploading = call("upload",{image, measure:"1"});
+    await call("upload",{image,measure:"1"});
+    const sending = call("post",input);
     await new Promise(resolve=>setImmediate(resolve));
     assert.equal(authCount,2);
-    assert.equal(profileCount,1);
-    assert.equal(writes,0);
+    assert.equal(profileCount,2);
+    assert.equal(writes,1);
     release();
-    assert.equal((await uploading).error,"changed");
-    assert.equal(writes,0);
+    assert.equal((await sending).error,"changed");
+    assert.equal(writes,1);
     assert.equal(globalThis.dotVisualRooms.size,0);
 });
 
-test("same-operation cancellation during parallel validation prevents all writes", async () => {
+test("cancellation during upload validation prevents all writes", async () => {
     let awaiting = false, writes = 0;
     const fetch = async (path, {method,signal}) => {
         if (method !== "GET") { writes++; return Response.json({id:"unexpected"}); }
@@ -178,7 +177,6 @@ test("same-operation cancellation during parallel validation prevents all writes
         return new Promise((_,reject)=>signal.addEventListener("abort",reject,{once:true}));
     };
     const call = (action, payload) => run(action,target,"pause",payload,{origin:"https://chatgpt.com"},window,fetch);
-    await call("prepare",{});
     const sending = call("upload",{image, measure:"1"});
     await new Promise(resolve=>setImmediate(resolve));
     assert.ok(awaiting);
@@ -204,14 +202,13 @@ test("expired profile credentials permit one fresh read but never repeat a write
         return path.endsWith("/files") ? Response.json({id:"f1"}) : new Response(null,{status:503});
     };
     const call = (action,payload) => run(action,target,"refresh",payload,{origin:"https://chatgpt.com"},window,fetch);
-    await call("prepare",{});
     // Reject the old credential when its response arrives, even if that GET began first.
     const uploaded = await call("upload",{image,measure:"1"});
     assert.equal(uploaded.file,"f1");
     assert.deepEqual(await call("post",input),{error:"uncertain"});
-    assert.deepEqual(reads,["Bearer key1","Bearer key2","Bearer key2","Bearer key3"]);
-    assert.deepEqual(writes,[["/backend-api/messaging/rooms/room/files","Bearer key2"],
-                             ["/backend-api/messaging/rooms/room/messages","Bearer key3"]]);
+    assert.deepEqual(reads,["Bearer key1","Bearer key1","Bearer key2"]);
+    assert.deepEqual(writes,[["/backend-api/messaging/rooms/room/files","Bearer key1"],
+                             ["/backend-api/messaging/rooms/room/messages","Bearer key2"]]);
     assert.equal(globalThis.dotVisualRooms.size,0);
 });
 
@@ -224,7 +221,7 @@ test("a changed attachment between upload and message is rejected locally", asyn
     assert.equal(globalThis.dotVisualRooms.size,0);
 });
 
-test("one photo takes seven requests, with two parallel checks before each of two writes", async () => {
+test("one photo takes six requests with fresh account and room checks for both writes", async () => {
     const paths = [], checks = [];
     let inflight = 0;
     const fetch = async (path, {method}) => {
@@ -242,14 +239,13 @@ test("one photo takes seven requests, with two parallel checks before each of tw
             Response.json({id:"m1", content:{attachments:[{file_id:"f1"}]}});
     };
     const call = (action,payload) => run(action,target,"single",payload,{origin:"https://chatgpt.com"},window,fetch);
-    const ready = await call("prepare",{});
     const uploaded = await call("upload",{image,measure:"1"});
     const sent = await call("post",{...input,measure:"1"});
     assert.equal(sent.confirmed,true);
-    assert.deepEqual(paths,["session","dot","session","files","dot","session","messages"]);
-    assert.deepEqual(checks,[1,1,2,1,2]);
-    assert.deepEqual([ready,uploaded,sent].map(r => r.timing.parallel),[false,true,true]);
-    assert.ok(!JSON.stringify([ready,uploaded,sent]).includes("private"));
+    assert.deepEqual(paths,["session","dot","files","dot","session","messages"]);
+    assert.deepEqual(checks,[1,1,1,2]);
+    assert.deepEqual([uploaded,sent].map(r => r.timing.parallel),[false,true]);
+    assert.ok(!JSON.stringify([uploaded,sent]).includes("private"));
     assert.equal(globalThis.dotVisualRooms.size,0);
     assert.equal(globalThis.dotVisualRequests.size,0);
 });
@@ -260,16 +256,155 @@ test("deadline elapsing during validation blocks the subsequent write", async t 
     const fetch = async path => {
         paths.push(path);
         if (path.endsWith("/session")) return Response.json({accessToken:"test", account:{id:"a"}});
-        // Both GETs have started before the network returns the profile.
         await new Promise(resolve => setImmediate(resolve));
         t.mock.timers.tick(1001);
         return Response.json(defaultProfile);
     };
     const call = (action,payload) => run(action,target,"late",payload,{origin:"https://chatgpt.com"},window,fetch);
-    await call("prepare",{expires:"2000"});
     assert.deepEqual(await call("upload",{image,expires:"2000"}),{error:"expired"});
-    assert.equal(paths.length,3);
+    assert.equal(paths.length,2);
     assert.ok(paths.every(path => !path.endsWith("/files")));
     assert.equal(globalThis.dotVisualRooms.size,0);
+    assert.equal(globalThis.dotVisualRequests.size,0);
+});
+
+const signalCode = readFileSync(new URL("../Dotcha/Voice/Signal.js", import.meta.url), "utf8");
+const signal = new (async () => {}).constructor("action","target","callID","offer","location","window","fetch",signalCode);
+function liveCall(t) {
+    const paths = [];
+    const state = { account:"a", profile:defaultProfile };
+    const origin = {origin:"https://chatgpt.com"};
+    let sessions = 0;
+    const fetch = async (path, options) => {
+        paths.push(path.split("/").at(-1));
+        assert.equal(options.mode,"same-origin");
+        assert.equal(options.redirect,"error");
+        if (path.endsWith("/session")) {
+            const key = "k"+(++sessions);
+            if (state.onSession) await state.onSession();
+            return Response.json({accessToken:key,account:{id:state.account}});
+        }
+        if (path.endsWith("/dot")) {
+            assert.equal(options.method,"GET");
+            if (state.reject === options.headers.Authorization) return new Response(null,{status:401});
+            return Response.json(state.profile);
+        }
+        assert.equal(options.method,"POST");
+        assert.equal(options.headers.Authorization,"Bearer k"+sessions);
+        if (path.endsWith("/attach") && state.attachGate) await state.attachGate;
+        if (path.endsWith("/files")) return Response.json({id:"f1"});
+        return Response.json({id:"m1",content:{attachments:[{file_id:"f1"}]}});
+    };
+    t.after(() => {
+        globalThis.dotPhotoCall?.clear();
+        delete globalThis.dotPhotoCall;
+        delete globalThis.dotPhotoGeneration;
+    });
+    return Object.assign(state, {
+        paths,
+        start: () => signal("attach",target,"rtc_test","",origin,window,fetch),
+        stop: () => signal("stop",target,"rtc_test","",origin,window,fetch),
+        photo: (action, payload, selected=target) => run(action,selected,"live",
+            {measure:"1",expires:String(Date.now()+30000),...payload},origin,window,fetch)
+    });
+}
+
+test("attached call and next photo each use six requests, with two fresh parallel checks before each write", async t => {
+    const c = liveCall(t);
+    assert.deepEqual(await c.start(),{ok:true});
+    assert.deepEqual(c.paths,["session","attach"]);
+    for (let i=0;i<2;i++) {
+        c.paths.length=0;
+        const upload = await c.photo("upload",{image});
+        const posted = await c.photo("post",input);
+        assert.equal(posted.confirmed,true);
+        assert.ok(upload.timing.parallel && posted.timing.parallel);
+        assert.deepEqual(c.paths,["dot","session","files","dot","session","messages"]);
+    }
+    await c.stop();
+    assert.equal(globalThis.dotPhotoCall,undefined);
+});
+
+test("expired, different-thread and failed requests cannot reuse an old call lookup",async t => {
+    t.mock.timers.enable({apis:["Date"], now:1000});
+    const c = liveCall(t);
+    await c.start();
+    t.mock.timers.tick(60001);
+    c.paths.length=0;
+    c.profile={...defaultProfile,active_root_thread_id:"moved"};
+    assert.equal((await c.photo("upload",{image})).error,"changed");
+    assert.deepEqual(c.paths,["session","dot"]);
+    await c.start();
+    c.paths.length=0;
+    assert.equal((await c.photo("upload",{image},{...target,thread:"another"})).error,"changed");
+    assert.deepEqual(c.paths,["session","dot"]);
+    c.paths.length=0;
+    for(let i=0;i<2;i++) assert.equal((await c.photo("upload",{image})).error,"changed");
+    assert.deepEqual(c.paths,["dot","session","session","dot"]);
+});
+
+test("account change during parallel validation never uploads a photo", async t => {
+    const c = liveCall(t);
+    await c.start();
+    c.account="b";
+    assert.equal((await c.photo("upload",{image})).error,"changed");
+    assert.deepEqual(c.paths,["session","attach","dot","session"]);
+});
+
+test("an expired call credential retries only the profile GET using the current account", async t => {
+    const c = liveCall(t);
+    await c.start();
+    c.reject="Bearer k1";
+    const upload = await c.photo("upload",{image});
+    assert.equal(upload.timing.parallel,false);
+    assert.deepEqual(c.paths,["session","attach","dot","session","dot","files"]);
+    await c.photo("cancel",{});
+});
+
+test("late attach and hangup during validation cannot start a write", async t => {
+    const c = liveCall(t);
+    let release;
+    c.attachGate = new Promise(resolve=>{ release=resolve; });
+    const attaching = c.start();
+    await new Promise(resolve=>setImmediate(resolve));
+    await c.stop();
+    release();
+    await attaching;
+    assert.equal(globalThis.dotPhotoCall,undefined);
+    await c.start();
+    c.onSession=async () => { c.onSession=null; await c.stop(); };
+    assert.equal((await c.photo("upload",{image})).error,"network");
+    assert.ok(!c.paths.includes("files"));
+});
+
+test("long call falls back to sequential checks and a new receipt enables the next fast upload",async t => {
+    t.mock.timers.enable({apis:["Date"], now:1000});
+    const c = liveCall(t);
+    await c.start();
+    t.mock.timers.tick(60001);
+    c.paths.length=0;
+    const first = await c.photo("upload",{image});
+    assert.equal(first.timing.parallel,false);
+    assert.deepEqual(c.paths,["session","dot","files"]);
+    assert.equal((await c.photo("post",input)).confirmed,true);
+    c.paths.length=0;
+    const second = await c.photo("upload",{image});
+    assert.equal(second.timing.parallel,true);
+    assert.deepEqual(c.paths,["dot","session","files"]);
+    await c.photo("cancel",{});
+});
+
+test("cancelling a parallel upload check leaves no pending write or reusable lookup",async t => {
+    const c = liveCall(t);
+    await c.start();
+    let release;
+    c.onSession=()=>new Promise(resolve=>{ release=resolve; });
+    const pending = c.photo("upload",{image});
+    await new Promise(resolve=>setImmediate(resolve));
+    await c.photo("cancel",{});
+    release();
+    assert.equal((await pending).error,"network");
+    assert.ok(!c.paths.includes("files"));
+    assert.equal(globalThis.dotPhotoCall.take(),undefined);
     assert.equal(globalThis.dotVisualRequests.size,0);
 });

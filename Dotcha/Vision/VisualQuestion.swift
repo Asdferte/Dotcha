@@ -7,10 +7,6 @@ struct WebTiming: Decodable {
     let auth, profile, transfer: Double
     let parallel: Bool
 }
-struct PhotoPreparation: Decodable {
-    let ready: Bool
-    let timing: WebTiming?
-}
 struct RoomPhoto: Decodable {
     let room, file: String
     var timing: WebTiming? = nil
@@ -24,16 +20,10 @@ struct UnknownPhotoReceipt: Error {}
 struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
 
 @MainActor protocol VisualTransport: AnyObject {
-    func preparePhoto(for dot: PersonalDot, id: UUID, expires: Date) async throws -> PhotoPreparation?
-
     func upload(_ jpeg: Data, to dot: PersonalDot, id: UUID, expires: Date?) async throws -> RoomPhoto
     func submit(_ photo: RoomPhoto, question: String, to dot: PersonalDot, id: UUID, expires: Date?) async throws -> PhotoReceipt
     func reply(after receipt: PhotoReceipt, from dot: PersonalDot, id: UUID) async throws -> PhotoReply
     func cancelPhoto(_ id: UUID)
-}
-
-extension VisualTransport {
-    func preparePhoto(for dot: PersonalDot, id: UUID, expires: Date) async throws -> PhotoPreparation? { nil }
 }
 
 @MainActor @Observable final class VisualQuestion {
@@ -104,7 +94,9 @@ extension VisualTransport {
         if !validCamera { stopHandsFree(tr("안경 연결이 바뀌어 핸즈프리를 껐습니다.")) }
     }
 
-    private(set) var armed = false
+    private enum ListenerState { case idle, starting, listening }
+    private var listenerState = ListenerState.idle
+    var armed: Bool { listenerState == .listening }
     private(set) var pendingQuestion: String?
     @ObservationIgnored private var confirmUntil: ContinuousClock.Instant?
     private(set) var sentCount = 0
@@ -141,14 +133,13 @@ extension VisualTransport {
     private var trimmed: String { question.trimmingCharacters(in: .whitespacesAndNewlines) }
     @ObservationIgnored private var token = UUID()
     @ObservationIgnored private var start = ContinuousClock.now
-    @ObservationIgnored private var preparation: Task<PhotoPreparation?, Error>?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var transport: (any VisualTransport)?
     @ObservationIgnored private weak var remoteGrant: RemoteHandsFree?
     @ObservationIgnored private weak var camera: CameraModel?
     @ObservationIgnored private let speech: any CommandListener
     @ObservationIgnored private let continuous: any CommandListener
-    @ObservationIgnored private let sounds = HandsFreeSounds()
+    @ObservationIgnored private let sounds: any HandsFreeCuePlaying
     @ObservationIgnored private var deadline: Task<Void, Never>?
     @ObservationIgnored private let requestLimit: Duration
     @ObservationIgnored private let confirmationLimit: Duration
@@ -157,11 +148,13 @@ extension VisualTransport {
     init(pollDelay: Duration = .seconds(3), confirmationLimit: Duration = .seconds(10),
          speech: any CommandListener = KoreanListener(),
          continuous: any CommandListener = KoreanListener(handsFree: true),
+         sounds: any HandsFreeCuePlaying = HandsFreeSounds(),
          requestLimit: Duration = .seconds(30)) {
         self.pollDelay = pollDelay
         self.confirmationLimit = confirmationLimit
         self.speech = speech
         self.continuous = continuous
+        self.sounds = sounds
         self.requestLimit = requestLimit
     }
 
@@ -195,7 +188,7 @@ extension VisualTransport {
         metrics.finishPhoto(failed: !message.isEmpty)
         let old = token
         token = UUID()
-        armed = false
+        listenerState = .idle
         pendingQuestion = nil
         confirmUntil = nil
         deadline?.cancel()
@@ -204,9 +197,7 @@ extension VisualTransport {
         task?.cancel()
         task = nil
         speech.stop()
-        if preparation != nil || [.uploading, .posting, .waiting].contains(phase) { transport?.cancelPhoto(old) }
-        preparation?.cancel()
-        preparation = nil
+        if [.uploading, .posting, .waiting].contains(phase) { transport?.cancelPhoto(old) }
         camera?.cancelDotPhoto()
         camera = nil
         photo = nil
@@ -239,7 +230,7 @@ extension VisualTransport {
         if handsFree && phase == .ready {
             // Preserve consent only while still on the original route in this live call.
             token = UUID()
-            armed = false
+            listenerState = .idle
             task?.cancel()
             continuous.stop()
             pendingQuestion = nil
@@ -283,8 +274,7 @@ extension VisualTransport {
             if handsFree { stopHandsFree(tr("복구 후 안경 연결을 다시 확인하세요.")) }
             return
         }
-        arm()
-        if armed { sounds.play(.ready) }
+        arm(announceReady: true)
     }
 
     func muted() {
@@ -306,11 +296,9 @@ extension VisualTransport {
         cancel()
         handsFreeGlassesID = glassesID
         handsFree = true
-        note(.listening)
         automatic = grant
         self.camera = camera
-        arm()
-        if grant != nil && armed { sounds.play(.ready) }
+        arm(announceReady: true)
     }
 
     // Button and voice opt-outs also apply to future remote calls.
@@ -334,17 +322,27 @@ extension VisualTransport {
         sounds.play(.stopped)
     }
 
-    private func arm() {
-        guard handsFree, phase == .ready, !armed else { return }
+    private func arm(announceReady: Bool = false) {
+        guard handsFree, phase == .ready, listenerState == .idle else { return }
         guard validCamera else { stopHandsFree(tr("안경 연결이 바뀌어 핸즈프리를 껐습니다.")); return }
         guard let camera else { stopHandsFree(tr("안경 연결을 확인하세요.")); return }
         token = UUID()
         let id = token
-        armed = true
-        continuous.listen { [weak self, weak camera] result in
-            guard let self, let camera, handsFree, armed, token == id else { return }
+        listenerState = .starting
+        // Authorization can be asynchronous. Announce only a live microphone,
+        // once per activation or recovery, never after routine recognition restarts.
+        continuous.listen(onReady: { [weak self] in
+            guard let self, token == id, handsFree, listenerState == .starting else { return }
             guard validCamera else { stopHandsFree(tr("안경 연결이 바뀌어 핸즈프리를 껐습니다.")); return }
-            armed = false
+            listenerState = .listening
+            if announceReady {
+                note(.listening)
+                sounds.play(.ready)
+            }
+        }) { [weak self, weak camera] result in
+            guard let self, let camera, handsFree, listenerState != .idle, token == id else { return }
+            guard validCamera else { stopHandsFree(tr("안경 연결이 바뀌어 핸즈프리를 껐습니다.")); return }
+            listenerState = .idle
             continuous.stop()
             switch result {
             case .failure(let error):
@@ -410,7 +408,7 @@ extension VisualTransport {
         deadline?.cancel()
         deadline = nil
         token = UUID()
-        armed = false
+        listenerState = .idle
         continuous.stop()
         task?.cancel()
         rearm(after: .milliseconds(120))
@@ -430,7 +428,7 @@ extension VisualTransport {
         cancel()
         let id = token
         phase = .listening
-        speech.listen { [weak self, weak camera] result in
+        speech.listen(onReady: {}) { [weak self, weak camera] result in
             guard let self, let camera, token == id, phase == .listening else { return }
             switch result {
             case .failure(let error): cancel(error.message)
@@ -473,16 +471,6 @@ extension VisualTransport {
         self.camera = camera
         if handsFree {
             metrics.startPhoto(at: start, background: camera.backgrounded)
-            if let dot = destination, let transport {
-                let expires = Date.now.addingTimeInterval(requestLimit / .seconds(1))
-                preparation = Task { [weak self] in
-                    try Task.checkCancellation()
-                    let result = try await transport.preparePhoto(for: dot, id: id, expires: expires)
-                    guard let self, token == id, !Task.isCancelled else { throw CancellationError() }
-                    if let result { metrics.preflight(result.timing, after: start.duration(to: .now) / .seconds(1)) }
-                    return result
-                }
-            }
             note(.capture)
             sounds.play(.capture)
             let limit = requestLimit
@@ -548,20 +536,30 @@ extension VisualTransport {
                 return
             }
             if handsFree { metrics.prepared(start.duration(to: .now) / .seconds(1), bytes: jpeg.count) }
+            var preparing = true
             do {
-                let prepared = try await preparation?.value
-                guard token == id, !Task.isCancelled else { return }
-                preparation = nil
-                guard validCamera, !handsFree || start.duration(to: .now) < requestLimit else {
+                // Keep ChatGPT requests off the camera's Wi-Fi setup and teardown
+                // path. The original deadline and one-shot consent still apply.
+                if let camera {
+                    try await camera.waitForCameraRelease()
+                    guard token == id, !Task.isCancelled else { return }
+                }
+                guard validCamera else { stopHandsFree(tr("안경 연결이 바뀌어 전송을 중단했습니다.")); return }
+                guard !handsFree || start.duration(to: .now) < requestLimit else {
                     stopHandsFree(tr("전송 준비가 만료됐어요. 안경을 확인하고 다시 요청하세요."))
                     return
                 }
-                guard prepared?.ready != false else { throw VoiceFailure(tr("전송 준비를 확인하지 못했습니다.")) }
+                // Upload validates the current session and destination before writing.
+                // A separate session lookup here would repeat that same request.
+                if handsFree { metrics.beginUpload(after: start.duration(to: .now) / .seconds(1)) }
+                preparing = false
+                camera?.recordDotStage(.upload)
                 let file = try await transport.upload(jpeg, to: dot, id: id, expires: expires)
                 guard token == id, !Task.isCancelled else { return }
                 guard validCamera else { stopHandsFree(tr("안경 연결이 바뀌어 전송을 중단했습니다.")); return }
                 if handsFree { metrics.uploaded(start.duration(to: .now) / .seconds(1), timing: file.timing) }
                 phase = .posting
+                camera?.recordDotStage(.post)
                 let receipt = try await transport.submit(file, question: text, to: dot, id: id, expires: expires)
                 guard token == id, !Task.isCancelled else { return }
                 guard receipt.room == file.room, !receipt.id.isEmpty else {
@@ -575,6 +573,7 @@ extension VisualTransport {
                     deadline = nil
                     metrics.accepted(seconds, confirmed: receipt.confirmed, timing: receipt.timing)
                     sentCount += 1
+                    camera?.recordDotStage(.accepted)
                     note(.sent)
                     sounds.play(.sent)
                     // The call carries the answer. Don't wait for a text reply before listening again.
@@ -600,7 +599,7 @@ extension VisualTransport {
                 guard token == id, !Task.isCancelled else { return }
                 if phase == .waiting { finishWaiting(); return }
                 if phase == .posting, error is UnknownPhotoReceipt { interruptRequest(); return }
-                let step = phase == .posting ? tr("사진 업로드 완료 · 메시지 전송") : (preparation == nil ? tr("사진 업로드") : tr("전송 준비"))
+                let step = phase == .posting ? tr("사진 업로드 완료 · 메시지 전송") : (preparing ? tr("전송 준비") : tr("사진 업로드"))
                 let detail = (error as? VoiceFailure)?.message ?? tr("Dot 채팅에서 도착 여부를 확인하세요.")
                 if handsFree { disarmHandsFree(step + " · " + detail); return }
                 status = step + " · " + detail

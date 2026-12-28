@@ -5,20 +5,27 @@ import UniformTypeIdentifiers
 
 @MainActor final class FakeListener: CommandListener {
     var callback: ((Result<String, VoiceFailure>) -> Void)?
-    func listen(_ callback: @escaping (Result<String, VoiceFailure>) -> Void) { self.callback = callback }
-    func stop() { callback = nil }
+    var ready: (@MainActor () -> Void)?
+    var delayStart = false
+    func listen(onReady: @escaping @MainActor () -> Void,
+                _ callback: @escaping (Result<String, VoiceFailure>) -> Void) {
+        self.callback = callback
+        ready = onReady
+        if !delayStart { onReady() }
+    }
+    func stop() { callback = nil; ready = nil }
+}
+
+@MainActor private final class TestCues: HandsFreeCuePlaying {
+    var played: [HandsFreeSounds.Cue] = []
+    func play(_ cue: HandsFreeSounds.Cue) { played.append(cue) }
+    func stop() {}
 }
 
 @MainActor final class FakeRoom: VisualTransport {
-    var preparations = [UUID]()
-    var preflightFailure = false
-    var preflightDelay: Duration?
-    func preparePhoto(for dot: PersonalDot, id: UUID, expires: Date) async throws -> PhotoPreparation? {
-        preparations.append(id)
-        if let preflightDelay { try await Task.sleep(for: preflightDelay) }
-        if preflightFailure { throw VoiceFailure("대화방 확인 실패") }
-        return PhotoPreparation(ready: true, timing: nil)
-    }
+    var validations = [UUID]()
+    var validationFailure = false
+    var validationDelay: Duration?
     var uploads = [UUID]()
     var submissions = [UUID]()
     var questions = [String]()
@@ -32,6 +39,9 @@ import UniformTypeIdentifiers
     func upload(_ jpeg: Data, to dot: PersonalDot, id: UUID, expires: Date?) async throws -> RoomPhoto {
         XCTAssertEqual(dot.id, "dot")
         XCTAssertEqual(Array(jpeg.prefix(3)), [255, 216, 255])
+        validations.append(id)
+        if let validationDelay { try await Task.sleep(for: validationDelay) }
+        if validationFailure { throw VoiceFailure("대화방 확인 실패") }
         uploads.append(id)
         onUpload?()
         return RoomPhoto(room: "room", file: "file")
@@ -330,6 +340,65 @@ extension VisualTests {
         }
     }
 
+    func testManualReadyCueWaitsForMicAndSkipsRoutineRearms() async throws {
+        camera.registered = true
+        camera.glassesID = "glasses"
+        let cues = TestCues()
+        listener.delayStart = true
+        let v = VisualQuestion(continuous: listener, sounds: cues)
+        v.begin(dot, on: room)
+        defer { v.end() }
+        v.startHandsFree(camera, bluetooth: true, muted: false)
+        XCTAssertFalse(v.armed)
+        XCTAssertTrue(cues.played.isEmpty)
+        let ready = try XCTUnwrap(listener.ready)
+        ready()
+        ready()
+        XCTAssertTrue(v.armed)
+        XCTAssertEqual(cues.played, [.ready])
+        listener.delayStart = false
+        listener.callback?(.success(""))
+        try await waitFor { v.armed }
+        XCTAssertEqual(cues.played, [.ready])
+        v.pauseForRecovery()
+        v.resumeAfterRecovery()
+        XCTAssertEqual(cues.played, [.ready, .ready])
+    }
+
+    func testNoReadyCueAfterFailedOrCancelledStart() throws {
+        camera.registered = true
+        camera.glassesID = "glasses"
+        let cues = TestCues()
+        listener.delayStart = true
+        let v = VisualQuestion(continuous: listener, sounds: cues)
+        v.begin(dot, on: room)
+        v.startHandsFree(camera, bluetooth: true, muted: false)
+        let stale = try XCTUnwrap(listener.ready)
+        listener.callback?(.failure(VoiceFailure("Permission denied")))
+        XCTAssertFalse(v.handsFree)
+        v.startHandsFree(camera, bluetooth: true, muted: false)
+        let late = try XCTUnwrap(listener.ready)
+        stale()
+        XCTAssertFalse(v.armed)
+        v.end()
+        late()
+        XCTAssertEqual(cues.played, [.stopped])
+    }
+
+    func testRemoteStartPlaysReadyOnce() throws {
+        camera.registered = true
+        camera.glassesID = "glasses"
+        let cues = TestCues()
+        let v = VisualQuestion(continuous: listener, sounds: cues)
+        let grant = try XCTUnwrap(RemoteHandsFree(dot: dot, camera: camera, mediaUID: "port", device: "Glasses"))
+        v.begin(dot, on: room, remoteGrant: grant)
+        defer { v.end() }
+        camera.backgrounded = true
+        v.startHandsFree(camera, bluetooth: true, muted: false, automatic: grant)
+        XCTAssertTrue(v.armed)
+        XCTAssertEqual(cues.played, [.ready])
+    }
+
     func testHandsFreeRequiresLiveConsentAndBluetooth() {
         camera.useDemo(true)
         let v = VisualQuestion(continuous: listener)
@@ -345,7 +414,7 @@ extension VisualTests {
         v.startHandsFree(camera, bluetooth: true, muted: false)
         XCTAssertFalse(v.handsFree)
         XCTAssertNil(listener.callback)
-        for name in ["Capture", "Sent", "Stopped"] {
+        for name in ["HandsFreeReady", "Capture", "Sent", "Stopped"] {
             XCTAssertNotNil(Bundle.main.url(forResource: name, withExtension: "wav"))
         }
     }
@@ -650,27 +719,34 @@ extension VisualTests {
 }
 
 extension VisualTests {
-    func testPreflightOnlyAfterConsentAndBeforePhotoArrives() async throws {
+    func testValidationOnlyAfterConsentAndCameraRelease() async throws {
         let v = makeHandsFree()
         listener.callback?(.success("이거 뭐야"))
         try await waitFor { v.armed }
-        XCTAssertTrue(room.preparations.isEmpty)
+        XCTAssertTrue(room.validations.isEmpty)
         listener.callback?(.success("찍어줘"))
-        try await waitFor { !self.room.preparations.isEmpty }
+        XCTAssertTrue(camera.active)
+        await Task.yield()
+        XCTAssertTrue(room.validations.isEmpty)
         XCTAssertTrue(room.uploads.isEmpty)
         let bytes = try XCTUnwrap(CameraModel.example().jpegData(compressionQuality: 0.8))
         camera.simulated = false
         camera.receive(bytes, camera.generation)
         try await waitFor { v.sentCount == 1 }
-        XCTAssertEqual(room.preparations, room.uploads)
+        XCTAssertFalse(camera.active)
+        XCTAssertEqual(room.validations.count, 1)
+        XCTAssertEqual(room.validations, room.uploads)
         XCTAssertEqual(room.uploads, room.submissions)
-        XCTAssertNotNil(v.metrics.photos.first?.preflightTime)
+        let photo = try XCTUnwrap(v.metrics.photos.first)
+        let started = try XCTUnwrap(photo.uploadStarted)
+        XCTAssertGreaterThanOrEqual(started, try XCTUnwrap(photo.prepared))
+        XCTAssertLessThanOrEqual(started, try XCTUnwrap(photo.uploaded))
         v.end()
     }
 
-    func testRejectedPreparationBlocksUpload() async throws {
+    func testRejectedValidationBlocksUpload() async throws {
         let v = makeHandsFree()
-        room.preflightFailure = true
+        room.validationFailure = true
         listener.callback?(.success("안경으로 확인해 줘"))
         let bytes = try XCTUnwrap(CameraModel.example().jpegData(compressionQuality: 0.8))
         camera.simulated = false
@@ -682,15 +758,34 @@ extension VisualTests {
         v.end()
     }
 
-    func testNetworkLossCancelsPendingPreflightAndCapture() async throws {
+    func testNetworkLossBeforePhotoDoesNotStartValidation() async throws {
         let v = makeHandsFree()
-        room.preflightDelay = .seconds(5)
         listener.callback?(.success("안경으로 확인해 줘"))
-        try await waitFor { !self.room.preparations.isEmpty }
+        let old = camera.generation
+        XCTAssertTrue(camera.active)
+        v.pauseForRecovery()
+        v.resumeAfterRecovery()
+        camera.receive(Data(), old)
+        await Task.yield()
+        XCTAssertFalse(camera.active)
+        XCTAssertFalse(v.handsFree)
+        XCTAssertTrue(room.validations.isEmpty)
+        XCTAssertTrue(room.uploads.isEmpty)
+        v.end()
+    }
+
+    func testNetworkLossCancelsPendingValidationAfterReceipt() async throws {
+        let v = makeHandsFree()
+        room.validationDelay = .seconds(5)
+        listener.callback?(.success("안경으로 확인해 줘"))
+        let data = try XCTUnwrap(CameraModel.example().jpegData(compressionQuality: 0.8))
+        camera.simulated = false
+        camera.receive(data, camera.generation)
+        try await waitFor { !self.room.validations.isEmpty }
         let old = camera.generation
         v.pauseForRecovery()
         v.resumeAfterRecovery()
-        XCTAssertEqual(room.cancelled, room.preparations)
+        XCTAssertEqual(room.cancelled, room.validations)
         XCTAssertEqual(v.metrics.photos.first?.result, .stopped)
         XCTAssertFalse(v.needsReceiptCheck)
         XCTAssertFalse(v.handsFree)
@@ -712,7 +807,7 @@ extension VisualTests {
         XCTAssertFalse(v.handsFree)
         XCTAssertFalse(camera.active)
         XCTAssertNil(listener.callback)
-        XCTAssertTrue(room.preparations.isEmpty)
+        XCTAssertTrue(room.validations.isEmpty)
         v.end()
     }
 

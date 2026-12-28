@@ -177,6 +177,8 @@ Set this up once. A Bluetooth automation runs on a new connection. If the glasse
 
 - **Settings** is available from the home screen gear. **Photo upload** sets the maximum long edge for hands-free JPEGs. **Standard** uses 1,600 px for finer detail. **Economy** uses 1,280 px and lower JPEG quality. Manual questions use Standard. The original camera capture is unchanged.
 - **Speed and battery** on the call screen shows capture, upload and message timings. A subsequent audio signal may belong to another part of the conversation. Check the answer yourself when measuring response time.
+  - Expand a hands-free photo to see how long the app waited for the glasses camera to close after JPEG conversion. Upload begins after both steps finish.
+  - For up to 60 seconds after connecting a call or receiving a photo message receipt, the isolated web view can use a one-time profile lookup to check the account and conversation in parallel. After that, upload checks run in sequence. Both upload and message submission still check the current account and destination before writing.
 - **Connection details** opens from the glasses icon on the home screen. Successful Wi-Fi Aware pairing does not establish which route carried a particular photo. **Unknown** means the route is unknown.
 
 ## Troubleshooting

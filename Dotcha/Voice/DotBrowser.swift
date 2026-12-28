@@ -160,7 +160,7 @@ final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignali
         }
         let arguments: [String: Any] = [
             "action": action, "callID": id, "offer": offer,
-            "target": ["workspace": dot?.workspace ?? "", "id": dot?.id ?? ""]
+            "target": ["workspace": dot?.workspace ?? "", "id": dot?.id ?? "", "thread": dot?.thread ?? ""]
         ]
         guard let value = try? await web.callAsyncJavaScript(source, arguments: arguments, in: nil, contentWorld: world),
               let result = value as? [String: Any] else {
@@ -236,10 +236,6 @@ extension DotBrowser: VisualTransport {
             throw VoiceFailure.response("format", nil)
         }
         return decoded
-    }
-
-    func preparePhoto(for dot: PersonalDot, id: UUID, expires: Date) async throws -> PhotoPreparation? {
-        try await visual("prepare", dot, id, ["measure": "1"], expires: expires)
     }
 
     func upload(_ jpeg: Data, to dot: PersonalDot, id: UUID, expires: Date?) async throws -> RoomPhoto {

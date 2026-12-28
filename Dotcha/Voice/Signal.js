@@ -16,6 +16,41 @@ const request = (path, options = {}) => fetch(path, {
 });
 const rejected = status => ({ error: "http", status });
 
+// An attached call may supply one read of its own profile, never a write or
+// a cached room. No network traffic starts until a hands-free photo is ready.
+function photoLookup(workspace, id, thread) {
+    let pending, timer;
+    function clear() {
+        clearTimeout(timer);
+        pending = undefined;
+    }
+    return {
+        clear,
+        matches: t => t.workspace === workspace && t.id === id && t.thread === thread,
+        arm(authorization) {
+            clear();
+            const lifetime = 60000;
+            pending = {
+                until: Date.now() + lifetime, deadline: performance.now() + lifetime,
+                read: signal => fetch("/backend-api/tbo/" + id, {method:"GET", signal,
+                    headers:{Authorization:authorization, "ChatGPT-Account-Id":workspace},
+                    cache:"no-store", mode:"same-origin", credentials:"same-origin", redirect:"error"})
+            };
+            timer = setTimeout(clear, lifetime);
+        },
+        take() {
+            const entry = pending;
+            clear();
+            if (entry && Date.now() < entry.until && performance.now() < entry.deadline) return entry.read;
+        }
+    };
+}
+
+// Invalidate even if stopping the call fails or an earlier attach completes late.
+globalThis.dotPhotoCall?.clear();
+globalThis.dotPhotoCall = undefined;
+const generation = globalThis.dotPhotoGeneration = {};
+
 try {
     const auth = await request("/api/auth/session");
     if (!auth.ok) return rejected(auth.status);
@@ -55,6 +90,11 @@ try {
     if (action === "stop" && result.status === 409) return { error: "stopConflict", status: 409 };
     if (!result.ok && !(action === "stop" && [404, 410].includes(result.status)))
         return rejected(result.status);
+    if (action === "attach" && validID(target.thread) && globalThis.dotPhotoGeneration === generation) {
+        const lookup = photoLookup(workspace, target.id, target.thread);
+        lookup.arm(headers.Authorization);
+        globalThis.dotPhotoCall = lookup;
+    }
     if (action !== "create") return { ok: true };
     const id = result.headers.get("Location")?.split(/[?#]/)[0].split("/").filter(Boolean).pop();
     if (!validCall(id)) return { error: "unknownCall" };

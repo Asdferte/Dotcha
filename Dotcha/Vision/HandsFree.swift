@@ -83,8 +83,13 @@ import CryptoKit
     }
 }
 
+@MainActor protocol HandsFreeCuePlaying {
+    func play(_ cue: HandsFreeSounds.Cue)
+    func stop()
+}
+
 // Short local UI sounds. The call owns the audio category, route and activation.
-@MainActor final class HandsFreeSounds {
+@MainActor final class HandsFreeSounds: HandsFreeCuePlaying {
     enum Cue: String {
         case ready = "HandsFreeReady", confirm = "ConfirmPhoto", capture = "Capture", sent = "Sent", stopped = "Stopped"
     }

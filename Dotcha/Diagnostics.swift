@@ -46,6 +46,9 @@ struct Diagnostics: View {
                     }
                 }
                 Section {
+                    if let stage = model.lastPhotoStage {
+                        LabeledContent(tr("최근 통화 촬영 단계"), value: tr(stage.rawValue))
+                    }
                     LabeledContent(tr("앱 기본 설정"), value: model.policy)
                     LabeledContent(tr("Aware 지원"), value: model.supportsAware ? tr("지원") : tr("미지원"))
                     LabeledContent(tr("기본 네트워크"), value: model.network.label)

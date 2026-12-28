@@ -163,6 +163,8 @@ extension CameraModel {
         sessionTasks.append(Task {
             let api = Wearables.shared
             do {
+                try await waitForCameraRelease()
+                guard generation == token else { return }
                 var status = try await api.checkPermissionStatus(.camera)
                 guard generation == token else { return }
                 if takingDotPhoto && status != .granted {
@@ -181,18 +183,19 @@ extension CameraModel {
                 phase = .starting
                 startTime = Date()
                 armTimeout(90, tr("안경을 착용하고 Bluetooth와 Wi-Fi 연결을 확인하세요."))
-                let source: any DeviceSelector
-                if let requestedGlassesID {
-                    guard selector.activeDevice == requestedGlassesID else {
-                        fail(tr("리모컨에 연결한 안경이 바뀌었습니다."))
-                        return
-                    }
-                    source = SpecificDeviceSelector(device: requestedGlassesID)
-                } else {
-                    source = selector
+                // Use the same long-lived selector as manual capture. Verify
+                // the actual session's device before starting, attaching and firing.
+                guard matchesRequestedGlasses(selector.activeDevice) else {
+                    fail(tr("리모컨에 연결한 안경이 바뀌었습니다."))
+                    return
                 }
-                let next = try api.createSession(deviceSelector: source)
+                if takingDotPhoto { recordDotStage(.connecting) }
+                let next = try api.createSession(deviceSelector: selector)
                 session = next
+                guard matchesRequestedGlasses(next.deviceId) else {
+                    fail(tr("리모컨에 연결한 안경이 바뀌었습니다."))
+                    return
+                }
                 let states = next.stateStream()
                 let errors = next.errorStream()
                 sessionTasks.append(Task {
@@ -213,7 +216,8 @@ extension CameraModel {
                 }
             } catch {
                 guard generation == token else { return }
-                if let e = error as? DeviceSessionError { fail(Self.sessionMessage(e)) }
+                if let e = error as? VoiceFailure { fail(e.message) }
+                else if let e = error as? DeviceSessionError { fail(Self.sessionMessage(e)) }
                 else { fail(tr("안경 연결과 Meta AI 카메라 권한을 확인하세요. %@", error.localizedDescription)) }
             }
         })
@@ -221,6 +225,7 @@ extension CameraModel {
 
     private static func sessionMessage(_ error: DeviceSessionError) -> String {
         switch error {
+        case .dwaUnavailable: tr("안경의 DAT 앱에 연결할 수 없습니다. 안경을 다시 켜고 Meta AI에서 연결을 확인하세요.")
         case .noEligibleDevice, .deviceNotWorn: tr("안경을 착용하고 Meta AI에서 연결 상태를 확인하세요.")
         case .datAppOnTheGlassesUpdateRequired, .dwaOutOfStuRange, .insufficientSDKVersion:
             tr("안경 펌웨어와 Meta AI 앱을 업데이트한 뒤 다시 연결하세요.")
@@ -231,6 +236,11 @@ extension CameraModel {
     }
 
     private func attachCamera(_ session: DeviceSession, _ token: UUID) throws {
+        guard matchesRequestedGlasses(session.deviceId) else {
+            fail(tr("리모컨에 연결한 안경이 바뀌었습니다."))
+            return
+        }
+        if takingDotPhoto { recordDotStage(.camera) }
         let config = StreamConfiguration(videoCodec: .raw, audioCodec: nil, resolution: .medium, frameRate: 15)
         guard let next = try session.addCamera(config: config) else {
             fail(tr("안경 카메라를 사용할 수 없어요. 다른 촬영을 종료하세요.")); return
@@ -292,8 +302,19 @@ extension CameraModel {
             if state == .stopped && model.phase != .starting { model.fail(tr("사진 세션이 종료됐어요.")) }
         }
         listen(photo.errorPublisher, token) { model, error in model.fail(tr("촬영 오류 · %@", error.localizedDescription)) }
-        listen(photo.transferProgressPublisher, token) { model, progress in model.progress = progress.fraction }
-        listen(photo.photoDataPublisher, token) { model, photo in model.receive(photo.imageData, token) }
+        listen(photo.transferProgressPublisher, token) { model, progress in
+            if model.takingDotPhoto && model.progress == 0 && progress.fraction > 0 {
+                model.recordDotStage(.receiving)
+            }
+            model.progress = progress.fraction
+        }
+        listen(photo.photoDataPublisher, token) { model, photo in
+            guard model.matchesRequestedGlasses(model.session?.deviceId) else {
+                model.fail(tr("리모컨에 연결한 안경이 바뀌었습니다."))
+                return
+            }
+            model.receive(photo.imageData, token)
+        }
         photo.start()
     }
 }

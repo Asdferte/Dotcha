@@ -603,3 +603,8 @@
 "Dotcha의 ‘%@’을 추가하고 저장하세요. ‘%@’를 선택하면 전화가 걸립니다." = "Añade «%@» de Dotcha y guarda. Si eliges «%@», se iniciará una llamada.";
 "이미 자동화가 있다면 연결 조건은 그대로 두고 동작만 ‘%@’로 바꾸세요." = "Si ya tienes una automatización, conserva el activador Bluetooth y cambia la acción por «%@».";
 "단축어 앱에서 Bluetooth로 안경에 연결될 때 ‘%@’을 즉시 실행하도록 설정하세요." = "En Atajos, configura «%@» para que se ejecute de inmediato al conectar las gafas por Bluetooth.";
+"카메라 연결 종료 중" = "Cerrando la sesión de cámara";
+"이전 카메라 연결이 종료되지 않았어요. 잠시 후 다시 시도하세요." = "La sesión de cámara anterior sigue cerrándose. Vuelve a intentarlo en un momento.";
+"안경의 DAT 앱에 연결할 수 없습니다. 안경을 다시 켜고 Meta AI에서 연결을 확인하세요." = "No se puede conectar con la app DAT de las gafas. Reinicia las gafas y comprueba la conexión en Meta AI.";
+"최근 통화 촬영 단계" = "Última etapa de foto en llamada";
+"카메라 종료 대기" = "Espera del cierre de la cámara";

@@ -162,14 +162,11 @@ struct MetricsView: View {
                         if let bytes = item.bytes {
                             LabeledContent(tr("전송 사진"), value: ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))
                         }
-                        if let duration = item.preflightTime {
-                            LabeledContent(tr("촬영과 병행한 전송 준비"), value: seconds(duration))
-                            if let timing = item.preparation { webSteps(timing, transfer: nil) }
+                        if let start = item.uploadStarted, let ready = item.prepared {
+                            LabeledContent(tr("카메라 종료 대기"), value: seconds(max(0, start - ready)))
                         }
-                        if let upload = item.uploaded, let ready = item.prepared {
-                            let wait = max(0, (item.preflightTime ?? 0) - ready)
-                            if wait > 0 { LabeledContent(tr("전송 준비 추가 대기"), value: seconds(wait)) }
-                            LabeledContent(tr("업로드"), value: seconds(upload - ready - wait))
+                        if let upload = item.uploaded, let start = item.uploadStarted ?? item.prepared {
+                            LabeledContent(tr("업로드"), value: seconds(upload - start))
                             if let timing = item.upload { webSteps(timing, transfer: tr("파일 전송")) }
                         }
                         if let accepted = item.accepted, let upload = item.uploaded {
@@ -205,13 +202,11 @@ struct MetricsView: View {
         }
     }
 
-    private func webSteps(_ timing: WebTiming, transfer: String?) -> some View {
+    private func webSteps(_ timing: WebTiming, transfer: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             LabeledContent(tr("계정 확인"), value: seconds(timing.auth))
-            if transfer != nil {
-                LabeledContent(timing.parallel ? tr("대화방 확인 · 동시 진행") : tr("대화방 확인"), value: seconds(timing.profile))
-            }
-            if let transfer { LabeledContent(transfer, value: seconds(timing.transfer)) }
+            LabeledContent(timing.parallel ? tr("대화방 확인 · 동시 진행") : tr("대화방 확인"), value: seconds(timing.profile))
+            LabeledContent(transfer, value: seconds(timing.transfer))
         }.frame(maxWidth: .infinity, alignment: .leading)
         .font(.caption).foregroundStyle(.secondary).padding(.leading, 12)
     }

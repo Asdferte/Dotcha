@@ -76,6 +76,21 @@ struct Measurement: Identifiable {
 
 @MainActor @Observable
 final class CameraModel {
+    // Only the last stage survives an interrupted process. Never store a
+    // transcript, photo, account, device identifier or pairing information.
+    enum DotPhotoStage: String {
+        case permission = "카메라 권한", connecting = "안경 연결", camera = "카메라 연결"
+        case shutter = "촬영 요청", receiving = "사진 수신 중", received = "안경 사진 수신"
+        case closing = "카메라 연결 종료 중"
+        case upload = "사진 업로드", post = "메시지 전송", accepted = "메시지 접수"
+    }
+    var lastPhotoStage: DotPhotoStage? {
+        UserDefaults.standard.string(forKey: "lastDotPhotoStage").flatMap(DotPhotoStage.init)
+    }
+    func recordDotStage(_ stage: DotPhotoStage) {
+        guard !simulated else { return }
+        UserDefaults.standard.set(stage.rawValue, forKey: "lastDotPhotoStage")
+    }
     enum Phase { case idle, permission, starting, ready, shooting }
     var phase = Phase.idle
     var mode = CaptureMode.preview
@@ -112,6 +127,7 @@ final class CameraModel {
 
     @ObservationIgnored var selector: AutoDeviceSelector?
     @ObservationIgnored var session: DeviceSession?
+    @ObservationIgnored private var closingSession: DeviceSession?
     @ObservationIgnored var camera: MWDATCamera.Camera?
     @ObservationIgnored var pairingHandle: WiFiAwarePairingHandle?
     @ObservationIgnored var listeners: [any AnyListenerToken] = []
@@ -139,8 +155,29 @@ final class CameraModel {
         requestedGlassesID = glasses
         allowBackgroundShot = allowBackground
         forDot = completion
+        recordDotStage(.permission)
         mode = .full
         start()
+    }
+
+    // DAT stops asynchronously. A later request must not overlap a previous
+    // Wi-Fi connection's teardown, even after the UI has returned to idle.
+    func waitForCameraRelease() async throws {
+        guard let previous = closingSession else { return }
+        let limit = ContinuousClock.now + .seconds(4)
+        while previous.state != .stopped {
+            guard ContinuousClock.now < limit else {
+                throw VoiceFailure(tr("이전 카메라 연결이 종료되지 않았어요. 잠시 후 다시 시도하세요."))
+            }
+            try await Task.sleep(for: .milliseconds(80))
+        }
+        if closingSession === previous { closingSession = nil }
+    }
+
+    func matchesRequestedGlasses(_ sessionID: String?) -> Bool {
+        guard let requestedGlassesID else { return true }
+        return requestedGlassesID == sessionID && requestedGlassesID == glassesID &&
+            requestedGlassesID == selector?.activeDevice && glassesLinked != false && glassesWorn != false
     }
 
     func cancelDotPhoto() {
@@ -241,6 +278,11 @@ final class CameraModel {
         }
         #endif
         guard let camera else { fail(tr("카메라에 다시 연결해 주세요.")); return }
+        guard matchesRequestedGlasses(session?.deviceId) else {
+            fail(tr("리모컨에 연결한 안경이 바뀌었습니다."))
+            return
+        }
+        if takingDotPhoto { recordDotStage(.shutter) }
         switch mode {
         case .preview:
             if !camera.stream.capturePhoto(format: .jpeg) {
@@ -252,6 +294,7 @@ final class CameraModel {
 
     func receive(_ data: Data, _ token: UUID) {
         guard token == generation, phase == .shooting else { return }
+        if takingDotPhoto { recordDotStage(.received) }
         let elapsed = shotTime.duration(to: .now) / .seconds(1)
         guard let image = UIImage(data: data), image.size.width > 0 else {
             fail(tr("수신한 사진을 열 수 없어요. 다시 촬영해 주세요."))
@@ -262,6 +305,7 @@ final class CameraModel {
         record(elapsed, data.count)
         if let completion = forDot {
             forDot = nil
+            if allowBackgroundShot { recordDotStage(.closing) }
             stop()
             completion(.success(shot))
             return
@@ -300,9 +344,17 @@ final class CameraModel {
         let old = listeners
         listeners.removeAll()
         Task { for token in old { await token.cancel() } }
-        if mode == .preview { camera?.stream.stop() } else { camera?.photo.stop() }
-        camera?.stop()
-        session?.stop()
+        // End the owning session once. Don't concurrently stop the photo,
+        // camera capability, and session that share the same transport.
+        if let session {
+            switch session.state {
+            case .idle, .stopped: break
+            case .stopping: closingSession = session
+            case .starting, .started, .paused:
+                closingSession = session
+                session.stop()
+            }
+        }
         camera = nil
         session = nil
         pairingHandle?.cancel()

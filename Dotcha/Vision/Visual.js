@@ -14,13 +14,16 @@ if (action === "cancel") {
     outstanding.get(operation)?.abort();
     return { ok: true };
 }
-if (!["prepare", "upload", "post", "reply"].includes(action) || outstanding.has(operation)
+if (!["upload", "post", "reply"].includes(action) || outstanding.has(operation)
     || !valid(target.id) || !valid(target.thread) || !valid(target.workspace)) return { error: "format" };
 
 const prior = prepared.get(operation);
 forget();
 if (prior && (prior.workspace !== target.workspace || prior.dot !== target.id || prior.thread !== target.thread))
     return { error: "changed" };
+const call = payload.expires !== undefined && globalThis.dotPhotoCall?.matches(target)
+    ? globalThis.dotPhotoCall : undefined;
+if (prior?.call && prior.call !== call) return {error:"changed"};
 const controller = new AbortController();
 outstanding.set(operation, controller);
 let submitted = false;
@@ -32,6 +35,7 @@ try {
         signal.throwIfAborted();
         // WebKit may have been suspended between authentication, upload and message submission.
         if (expired()) throw new Error("expired");
+        if (call && call !== globalThis.dotPhotoCall) throw new Error("ended");
         if (action === "post" && body) submitted = true;
         return fetch(path, { method: body ? "POST" : "GET", body, headers, signal,
             cache: "no-store", mode: "same-origin", credentials: "same-origin", redirect: "error" });
@@ -40,11 +44,11 @@ try {
     // A capability for a single GET of this profile in the isolated web world. An old
     // room is never reused. Every write requires a fresh session AND fresh profile.
     const profilePath = "/backend-api/tbo/" + target.id;
-    const scheduleRead = (next, headers, room, file) => {
+    const schedulePostRead = (headers, room, file) => {
         signal.throwIfAborted();
         if (expired()) throw new Error("expired");
-        const lifetime = next === "upload" ? 12000 : 3000;
-        const entry = {workspace: target.workspace, dot: target.id, thread: target.thread, next, room, file,
+        const lifetime = 3000;
+        const entry = {workspace: target.workspace, dot: target.id, thread: target.thread, room, file, call,
             until: Math.min(Date.now() + lifetime, Number(payload.expires) || Infinity),
             deadline: performance.now() + lifetime,
             read: nextSignal => fetch(profilePath, {method:"GET", headers, signal:nextSignal,
@@ -54,10 +58,11 @@ try {
     };
     const start = performance.now();
     if (expired()) return {error:"expired"};
-    if (prior && (prior.next !== action || (action === "post" &&
-        (payload.file !== prior.file || payload.room !== prior.room)))) return {error:"changed"};
-    const parallel = !!prior && start < prior.deadline && Date.now() < prior.until;
-    const read = parallel ? prior.read(signal).then(response => ({response, end: performance.now()}))
+    if (prior && (action !== "post" || payload.file !== prior.file || payload.room !== prior.room))
+        return {error:"changed"};
+    const lookupOnce = action === "upload" ? call?.take()
+        : prior && start < prior.deadline && Date.now() < prior.until ? prior.read : undefined;
+    const read = lookupOnce ? lookupOnce(signal).then(response => ({response, end: performance.now()}))
         .catch(() => null) : null;
     const auth = await request("/api/auth/session");
     if (!auth.ok) return rejected(auth);
@@ -66,10 +71,6 @@ try {
     if (session.account.id !== target.workspace) return { error: "changed" };
     const headers = { Authorization: "Bearer " + session.accessToken, "ChatGPT-Account-Id": target.workspace };
     const authorized = performance.now();
-    if (action === "prepare") {
-        scheduleRead("upload", headers);
-        return {ready:true, timing:{auth:(authorized - start)/1000, profile:0, transfer:0, parallel:false}};
-    }
     const early = await read;
     // At most one fallback GET with fresh authorization. Never retry an upload or message.
     const reusedRead = early && ![401,403].includes(early.response.status);
@@ -105,7 +106,7 @@ try {
         if (!uploaded.ok) return rejected(uploaded);
         const info = await uploaded.json();
         if (!valid(info.id) || (info.room_id && info.room_id !== room)) return { error: "format" };
-        if (payload.measure === "1") scheduleRead("post", headers, room, info.id);
+        if (payload.measure === "1") schedulePostRead(headers, room, info.id);
         return { room, file: info.id, ...timing() };
     }
     if (room !== payload.room) return { error: "changed" };
@@ -121,6 +122,8 @@ try {
         if (!valid(id) || (receipt.room_id && receipt.room_id !== room)) return { error: "uncertain" };
         const files = receipt.content?.attachments;
         const confirmed = Array.isArray(files) && files.some(f => f.file_id === payload.file || f.file?.id === payload.file);
+        if (call && call === globalThis.dotPhotoCall && !signal.aborted && !expired())
+            call.arm(headers.Authorization);
         return { room, id, confirmed, ...timing() };
     }
     if (!valid(payload.message)) return { error: "format" };

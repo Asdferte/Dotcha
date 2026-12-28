@@ -25,8 +25,8 @@ import MWDATCore
         var estimatedOutput: Double?
         var bytes: Int?
         var shutterToPhone: Double?
-        var preflightTime: Double?
-        var preparation, upload, post: WebTiming?
+        var uploadStarted: Double?
+        var upload, post: WebTiming?
         var step: String {
             if accepted != nil { return tr("메시지 접수") }
             if uploaded != nil { return tr("메시지 전송") }
@@ -58,9 +58,8 @@ import MWDATCore
         photos = [
             Photo(time: now, size: .standard, background: true, start: .now,
                   result: .attached, arrival: 5.4, prepared: 5.5, uploaded: 7, accepted: 8.3,
-                  bytes: 325000, shutterToPhone: 1.5, preflightTime: 0.5,
-                  preparation: .init(auth: 0.4, profile: 0, transfer: 0, parallel: false),
-                  upload: sample, post: sample),
+                  bytes: 325000, shutterToPhone: 1.5, uploadStarted: 5.6,
+                  upload: .init(auth: 0.25, profile: 0.4, transfer: 0.7, parallel: false), post: sample),
             Photo(time: now.addingTimeInterval(-60), size: .compact, background: true, start: .now,
                   result: .stopped),
             Photo(time: now.addingTimeInterval(-120), size: .compact, background: true, start: .now,
@@ -84,10 +83,9 @@ import MWDATCore
         photos[0].prepared = seconds
         photos[0].bytes = bytes
     }
-    func preflight(_ timing: WebTiming?, after seconds: Double) {
+    func beginUpload(after seconds: Double) {
         guard photos.first?.result == .running else { return }
-        photos[0].preflightTime = seconds
-        photos[0].preparation = timing
+        photos[0].uploadStarted = seconds
     }
     func uploaded(_ seconds: Double, timing: WebTiming? = nil) {
         guard photos.first?.result == .running else { return }

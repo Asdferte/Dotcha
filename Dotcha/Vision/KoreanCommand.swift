@@ -133,7 +133,8 @@ private final class SpeechBufferSink: @unchecked Sendable {
 }
 
 @MainActor protocol CommandListener: AnyObject {
-    func listen(_ callback: @escaping (Result<String, VoiceFailure>) -> Void)
+    func listen(onReady: @escaping @MainActor () -> Void,
+                _ callback: @escaping (Result<String, VoiceFailure>) -> Void)
     func stop()
 }
 
@@ -161,12 +162,13 @@ private final class SpeechBufferSink: @unchecked Sendable {
             && (lastPartial ?? received).duration(to: now) < .seconds(4)
     }
 
-    func listen(_ callback: @escaping (Result<String, VoiceFailure>) -> Void) {
+    func listen(onReady: @escaping @MainActor () -> Void,
+                _ callback: @escaping (Result<String, VoiceFailure>) -> Void) {
         stop()
         let token = current
         completion = callback
         if SFSpeechRecognizer.authorizationStatus() == .authorized {
-            begin(token)
+            begin(token, onReady: onReady)
             return
         }
         SFSpeechRecognizer.requestAuthorization { @Sendable [weak self] state in
@@ -176,12 +178,12 @@ private final class SpeechBufferSink: @unchecked Sendable {
                     self.finish(.failure(VoiceFailure(tr("설정에서 음성 인식을 허용하거나 촬영 버튼을 이용하세요."))))
                     return
                 }
-                self.begin(token)
+                self.begin(token, onReady: onReady)
             }
         }
     }
 
-    private func begin(_ token: UUID) {
+    private func begin(_ token: UUID, onReady: @MainActor () -> Void) {
         guard let recognizer = SFSpeechRecognizer(locale: CommandLanguage.current.speechLocale),
               recognizer.supportsOnDeviceRecognition, recognizer.isAvailable else {
             finish(.failure(VoiceFailure(tr("이 기기에서 한국어 오프라인 인식을 사용할 수 없습니다. 촬영 버튼을 이용하세요."))))
@@ -240,6 +242,7 @@ private final class SpeechBufferSink: @unchecked Sendable {
             finish(.failure(VoiceFailure(tr("통화 중 음성 인식이 제한됐습니다. 촬영 버튼을 이용하세요."))))
             return
         }
+        onReady()
         let duration: Duration = handsFree ? .seconds(45) : .seconds(7)
         timer = Task { [weak self] in
             do { try await Task.sleep(for: duration) } catch { return }

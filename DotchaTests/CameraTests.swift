@@ -258,19 +258,25 @@ extension CameraTests {
         // M6 must use the selected glasses, even when a new camera session starts in the background.
         model.backgrounded = true
         if let id = model.glassesID {
-            var outcome: Result<Shot, VoiceFailure>?
-            model.takeDotPhoto(allowBackground: true, glasses: id) { outcome = $0 }
-            for _ in 0..<200 {
-                if outcome != nil { break }
-                try await Task.sleep(for: .milliseconds(100))
+            for _ in 0..<2 {
+                var outcome: Result<Shot, VoiceFailure>?
+                model.takeDotPhoto(allowBackground: true, glasses: id) { outcome = $0 }
+                XCTAssertFalse(model.matchesRequestedGlasses("different-identifier"))
+                XCTAssertFalse(model.matchesRequestedGlasses(nil))
+                for _ in 0..<200 {
+                    if outcome != nil { break }
+                    try await Task.sleep(for: .milliseconds(100))
+                }
+                switch outcome {
+                case .success(let shot): XCTAssertFalse(shot.data.isEmpty)
+                case .failure(let error): XCTFail(error.message)
+                case nil: XCTFail("Timed out waiting for the selected glasses")
+                }
+                XCTAssertNil(model.requestedGlassesID)
+                XCTAssertFalse(model.mayUseCamera)
+                try await model.waitForCameraRelease()
+                XCTAssertFalse(model.active)
             }
-            switch outcome {
-            case .success(let shot): XCTAssertFalse(shot.data.isEmpty)
-            case .failure(let error): XCTFail(error.message)
-            case nil: XCTFail("Timed out waiting for the selected glasses")
-            }
-            XCTAssertNil(model.requestedGlassesID)
-            XCTAssertFalse(model.mayUseCamera)
         } else { XCTFail("Missing selected glasses") }
         await kit.disable()
     }
