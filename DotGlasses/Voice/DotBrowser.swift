@@ -46,9 +46,11 @@ final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignali
     var loading = false
     var locked = false
     private(set) var needsLogin = false
+    private(set) var lostPage = false
     #if DEBUG && targetEnvironment(simulator)
-    func previewLoginExpired(_ expired: Bool) {
+    func previewLoginExpired(_ expired: Bool, lostPage: Bool = false) {
         guard web == nil else { return }
+        self.lostPage = lostPage
         needsLogin = expired
     }
     #endif
@@ -60,6 +62,7 @@ final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignali
     )
 
     func open() {
+        lostPage = false
         needsLogin = false
         issue = nil
         origin = ""
@@ -76,15 +79,21 @@ final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignali
         web?.load(URLRequest(url: URL(string: "https://chatgpt.com/")!))
     }
 
-    func clear() async {
+    func discardPage() {
         web?.stopLoading()
         web?.navigationDelegate = nil
         web?.uiDelegate = nil
         web = nil
+        lostPage = false
+        locked = false
         needsLogin = false
         origin = ""
         issue = nil
         loading = false
+    }
+
+    func clear() async {
+        discardPage()
         await store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
     }
 
@@ -127,6 +136,10 @@ final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignali
     }
 
     func webViewWebContentProcessDidTerminate(_ view: WKWebView) {
+        guard web === view else { return }
+        // A discarded renderer can be recovered with the existing website data.
+        // Authentication failures and explicit sign-out must never trigger this path.
+        lostPage = locked && !needsLogin
         needsLogin = true
         loading = false
         origin = ""

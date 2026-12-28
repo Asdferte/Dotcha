@@ -140,7 +140,9 @@ The phone recognizes camera commands on-device while the call continues to trans
 4. Lock the phone. **Double-tap** the glasses to call. Double-tap again to hang up. Wait for the long–short standby tone before redialing.
 5. **Triple-tap during standby** to switch between **Continuous standby** and **One call**. Continuous standby also resumes after an app-initiated call if the remote was already on.
 
-On relaunch, Dotcha checks your saved Dot against the current ChatGPT session. A match reconnects the remote without placing a call. **No limit** is the default. If you set a timer, Dotcha remembers it. Keep Dotcha in the background. If you allow notifications and iOS notifies the app before termination, Dotcha can remind you to reopen it. Force-quitting a suspended app can prevent that reminder.
+On relaunch, Dotcha checks your saved Dot against the current ChatGPT session. A match restores your Dot without placing a call. If you turned the remote off, it stays off across restarts. **No limit** is the default. If you set a timer, Dotcha remembers it. Keep Dotcha in the background. If you allow notifications and iOS notifies the app before termination, Dotcha can remind you to reopen it. Force-quitting a suspended app can prevent that reminder.
+
+In **Continuous standby**, taking off or folding the glasses pauses the remote when the glasses report that change. With **No limit**, it can resume hours later when the same glasses and audio output return. Timed standby keeps its original expiration. Listen for the ready tone. Reconnecting never dials or restores hands-free auto-start. If the app was suspended or another app was playing audio, pause playback, select the glasses and reopen Dotcha. When wear data is unavailable, Dotcha uses connection and audio changes.
 
 The remote uses iOS media commands. **Next Track in Control Center can also place a call.** Turn the remote off before playing music or video. The camera and microphone stay off during standby. Starting a call alone does not take a photo.
 

@@ -22,9 +22,7 @@ struct RemoteSwitch: View {
     let remote: GlassesRemote
     var showDuration = false
     var body: some View {
-        Toggle(isOn: Binding(get: { remote.enabled }, set: { value in
-            if value { remote.arm() } else { remote.disarm() }
-        })) {
+        Toggle(isOn: Binding(get: { remote.enabled }, set: remote.setEnabledByUser)) {
             Label {
                 ViewThatFits(in: .horizontal) {
                     HStack { title }.fixedSize()
@@ -37,7 +35,9 @@ struct RemoteSwitch: View {
 
     @ViewBuilder private var title: some View {
         Text(tr("안경 리모컨"))
-        if showDuration && remote.unlimitedStandby {
+        if showDuration && remote.pendingReturn != nil {
+            Text(tr("안경 연결 대기")).font(.subheadline).foregroundStyle(.secondary)
+        } else if showDuration && remote.unlimitedStandby {
             Text(tr("상시 대기")).font(.subheadline).foregroundStyle(Color.signal)
         }
     }
@@ -150,7 +150,7 @@ struct PreferencesView: View {
                     if remote.standbyLength == .unlimited { StandbyNotice() }
                     Toggle(tr("대기 안내음 작게"), isOn: $quietStandby).tint(.green)
                 } header: { Text(tr("안경 리모컨")) } footer: {
-                    Text(tr("다음 대기부터 적용됩니다. Dot을 불러오면 안경 리모컨이 켜집니다. 핸즈프리 자동 시작은 매번 직접 허용하세요."))
+                    Text(tr("다음 대기부터 적용됩니다. 리모컨을 직접 끄면 재착용하거나 앱을 다시 열어도 꺼져 있습니다. 핸즈프리 자동 시작은 별도로 허용하세요."))
                 }
                 Section {
                     PhotoSizePicker(selection: $metrics.size, segmented: false)

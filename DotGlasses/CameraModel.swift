@@ -84,6 +84,13 @@ final class CameraModel {
     var deviceName: String?
     var glassesBattery: Int?
     var glassesLinked: Bool?
+    var wearState = DonState.unknown
+    var hingesClosed = false
+    var glassesWorn: Bool? {
+        if hingesClosed || wearState == .doffed { return false }
+        return wearState == .donned ? true : nil
+    }
+    @ObservationIgnored var glassesChanged: (() -> Void)?
     @ObservationIgnored var deviceListener: (any AnyListenerToken)?
     @ObservationIgnored var deviceGeneration = UUID()
     var glassesID: String?

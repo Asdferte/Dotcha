@@ -90,6 +90,13 @@ struct CameraView: View {
                   account.browser.web == nil else { return }
             restoreDot()
         }
+        .onChange(of: account.browser.lostPage && scenePhase == .active && !connecting &&
+                  model.glassesLinked == true && model.glassesWorn != false && !account.call.busy && !account.busy) { _, ready in
+            guard ready, VoiceLaunch.shared.pending == nil,
+                  account.preparePageRestore(saved: SavedDot.load()) else { return }
+            if voice { account.request = VoiceRequest(action: .open) }
+            else { restoreDot() }
+        }
         .onChange(of: account.selected) { _, dot in
             if dot != nil { connecting = false }
             hasSavedDot = SavedDot.load() != nil
@@ -314,7 +321,7 @@ struct CameraView: View {
             RemoteSwitch(remote: remote, showDuration: true).accessibilityIdentifier("homeRemote")
             if remote.armed {
                 Text(tr("안경 두 번 탭 또는 제어 센터의 다음 곡 버튼으로 전화합니다."))
-            } else if remote.waitingForOutput {
+            } else if remote.waitingForOutput || remote.pendingReturn != nil {
                 Text(remote.standbyHint)
             } else if !remote.message.isEmpty {
                 Text(remote.message)

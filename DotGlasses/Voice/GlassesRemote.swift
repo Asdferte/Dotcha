@@ -65,18 +65,10 @@ struct StandbyReturn {
     enum Decision { case wait, restore, cancel }
     let port: StandbyRecovery.Port
     let originalDeadline: ContinuousClock.Instant?
-    let limit: ContinuousClock.Instant
-    init(port: StandbyRecovery.Port, deadline: ContinuousClock.Instant?, now: ContinuousClock.Instant) {
-        self.port = port
-        originalDeadline = deadline
-        let reconnectBy = now + .seconds(45)
-        limit = min(deadline ?? reconnectBy, reconnectBy)
-    }
 
     func decide(current: StandbyRecovery.Port?, otherAudio: Bool, now: ContinuousClock.Instant) -> Decision {
-        guard !otherAudio, now < limit else { return .cancel }
-        guard let current else { return .wait }
-        return current == port ? .restore : .cancel
+        if let originalDeadline, now >= originalDeadline { return .cancel }
+        return !otherAudio && current == port ? .restore : .wait
     }
 }
 
@@ -91,18 +83,29 @@ struct StandbyReturn {
     private(set) var waitingForOutput = false
     private(set) var waitingForPlaybackToEnd = false
     var standbyHint: String {
-        waitingForPlaybackToEnd
-            ? tr("다른 앱의 재생을 멈추고 돌아오면 대기를 다시 시도합니다.")
-            : tr("안경을 연결하고 제어 센터에서 오디오 출력을 안경으로 선택하세요.")
+        if waitingForPlaybackToEnd { return tr("다른 앱의 재생을 멈추고 돌아오면 대기를 다시 시도합니다.") }
+        if pendingReturn != nil || camera?.glassesWorn == false {
+            return tr("같은 안경을 다시 착용하고 오디오 출력이 연결되면 대기를 재개합니다.")
+        }
+        return tr("안경을 연결하고 제어 센터에서 오디오 출력을 안경으로 선택하세요.")
     }
     private(set) var requestingMicrophone = false
-    var enabled: Bool { armed || waitingForOutput }
+    var enabled: Bool { armed || waitingForOutput || pendingReturn != nil }
     var repeating: Bool { mode == .continuous }
     private(set) var lastEvent = ""
     private(set) var device = ""
     private(set) var message = ""
     private(set) var returnStatus = ""
     private let defaults: UserDefaults
+    private var disabledKey: String {
+        #if DEBUG && targetEnvironment(simulator)
+        if let id = ProcessInfo.processInfo.environment["DOTCHA_RELAUNCH_TEST"] {
+            return "remoteDisabled." + id
+        }
+        #endif
+        return "remoteDisabled"
+    }
+    var manuallyDisabled: Bool { defaults.bool(forKey: disabledKey) }
     var standbyLength: StandbyLength {
         didSet { defaults.set(standbyLength.rawValue, forKey: "standbyMinutes") }
     }
@@ -126,6 +129,14 @@ struct StandbyReturn {
     @ObservationIgnored private var duringCall = false
     @ObservationIgnored private var ownsAudio = false
     @ObservationIgnored private var routeID = ""
+    @ObservationIgnored weak var camera: CameraModel?
+    @ObservationIgnored private var boundGlassesID: String?
+    private var sameGlassesAvailable: Bool {
+        guard let camera else { return true }
+        guard camera.glassesWorn != false else { return false }
+        guard let boundGlassesID else { return camera.glassesLinked != false }
+        return camera.registered && camera.glassesLinked == true && camera.glassesID == boundGlassesID
+    }
     #if DEBUG && targetEnvironment(simulator)
     @ObservationIgnored private var simulated = false
     #endif
@@ -141,16 +152,32 @@ struct StandbyReturn {
     }
 
     private var mediaPort: StandbyRecovery.Port? {
-        output.map { StandbyRecovery.Port(uid: $0.uid, name: $0.portName) }
+        #if DEBUG && targetEnvironment(simulator)
+        if simulated { return .init(uid: "demo", name: tr("모의 안경")) }
+        #endif
+        return output.map { StandbyRecovery.Port(uid: $0.uid, name: $0.portName) }
     }
 
     private var otherAudio: Bool {
-        session.isOtherAudioPlaying || session.secondaryAudioShouldBeSilencedHint
+        #if DEBUG && targetEnvironment(simulator)
+        if simulated { return false }
+        #endif
+        return session.isOtherAudioPlaying || session.secondaryAudioShouldBeSilencedHint
     }
 
-    // Only a new Dot connection requests standby. Expiry and a manual stop are final.
+    // Only a deliberate switch/shortcut action changes the stored preference.
+    func setEnabledByUser(_ value: Bool) {
+        defaults.set(!value, forKey: disabledKey)
+        if !value { disarm(); return }
+        if let camera, camera.registered {
+            requestStandby()
+            armIfReady(camera)
+        } else { arm() }
+    }
+
     func requestStandby() {
-        guard !armed, pendingReturn == nil else { return }
+        guard !manuallyDisabled, !armed, pendingReturn == nil else { return }
+        message = ""
         waitingForOutput = true
     }
 
@@ -162,7 +189,8 @@ struct StandbyReturn {
     }
 
     func armIfReady(_ camera: CameraModel) {
-        guard waitingForOutput, !requestingMicrophone else { return }
+        guard waitingForOutput, !requestingMicrophone, camera.glassesWorn != false,
+              camera.glassesLinked != false else { return }
         #if DEBUG && targetEnvironment(simulator)
         if camera.simulated {
             simulated = true
@@ -178,6 +206,7 @@ struct StandbyReturn {
             return
         }
         if AVAudioApplication.shared.recordPermission == .undetermined {
+            guard !camera.backgrounded else { return }
             requestingMicrophone = true
             Task {
                 _ = await AVAudioApplication.requestRecordPermission()
@@ -211,13 +240,16 @@ struct StandbyReturn {
     }
 
     func arm(expected: StandbyRecovery.Port? = nil) {
-        guard !armed, !duringCall else { return }
+        guard !armed, !duringCall, !manuallyDisabled else { return }
+        boundGlassesID = camera?.glassesID
         waitingForOutput = false
+        waitingForPlaybackToEnd = false
         if pendingReturn != nil { disarm() }
         returnStatus = ""
         message = ""
         #if DEBUG && targetEnvironment(simulator)
         if simulated {
+            routeID = "demo"
             device = tr("모의 안경")
             mode = .initial
             deadline = standbyLength.duration.map { ContinuousClock.now + $0 }
@@ -239,7 +271,12 @@ struct StandbyReturn {
                 throw VoiceFailure(tr("제어 센터에서 안경을 오디오 출력으로 선택한 뒤 다시 켜세요."))
             }
             try playReady(route, mode: .initial, grant: nil)
-        } catch { disarm(failureMessage(error)) }
+        } catch {
+            if let expected {
+                waitForReturn(to: expected, until: standbyLength.duration.map { .now + $0 })
+                message = failureMessage(error)
+            } else { disarm(failureMessage(error)) }
+        }
     }
 
     private func activatePlayback() throws {
@@ -317,7 +354,7 @@ struct StandbyReturn {
                 reason = tr("마이크 권한을 확인하세요.")
                 break
             }
-            let port = mediaPort
+            let port = sameGlassesAvailable ? mediaPort : nil
             let state = recovery.observe(otherAudio: otherAudio, activated: ownsAudio, output: port)
             do {
                 switch state {
@@ -350,7 +387,11 @@ struct StandbyReturn {
         grant?.revoke()
         guard token == generation else { return }
         returnStatus = tr("복귀 실패 · 오디오 활성화 %@회", tries)
-        disarm(reason + tr(" 안경 출력을 확인한 뒤 리모컨을 켜세요."))
+        if mode == .continuous, AVAudioApplication.shared.recordPermission == .granted {
+            waitForReturn(to: expected, until: standbyLength.duration.map { .now + $0 })
+        } else {
+            disarm(reason + tr(" 안경 출력을 확인한 뒤 리모컨을 켜세요."))
+        }
     }
 
     private func publish(rate: Double) {
@@ -379,7 +420,7 @@ struct StandbyReturn {
         guard armed else { return }
         lastEvent = tr(input.rawValue)
         if !duringCall && expired { disarm(tr("리모컨 대기 시간이 지났습니다.")); return }
-        let effect = input.effect(live: duringCall, waiting: armed, sameDevice: output?.uid == routeID,
+        let effect = input.effect(live: duringCall, waiting: armed, sameDevice: sameGlassesAvailable && output?.uid == routeID,
                                   otherAudio: otherAudio, unlimited: unlimitedStandby)
         switch effect {
         case .start: start?(device)
@@ -387,56 +428,92 @@ struct StandbyReturn {
         case .repeatToggle:
             mode = repeating ? .once : .continuous
             publish(rate: 0)
-        case .disarm: disarm(tr("리모컨 대기를 해제했습니다."))
+        case .disarm:
+            // Auto-pause can arrive just before the SDK reports that the glasses came off.
+            if repeating { suspendStandby() }
+            else { disarm(tr("리모컨 대기를 해제했습니다.")) }
         case .ignore: break
         }
     }
 
+    private func waitForReturn(to port: StandbyRecovery.Port, until limit: ContinuousClock.Instant?) {
+        disarm()
+        pendingReturn = StandbyReturn(port: port, originalDeadline: limit)
+        // Unlimited standby is event-driven, with no timer or audio session while away.
+        guard let limit else { return }
+        let token = generation
+        expiration = Task { [weak self] in
+            do { try await Task.sleep(until: limit, clock: .continuous) } catch { return }
+            guard let self, generation == token, pendingReturn != nil else { return }
+            disarm(tr("리모컨 대기 시간이 지났습니다."))
+        }
+    }
+
+    func suspendStandby() {
+        guard armed, !duringCall else { return }
+        guard repeating, !expired else {
+            disarm(tr("오디오 경로 또는 대기 상태가 바뀌어 리모컨을 껐습니다."))
+            return
+        }
+        waitForReturn(to: .init(uid: routeID, name: device), until: deadline)
+    }
+
     func validateRoute() {
         guard !duringCall else { return }
-        #if DEBUG && targetEnvironment(simulator)
-        if simulated { return }
-        #endif
         if let pending = pendingReturn {
-            switch pending.decide(current: mediaPort, otherAudio: otherAudio, now: .now) {
-            case .wait: return
+            let port = sameGlassesAvailable ? mediaPort : nil
+            let busy = otherAudio
+            switch pending.decide(current: port, otherAudio: busy, now: .now) {
+            case .wait:
+                waitingForPlaybackToEnd = busy && port == pending.port
             case .cancel:
-                disarm(tr("안경을 확인하고 리모컨을 다시 켜세요."))
+                disarm(tr("리모컨 대기 시간이 지났습니다."))
             case .restore:
-                disarm()
-                do {
-                    guard AVAudioApplication.shared.recordPermission == .granted else {
-                        throw VoiceFailure(tr("마이크 권한을 확인하세요."))
-                    }
-                    try activatePlayback()
-                    guard pending.decide(current: mediaPort, otherAudio: otherAudio, now: .now) == .restore else {
-                        throw VoiceFailure(tr("안경 출력을 다시 확인하세요."))
-                    }
-                    try playReady(pending.port, mode: .continuous, grant: nil, resuming: pending)
-                    returnStatus = tr("안경 다시 연결됨 · 자동 시작은 다시 허용하세요.")
-                } catch { disarm(failureMessage(error)) }
+                resume(pending)
             }
             return
         }
         guard armed else { return }
-        let now = ContinuousClock.now
-        if !expired, repeating, !otherAudio, mediaPort == nil {
-            let pending = StandbyReturn(port: .init(uid: routeID, name: device), deadline: deadline, now: now)
+        if expired || !sameGlassesAvailable || mediaPort?.uid != routeID || (otherAudio && !unlimitedStandby) {
+            suspendStandby()
+        }
+    }
+
+    private func resume(_ pending: StandbyReturn) {
+        guard !manuallyDisabled else { disarm(); return }
+        #if DEBUG && targetEnvironment(simulator)
+        if simulated {
             disarm()
-            pendingReturn = pending
-            let token = generation
-            expiration = Task { [weak self] in
-                do { try await Task.sleep(until: pending.limit, clock: .continuous) } catch { return }
-                guard let self, generation == token, pendingReturn != nil else { return }
-                disarm(tr("다시 연결할 시간이 지났어요. 리모컨을 다시 켜세요."))
+            mode = .continuous
+            deadline = pending.originalDeadline
+            return
+        }
+        #endif
+        guard AVAudioApplication.shared.recordPermission == .granted else {
+            disarm(tr("마이크 권한을 확인하세요."))
+            return
+        }
+        do {
+            try activatePlayback()
+            guard sameGlassesAvailable,
+                  pending.decide(current: mediaPort, otherAudio: otherAudio, now: .now) == .restore else {
+                releaseAudio()
+                return
             }
-        } else if expired || output?.uid != routeID || (otherAudio && !unlimitedStandby) {
-            disarm(tr("오디오 경로 또는 대기 상태가 바뀌어 리모컨을 껐습니다."))
+            expiration?.cancel()
+            pendingReturn = nil
+            waitingForPlaybackToEnd = false
+            message = ""
+            try playReady(pending.port, mode: .continuous, grant: nil, resuming: pending)
+            returnStatus = tr("안경 다시 연결됨 · 자동 시작은 다시 허용하세요.")
+        } catch {
+            // iOS may decline activation while locked. Retry on the next device/foreground event.
+            waitForReturn(to: pending.port, until: pending.originalDeadline)
+            message = failureMessage(error)
         }
     }
 
     func prepareForCall(fromRemote: Bool) -> CallTransition? {
-        if pendingReturn != nil { disarm() }
         guard let mode, !duringCall else { return nil }
         guard !expired else { disarm(); return nil }
         if automatic != nil && (SFSpeechRecognizer.authorizationStatus() != .authorized ||
@@ -499,8 +576,8 @@ struct StandbyReturn {
             command.removeTarget(target)
             command.isEnabled = previous
         }
+        if !targets.isEmpty { MPNowPlayingInfoCenter.default().nowPlayingInfo = nil }
         targets.removeAll()
-        if armed && !routeID.isEmpty { MPNowPlayingInfoCenter.default().nowPlayingInfo = nil }
         mode = nil
         duringCall = false
         message = reason

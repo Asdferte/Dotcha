@@ -63,11 +63,23 @@ final class CaptureTests: XCTestCase {
         XCTAssertFalse(app.buttons["통화 종료"].exists)
         XCTAssertFalse(app.buttons["내 Dot 불러오기"].exists)
         snapshot(app, "RestoredDot")
-        remote.tap()
+        // The accessibility frame also includes the title. Hit the switch itself and
+        // verify that the tap finished before sending the app to the background.
+        remote.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        let turnedOff = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: remote)
+        wait(for: [turnedOff], timeout: 6)
         XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssertTrue(remote.waitForExistence(timeout: 10))
         XCTAssertEqual(remote.value as? String, "0")
+        app.terminate()
+
+        app.launch()
+        XCTAssertTrue(remote.waitForExistence(timeout: 25))
+        XCTAssertEqual(remote.value as? String, "0")
+        XCTAssertEqual(phone.label, "루나에게 전화하기")
+        remote.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(remote.value as? String, "1")
         app.terminate()
 
         app.launchArguments.append("-mockDifferentDot")
@@ -81,6 +93,7 @@ final class CaptureTests: XCTestCase {
     func testDotCallEntryWithoutLogin() {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchEnvironment["DOTCHA_RELAUNCH_TEST"] = UUID().uuidString
         app.launchArguments = ["-demo"]
         launch(app)
         let phone = app.buttons["dotVoice"]

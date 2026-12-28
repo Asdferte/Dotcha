@@ -339,7 +339,6 @@
 "안경을 확인하고 리모컨을 다시 켜세요." = "Revisa las gafas y reactiva el mando.";
 "안경 출력을 다시 확인하세요." = "Vuelve a revisar la salida de las gafas.";
 "안경 다시 연결됨 · 자동 시작은 다시 허용하세요." = "Gafas reconectadas. Autoriza de nuevo el inicio automático.";
-"다시 연결할 시간이 지났어요. 리모컨을 다시 켜세요." = "Se agotó el tiempo de reconexión. Reactiva el mando.";
 "오디오 경로 또는 대기 상태가 바뀌어 리모컨을 껐습니다." = "El mando se desactivó al cambiar la salida o la espera.";
 "한 번만 모드 종료" = "Fin del modo de una llamada";
 "미연결" = "Sin conexión";
@@ -413,7 +412,7 @@
 "%@, 긴 변 최대 %@픽셀" = "%@, lado largo de hasta %@ píxeles";
 "대기 안내음 작게" = "Tono de espera suave";
 "안경 리모컨" = "Mando de gafas";
-"다음 대기부터 적용됩니다. Dot을 불러오면 안경 리모컨이 켜집니다. 핸즈프리 자동 시작은 매번 직접 허용하세요." = "Los cambios se aplican en la próxima espera. Al cargar tu Dot se activa el mando de las gafas. Autoriza el inicio automático de manos libres cada vez.";
+"다음 대기부터 적용됩니다. 리모컨을 직접 끄면 재착용하거나 앱을 다시 열어도 꺼져 있습니다. 핸즈프리 자동 시작은 별도로 허용하세요." = "Los cambios se aplican en la próxima espera. Si apagas el mando, seguirá apagado al ponerte las gafas o reiniciar la app. Autoriza por separado el inicio automático de manos libres.";
 "통화 중 안내음" = "Tonos de llamada";
 "간단한 사용 안내" = "Consejos breves";
 "핸즈프리" = "Manos libres";
@@ -513,9 +512,6 @@
 "통화 시작" = "Iniciar llamada";
 "Bluetooth 통화 오디오" = "Audio de llamada Bluetooth";
 "iPhone 통화 오디오" = "Audio de llamada del iPhone";
-"같은 안경을 기다리는 중" = "Esperando las mismas gafas";
-"최대 45초 동안 기다립니다. 핸즈프리 자동 시작은 다시 허용하세요." = "Espera de hasta 45 segundos. Autoriza de nuevo el inicio automático.";
-"복구 취소" = "Cancelar recuperación";
 "접수 %.2f초" = "Aceptado %.2f s";
 "마이크와 촬영을 잠시 멈췄어요." = "Micrófono y cámara en pausa.";
 "음소거 변경을 확인하고 있어요." = "Comprobando el silencio.";
@@ -574,3 +570,5 @@
 "안경 두 번 탭 또는 제어 센터의 다음 곡 버튼으로 전화합니다." = "Para llamar, toca dos veces las gafas o pulsa Siguiente en el Centro de control.";
 "안경을 연결하고 제어 센터에서 오디오 출력을 안경으로 선택하세요." = "Conecta las gafas y elígelas como salida de audio en el Centro de control.";
 "다른 앱의 재생을 멈추고 돌아오면 대기를 다시 시도합니다." = "Pausa la reproducción en otras apps y vuelve para reintentar la espera.";
+"같은 안경을 다시 착용하고 오디오 출력이 연결되면 대기를 재개합니다." = "La espera se reanudará al volver a ponerte las mismas gafas y reconectarse el audio.";
+"핸즈프리 자동 시작은 다시 허용하세요." = "Vuelve a permitir el inicio automático de manos libres si lo necesitas.";

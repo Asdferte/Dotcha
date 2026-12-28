@@ -22,6 +22,8 @@ extension CameraModel {
         deviceListener = nil
         glassesBattery = nil
         glassesLinked = nil
+        wearState = .unknown
+        hingesClosed = false
     }
 
     private func updateDevice() {
@@ -32,15 +34,26 @@ extension CameraModel {
         glassesID = identifier
         let device = identifier.flatMap { Wearables.shared.deviceForIdentifier($0) }
         deviceName = device?.name
-        guard let device else { return }
-        updateBattery(device.batteryLevel, linked: device.linkState == .connected)
+        guard let device else { glassesChanged?(); return }
+        updateGlasses(battery: device.batteryLevel, linked: device.linkState == .connected,
+                      wear: device.donState, hinge: device.hingeState)
         let generation = deviceGeneration
         deviceListener = device.addDeviceStateListener { [weak self] state in
             Task { @MainActor in
                 guard let self, generation == self.deviceGeneration else { return }
-                self.updateBattery(state.batteryLevel, linked: state.linkState == .connected)
+                self.updateGlasses(battery: state.batteryLevel, linked: state.linkState == .connected,
+                                   wear: state.donState, hinge: state.hingeState)
             }
         }
+    }
+
+    func updateGlasses(battery: Int?, linked: Bool, wear: DonState, hinge: HingeState) {
+        let previous = (glassesLinked, glassesWorn)
+        updateBattery(battery, linked: linked)
+        // Some glasses report only the link. Never infer removal from an unknown sensor.
+        if wear != .unknown { wearState = wear }
+        if hinge != .unknown { hingesClosed = hinge == .closed }
+        if previous != (glassesLinked, glassesWorn) { glassesChanged?() }
     }
 
     func updateBattery(_ value: Int?, linked: Bool) {

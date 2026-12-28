@@ -853,19 +853,95 @@ extension VoiceTests {
     func testLostStandbyOnlyRestoresSameDeviceInsideExistingDeadline() {
         let now = ContinuousClock.now
         let device = StandbyRecovery.Port(uid: "A", name: "RB")
-        let unlimited = StandbyReturn(port: device, deadline: nil, now: now)
-        XCTAssertNil(unlimited.originalDeadline)
-        XCTAssertEqual(unlimited.decide(current: device, otherAudio: false, now: now + .seconds(44)), .restore)
-        XCTAssertEqual(unlimited.decide(current: device, otherAudio: false, now: now + .seconds(45)), .cancel)
-        let lost = StandbyReturn(port: device, deadline: now + .seconds(300), now: now)
-        XCTAssertEqual(lost.decide(current: nil, otherAudio: false, now: now), .wait)
-        XCTAssertEqual(lost.decide(current: device, otherAudio: false, now: now + .seconds(40)), .restore)
-        XCTAssertEqual(lost.decide(current: device, otherAudio: false, now: now + .seconds(45)), .cancel)
-        XCTAssertEqual(lost.decide(current: device, otherAudio: true, now: now), .cancel)
-        XCTAssertEqual(lost.decide(current: .init(uid: "B", name: "RB"), otherAudio: false, now: now), .cancel)
-        let expiring = StandbyReturn(port: device, deadline: now + .seconds(3), now: now)
-        XCTAssertEqual(expiring.decide(current: device, otherAudio: false, now: now + .seconds(4)), .cancel)
+        let unlimited = StandbyReturn(port: device, originalDeadline: nil)
+        let later = now + .seconds(8 * 3600)
+        XCTAssertEqual(unlimited.decide(current: nil, otherAudio: false, now: later), .wait)
+        XCTAssertEqual(unlimited.decide(current: device, otherAudio: true, now: later), .wait)
+        XCTAssertEqual(unlimited.decide(current: .init(uid: "B", name: "RB"), otherAudio: false, now: later), .wait)
+        XCTAssertEqual(unlimited.decide(current: device, otherAudio: false, now: later), .restore)
+        let timed = StandbyReturn(port: device, originalDeadline: now + .seconds(300))
+        XCTAssertEqual(timed.decide(current: device, otherAudio: false, now: now + .seconds(299)), .restore)
+        XCTAssertEqual(timed.decide(current: device, otherAudio: false, now: now + .seconds(300)), .cancel)
+        XCTAssertEqual(timed.decide(current: nil, otherAudio: false, now: later), .cancel)
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    func testRewearOnlyRestoresDiscardedPageForPreviouslySelectedDot() {
+        let account = VoiceAccount()
+        account.selected = .demo
+        let saved = SavedDot(.demo)
+        account.browser.previewLoginExpired(true)
+        XCTAssertFalse(account.preparePageRestore(saved: saved))
+        account.browser.previewLoginExpired(true, lostPage: true)
+        XCTAssertFalse(account.preparePageRestore(saved: SavedDot(dot)))
+        XCTAssertTrue(account.preparePageRestore(saved: saved))
+        XCTAssertNil(account.selected)
+        XCTAssertFalse(account.browser.lostPage)
+        XCTAssertFalse(account.call.busy)
+        XCTAssertFalse(account.remote.armed)
+    }
+
+    func testWearEventsRestoreOnlyOriginalGlassesWithoutDialing() {
+        let camera = CameraModel()
+        camera.useDemo(true)
+        camera.glassesID = "original"
+        let account = VoiceAccount()
+        account.wireRemote(camera)
+        account.selected = .demo
+        let remote = account.remote
+        camera.updateGlasses(battery: 80, linked: true, wear: .donned, hinge: .open)
+        XCTAssertTrue(remote.armed)
+        camera.updateGlasses(battery: 79, linked: true, wear: .doffed, hinge: .open)
+        XCTAssertFalse(remote.armed)
+        XCTAssertNotNil(remote.pendingReturn)
+        XCTAssertTrue(remote.enabled)
+        camera.updateGlasses(battery: nil, linked: false, wear: .unknown, hinge: .closed)
+        camera.glassesID = "other"
+        camera.updateGlasses(battery: 78, linked: true, wear: .donned, hinge: .open)
+        XCTAssertFalse(remote.armed)
+        camera.glassesID = "original"
+        camera.updateGlasses(battery: 77, linked: true, wear: .donned, hinge: .closed)
+        XCTAssertFalse(remote.armed)
+        camera.updateGlasses(battery: 77, linked: true, wear: .donned, hinge: .open)
+        XCTAssertTrue(remote.armed)
+        XCTAssertNil(remote.pendingReturn)
+        XCTAssertFalse(remote.autoEnabled)
+        XCTAssertFalse(account.call.busy)
+        XCTAssertEqual(account.selected, .demo)
+        camera.updateGlasses(battery: 76, linked: true, wear: .doffed, hinge: .open)
+        account.browser.previewLoginExpired(true)
+        camera.updateGlasses(battery: 76, linked: true, wear: .donned, hinge: .open)
+        XCTAssertFalse(remote.armed)
+        remote.disarm()
+    }
+
+    func testManualStopSurvivesRewearAndRestart() throws {
+        let name = "DotGlassesTests." + UUID().uuidString
+        let storage = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { storage.removePersistentDomain(forName: name) }
+        let remote = GlassesRemote(defaults: storage)
+        let camera = CameraModel()
+        camera.useDemo(true)
+        remote.camera = camera
+        remote.requestStandby()
+        remote.armIfReady(camera)
+        remote.suspendStandby()
+        XCTAssertNotNil(remote.pendingReturn)
+        remote.setEnabledByUser(false)
+        XCTAssertNil(remote.pendingReturn)
+        remote.validateRoute()
+        XCTAssertFalse(remote.enabled)
+        let next = GlassesRemote(defaults: storage)
+        next.camera = camera
+        next.requestStandby()
+        next.armIfReady(camera)
+        XCTAssertFalse(next.enabled)
+        next.setEnabledByUser(true)
+        XCTAssertTrue(next.unlimitedStandby)
+        next.disarm()
+        XCTAssertFalse(GlassesRemote(defaults: storage).manuallyDisabled)
+    }
+    #endif
 
     func testNetworkHandoffResumesExistingCallWithoutReusingPhotoConfirmation() async throws {
         let grant = try reservation()

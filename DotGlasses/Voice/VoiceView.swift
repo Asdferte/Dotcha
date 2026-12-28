@@ -61,15 +61,38 @@ struct LoginPage: UIViewRepresentable {
 
     func wireRemote(_ camera: CameraModel) {
         self.camera = camera
+        remote.camera = camera
+        camera.glassesChanged = { [weak self] in self?.refreshRemote() }
         bindMetrics()
         remote.start = { [weak self] device in
             guard let self else { return }
             guard let selected, !busy, !call.busy, request == nil,
                   let camera = self.camera, !camera.active, !camera.registering, !camera.reviewing,
-                  camera.issue == nil else { remote.disarm(); return }
+                  camera.issue == nil else { remote.suspendStandby(); return }
             placeCall(selected, device: device)
         }
         remote.end = { [weak self] in self?.call.end() }
+    }
+
+    // The SDK and iOS can report wear and audio changes in either order.
+    func refreshRemote() {
+        guard let camera, selected != nil, !browser.needsLogin, !call.busy else { return }
+        if remote.armed {
+            remote.validateRoute()
+            return
+        }
+        guard !busy, request == nil, !camera.active, !camera.registering, !camera.reviewing else { return }
+        if remote.pendingReturn != nil { remote.validateRoute() }
+        else if remote.waitingForOutput { remote.armIfReady(camera) }
+    }
+
+    func preparePageRestore(saved: SavedDot?) -> Bool {
+        guard browser.lostPage, let selected, SavedDot(selected) == saved,
+              remote.enabled, !remote.manuallyDisabled, !busy, !call.busy, request == nil else { return false }
+        remote.suspendStandby()
+        self.selected = nil
+        browser.discardPage()
+        return true
     }
 
     func placeCall(_ dot: PersonalDot, device: String? = nil, shortcut: Bool = false) {
@@ -125,7 +148,7 @@ struct LoginPage: UIViewRepresentable {
             guard let selected, !browser.needsLogin, UIApplication.shared.applicationState == .active else { return }
             switch intent.action {
             case .open: break
-            case .prepare: remote.arm()
+            case .prepare: remote.setEnabledByUser(true)
             case .call: placeCall(selected, shortcut: true)
             case .homeCall:
                 call.refreshMicrophoneAccess(.current)
@@ -218,7 +241,7 @@ struct VoiceSessionEvents: ViewModifier {
     private var remote: GlassesRemote { account.remote }
 
     private var canArm: Bool {
-        remote.waitingForOutput && !remote.requestingMicrophone && scenePhase == .active && account.selected != nil &&
+        remote.enabled && !remote.requestingMicrophone && scenePhase == .active && account.selected != nil &&
         !account.browser.needsLogin && !account.busy && account.request == nil && !call.busy &&
         !camera.active && !camera.registering && !camera.reviewing &&
         (camera.simulated || (camera.glassesLinked == true && camera.deviceName != nil))
@@ -227,14 +250,15 @@ struct VoiceSessionEvents: ViewModifier {
     func body(content: Content) -> some View {
         content.onAppear { account.wireRemote(camera) }
         .onChange(of: canArm, initial: true) { _, ready in
-            if ready { remote.armIfReady(camera) }
+            if ready { account.refreshRemote() }
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.silenceSecondaryAudioHintNotification)) { _ in
-            if canArm && remote.waitingForPlaybackToEnd { remote.armIfReady(camera) }
+            if remote.waitingForPlaybackToEnd { account.refreshRemote() }
         }
         .onChange(of: account.browser.needsLogin) { _, expired in
-            if expired {
-                remote.disarm()
+            if expired && account.browser.needsLogin {
+                if account.browser.lostPage && !call.busy { remote.suspendStandby() }
+                else { remote.disarm() }
                 if call.busy { call.end(tr("ChatGPT에 다시 로그인하세요.")) }
             }
         }
@@ -246,19 +270,20 @@ struct VoiceSessionEvents: ViewModifier {
                 call.background()
             } else if phase == .active {
                 call.foreground()
-                remote.validateRoute()
+                account.refreshRemote()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
             if note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
                 if call.busy { call.end(tr("다른 앱이 오디오를 사용해 통화를 종료했습니다.")) }
                 else if remote.unlimitedStandby { remote.validateRoute() }
-                else if remote.armed || remote.pendingReturn != nil { remote.disarm(tr("다른 앱에서 오디오 사용을 시작했습니다.")) }
+                else { remote.suspendStandby() }
+            } else {
+                account.refreshRemote()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { note in
-            if !call.busy { remote.validateRoute() }
-            if canArm { remote.armIfReady(camera) }
+            account.refreshRemote()
             if call.phase == .live && note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
                 call.end(tr("오디오 기기 연결이 끊겨 통화를 종료했습니다."))
             } else if call.phase == .live {
@@ -268,6 +293,7 @@ struct VoiceSessionEvents: ViewModifier {
     }
 
     private func validateGlasses() {
+        account.refreshRemote()
         if remote.automatic?.valid == false { remote.disableAutomatic() }
         call.validateGlasses()
     }
@@ -305,7 +331,7 @@ struct VoiceView: View {
     private func refreshMicrophone() {
         guard account.selected != nil, !call.busy else { return }
         call.refreshMicrophoneAccess(.current)
-        if call.denied && (remote.enabled || remote.pendingReturn != nil) { remote.disarm() }
+        if call.denied && remote.enabled { remote.disarm() }
     }
 
     private func reopenLogin() {
@@ -814,13 +840,7 @@ struct VoiceView: View {
                 }
                 if !showReceipt, let issue = call.issue { callIssue(issue) }
                 if !call.busy && !browser.needsLogin {
-                    if remote.pendingReturn != nil {
-                        VStack {
-                            Label(tr("같은 안경을 기다리는 중"), systemImage: "eyeglasses")
-                            Text(tr("최대 45초 동안 기다립니다. 핸즈프리 자동 시작은 다시 허용하세요.")).font(.footnote)
-                            Button(tr("복구 취소")) { remote.disarm() }
-                        }
-                    } else { remoteControls.disabled(account.busy) }
+                    remoteControls.disabled(account.busy)
                 }
                 if !call.busy, remote.armed, !remote.returnStatus.isEmpty {
                     Text(remote.returnStatus).font(.footnote).foregroundStyle(.secondary)
@@ -984,7 +1004,7 @@ struct VoiceView: View {
     private var remoteControls: some View {
         VStack(alignment: .leading, spacing: 10) {
             RemoteSwitch(remote: remote).accessibilityIdentifier("glassesRemote")
-            if remote.waitingForOutput { Text(remote.standbyHint) }
+            if remote.waitingForOutput || remote.pendingReturn != nil { Text(remote.standbyHint) }
             if !remote.message.isEmpty { warning(remote.message) }
             if remote.armed {
                 Text(remote.device + (remote.repeating ? tr(" · 연속 대기") : tr(" · 한 번만"))).privacySensitive()
@@ -1013,6 +1033,9 @@ struct VoiceView: View {
                 }
                 Text(tr("잠금 중에도 안경으로 전화하려면 앱을 완전히 종료하지 마세요."))
                 Text(tr("두 번 탭하면 발신하고 세 번 탭하면 연속 대기와 한 번만 모드를 전환합니다. 제어 센터의 다음 곡 버튼도 전화를 겁니다."))
+            } else if let pending = remote.pendingReturn {
+                if pending.originalDeadline == nil { Label(tr("상시 대기"), systemImage: "infinity") }
+                Text(tr("핸즈프리 자동 시작은 다시 허용하세요."))
             } else {
                 StandbyLengthPicker(remote: remote).pickerStyle(.segmented)
                 if remote.standbyLength == .unlimited { StandbyNotice() }
