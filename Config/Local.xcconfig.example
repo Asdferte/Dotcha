@@ -1,0 +1,3 @@
+// Copy to Local.xcconfig and supply your own Apple signing settings.
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+APP_BUNDLE_ID = com.example.DotSpecs

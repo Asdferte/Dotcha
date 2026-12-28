@@ -1,0 +1,431 @@
+import AVFoundation
+import MediaPlayer
+import Observation
+import Speech
+
+enum RemoteInput: String, Sendable {
+    case next = "다음 곡", previous = "이전 곡", toggle = "재생 / 일시 정지"
+    case pause = "일시 정지", play = "재생", stop = "정지"
+
+    enum Effect { case start, end, repeatToggle, disarm, ignore }
+
+    func effect(live: Bool, waiting: Bool, sameDevice: Bool, otherAudio: Bool) -> Effect {
+        if live {
+            return [.pause, .toggle, .stop].contains(self) ? .end : .ignore
+        }
+        guard waiting else { return .ignore }
+        guard sameDevice, !otherAudio else { return .disarm }
+        switch self {
+        case .next: return .start
+        case .previous: return .repeatToggle
+        case .stop, .pause, .toggle, .play: return .disarm
+        }
+    }
+}
+
+enum StandbyMode {
+    case continuous, once
+
+    static let initial = Self.continuous
+
+    func afterCall(fromRemote: Bool) -> Self? {
+        // Only a remote dial consumes a one-shot reservation.
+        fromRemote && self == .once ? nil : self
+    }
+}
+
+enum StandbyLength: Int, CaseIterable {
+    case ten = 10, thirty = 30, sixty = 60
+    var duration: Duration { .seconds(rawValue * 60) }
+}
+
+// HFP can still be the current route after the call ends. Require two consecutive
+// observations of the original media port before playing the single ready cue.
+struct StandbyRecovery {
+    struct Port: Equatable {
+        let uid, name: String
+    }
+    enum Decision: Equatable { case busy, activate, waitForRoute, settling, ready }
+    let expected: Port
+    private var matched = false
+
+    mutating func observe(otherAudio: Bool, activated: Bool, output: Port?) -> Decision {
+        guard !otherAudio else { matched = false; return .busy }
+        guard activated else { matched = false; return .activate }
+        guard output == expected else { matched = false; return .waitForRoute }
+        if matched { return .ready }
+        matched = true
+        return .settling
+    }
+}
+
+// Only resume a user's still-active standby interval on the identical media route.
+// Never restore camera consent or start a call on a Bluetooth notification.
+struct StandbyReturn {
+    enum Decision { case wait, restore, cancel }
+    let port: StandbyRecovery.Port
+    let originalDeadline: ContinuousClock.Instant
+    let limit: ContinuousClock.Instant
+    init(port: StandbyRecovery.Port, deadline: ContinuousClock.Instant, now: ContinuousClock.Instant) {
+        self.port = port
+        originalDeadline = deadline
+        limit = min(deadline, now + .seconds(45))
+    }
+
+    func decide(current: StandbyRecovery.Port?, otherAudio: Bool, now: ContinuousClock.Instant) -> Decision {
+        guard !otherAudio, now < limit else { return .cancel }
+        guard let current else { return .wait }
+        return current == port ? .restore : .cancel
+    }
+}
+
+@MainActor @Observable final class GlassesRemote {
+    struct CallTransition {
+        let grant: RemoteHandsFree?
+        let restore: @MainActor () async -> Void
+    }
+    private(set) var pendingReturn: StandbyReturn?
+    private(set) var mode: StandbyMode?
+    var armed: Bool { mode != nil }
+    var repeating: Bool { mode == .continuous }
+    private(set) var lastEvent = ""
+    private(set) var device = ""
+    private(set) var message = ""
+    private(set) var returnStatus = ""
+    private let defaults: UserDefaults
+    var standbyLength: StandbyLength {
+        didSet { defaults.set(standbyLength.rawValue, forKey: "standbyMinutes") }
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        standbyLength = StandbyLength(rawValue: defaults.integer(forKey: "standbyMinutes")) ?? .ten
+    }
+
+    private(set) var expiresAt: Date?
+    private(set) var automatic: RemoteHandsFree?
+    var autoEnabled: Bool { automatic?.valid == true }
+    @ObservationIgnored private var targets: [(MPRemoteCommand, Any, Bool)] = []
+    @ObservationIgnored private var player: AVAudioPlayer?
+    @ObservationIgnored private var expiration: Task<Void, Never>?
+    @ObservationIgnored private var cue: Task<Void, Never>?
+    @ObservationIgnored private var deadline = ContinuousClock.now
+    @ObservationIgnored private var generation = UUID()
+    @ObservationIgnored private var duringCall = false
+    @ObservationIgnored private var ownsAudio = false
+    @ObservationIgnored private var routeID = ""
+    @ObservationIgnored weak var metrics: SessionMetrics?
+    @ObservationIgnored var start: ((String) -> Void)?
+    @ObservationIgnored var end: (() -> Void)?
+
+    private var session: AVAudioSession { .sharedInstance() }
+    private var output: AVAudioSessionPortDescription? {
+        guard let port = session.currentRoute.outputs.first,
+              [.bluetoothA2DP, .bluetoothHFP].contains(port.portType) else { return nil }
+        return port
+    }
+
+    private var mediaPort: StandbyRecovery.Port? {
+        output.map { StandbyRecovery.Port(uid: $0.uid, name: $0.portName) }
+    }
+
+    private var otherAudio: Bool {
+        session.isOtherAudioPlaying || session.secondaryAudioShouldBeSilencedHint
+    }
+
+    func enableAutomatic(for dot: PersonalDot, camera: CameraModel) {
+        validateRoute()
+        guard armed, !duringCall, !camera.backgrounded else { return }
+        guard SFSpeechRecognizer.authorizationStatus() == .authorized else {
+            message = "먼저 앱 통화에서 핸즈프리를 켜고 음성 인식을 허용하세요."
+            return
+        }
+        guard let grant = RemoteHandsFree(dot: dot, camera: camera, mediaUID: routeID, device: device) else {
+            message = "등록한 안경을 착용하고 Meta AI 연결을 확인한 뒤 다시 켜세요."
+            return
+        }
+        automatic = grant
+        message = ""
+        publish(rate: player?.isPlaying == true ? 1 : 0)
+    }
+
+    func disableAutomatic() {
+        automatic?.revoke()
+        automatic = nil
+        if armed && !duringCall { publish(rate: player?.isPlaying == true ? 1 : 0) }
+    }
+
+    func arm() {
+        guard !armed, !duringCall else { return }
+        if pendingReturn != nil { disarm() }
+        returnStatus = ""
+        message = ""
+        guard AVAudioApplication.shared.recordPermission == .granted else {
+            message = "먼저 앱에서 통화를 시작해 마이크 권한을 허용하세요."
+            return
+        }
+        guard !otherAudio else {
+            message = "다른 앱의 재생이 끝난 뒤 리모컨을 켜세요."
+            return
+        }
+        do {
+            try activatePlayback()
+            guard let route = mediaPort else {
+                throw VoiceFailure("제어 센터에서 안경을 오디오 출력으로 선택한 뒤 다시 켜세요.")
+            }
+            try playReady(route, mode: .initial, grant: nil)
+        } catch { disarm(failureMessage(error)) }
+    }
+
+    private func activatePlayback() throws {
+        try session.setCategory(.playback, mode: .default)
+        try session.setActive(true)
+        ownsAudio = true
+    }
+
+    private func failureMessage(_ error: Error) -> String {
+        if let error = error as? VoiceFailure { return error.message }
+        return "재생 오디오를 준비하지 못했습니다. (iOS \((error as NSError).code))"
+    }
+
+    private func playReady(_ route: StandbyRecovery.Port, mode: StandbyMode, grant: RemoteHandsFree?, until: ContinuousClock.Instant? = nil) throws {
+        guard let url = Bundle.main.url(forResource: "RemoteReady", withExtension: "wav") else {
+            throw VoiceFailure("리모컨 안내음을 찾지 못했습니다.")
+        }
+        device = route.name
+        routeID = route.uid
+        player = try AVAudioPlayer(contentsOf: url)
+        player?.volume = defaults.bool(forKey: "quietStandby") ? 0.45 : 1
+        guard player?.play() == true else { throw VoiceFailure("리모컨 안내음을 재생하지 못했습니다.") }
+        self.mode = mode
+        metrics?.change(to: .standby)
+        if let grant, grant.valid, grant.mediaUID == route.uid {
+            automatic = grant
+        } else {
+            grant?.revoke()
+        }
+        let center = MPRemoteCommandCenter.shared()
+        observe(center.nextTrackCommand, .next)
+        observe(center.previousTrackCommand, .previous)
+        observe(center.togglePlayPauseCommand, .toggle)
+        observe(center.pauseCommand, .pause)
+        observe(center.playCommand, .play)
+        observe(center.stopCommand, .stop)
+        publish(rate: 1)
+        // A single audible ready cue. No silent playback or microphone use while waiting.
+        cue = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(850))
+            guard !Task.isCancelled, let self, armed, !duringCall else { return }
+            publish(rate: 0)
+            releaseAudio()
+        }
+        let length = standbyLength
+        deadline = until ?? (.now + length.duration)
+        expiresAt = Date.now.addingTimeInterval(max(0, ContinuousClock.now.duration(to: deadline) / .seconds(1)))
+        let limit = deadline
+        expiration = Task { [weak self] in
+            do { try await Task.sleep(until: limit, clock: .continuous) } catch { return }
+            guard !Task.isCancelled else { return }
+            self?.disarm("리모컨 대기 시간이 지났습니다.")
+        }
+    }
+
+    private func recover(_ expected: StandbyRecovery.Port, mode: StandbyMode,
+                         grant: RemoteHandsFree?) async {
+        let token = generation
+        let start = ContinuousClock.now
+        let limit = start + .seconds(7)
+        var recovery = StandbyRecovery(expected: expected)
+        var reason = "안경의 재생 오디오가 준비되지 않았습니다."
+        returnStatus = "재생 오디오 대기"
+        var tries = 0
+        while ContinuousClock.now < limit {
+            guard token == generation, !armed, !Task.isCancelled else { grant?.revoke(); return }
+            guard AVAudioApplication.shared.recordPermission == .granted else {
+                reason = "마이크 권한을 확인하세요."
+                break
+            }
+            let port = mediaPort
+            let state = recovery.observe(otherAudio: otherAudio, activated: ownsAudio, output: port)
+            do {
+                switch state {
+                case .busy:
+                    // A brief competing audio hint is common during a route transition.
+                    // Never claim playback while another app is playing.
+                    if ownsAudio { releaseAudio() }
+                    reason = "다른 오디오가 재생 중입니다."
+                case .activate:
+                    tries += 1
+                    try activatePlayback()
+                    reason = "안경의 재생 경로로 전환되지 않았습니다."
+                case .waitForRoute:
+                    reason = port == nil ? "Bluetooth 출력을 찾지 못했습니다." : "이전 안경의 재생 경로로 돌아오지 않았습니다."
+                case .settling:
+                    reason = "안경 오디오가 안정되지 않았습니다."
+                case .ready:
+                    try playReady(expected, mode: mode, grant: grant)
+                    let seconds = start.duration(to: .now) / .seconds(1)
+                    returnStatus = String(format: "대기 복귀 · %.1f초 · 오디오 활성화 %d회", seconds, tries)
+                    return
+                }
+            } catch {
+                reason = failureMessage(error)
+                releaseAudio()
+            }
+            do { try await Task.sleep(for: state == .activate || state == .busy ? .milliseconds(350) : .milliseconds(150)) }
+            catch { break }
+        }
+        grant?.revoke()
+        guard token == generation else { return }
+        returnStatus = "복귀 실패 · 오디오 활성화 \(tries)회"
+        disarm(reason + " 안경 출력을 확인한 뒤 리모컨을 켜세요.")
+    }
+
+    private func publish(rate: Double) {
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
+            MPMediaItemPropertyTitle: repeating ? "Dot 통화 · 연속 대기" : "Dot 통화 · 다음 곡으로 발신",
+            MPMediaItemPropertyArtist: autoEnabled ? "\(AppIdentity.name) · 핸즈프리 자동 시작" : AppIdentity.name,
+            MPNowPlayingInfoPropertyPlaybackRate: rate
+        ]
+    }
+
+    private func observe(_ command: MPRemoteCommand, _ input: RemoteInput) {
+        let token = generation
+        let old = command.isEnabled
+        command.isEnabled = true
+        let target = command.addTarget(handler: { @Sendable [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.generation == token else { return }
+                self.receive(input)
+            }
+            return .success
+        })
+        targets.append((command, target, old))
+    }
+
+    private func receive(_ input: RemoteInput) {
+        guard armed else { return }
+        lastEvent = input.rawValue
+        if !duringCall && ContinuousClock.now >= deadline { disarm("리모컨 대기 시간이 지났습니다."); return }
+        let effect = input.effect(live: duringCall, waiting: armed, sameDevice: output?.uid == routeID,
+                                  otherAudio: session.isOtherAudioPlaying || session.secondaryAudioShouldBeSilencedHint)
+        switch effect {
+        case .start: start?(device)
+        case .end: end?()
+        case .repeatToggle:
+            mode = repeating ? .once : .continuous
+            publish(rate: 0)
+        case .disarm: disarm("리모컨 대기를 해제했습니다.")
+        case .ignore: break
+        }
+    }
+
+    func validateRoute() {
+        guard !duringCall else { return }
+        if let pending = pendingReturn {
+            switch pending.decide(current: mediaPort, otherAudio: otherAudio, now: .now) {
+            case .wait: return
+            case .cancel:
+                disarm("안경을 확인하고 리모컨을 다시 켜세요.")
+            case .restore:
+                disarm()
+                do {
+                    guard AVAudioApplication.shared.recordPermission == .granted else {
+                        throw VoiceFailure("마이크 권한을 확인하세요.")
+                    }
+                    try activatePlayback()
+                    guard pending.decide(current: mediaPort, otherAudio: otherAudio, now: .now) == .restore else {
+                        throw VoiceFailure("안경 출력을 다시 확인하세요.")
+                    }
+                    try playReady(pending.port, mode: .continuous, grant: nil, until: pending.originalDeadline)
+                    returnStatus = "안경 다시 연결됨 · 자동 시작은 다시 허용하세요."
+                } catch { disarm(failureMessage(error)) }
+            }
+            return
+        }
+        guard armed else { return }
+        let now = ContinuousClock.now
+        if now < deadline, repeating, !otherAudio, mediaPort == nil {
+            let pending = StandbyReturn(port: .init(uid: routeID, name: device), deadline: deadline, now: now)
+            disarm()
+            pendingReturn = pending
+            let token = generation
+            expiration = Task { [weak self] in
+                do { try await Task.sleep(until: pending.limit, clock: .continuous) } catch { return }
+                guard let self, generation == token, pendingReturn != nil else { return }
+                disarm("다시 연결할 시간이 지났어요. 리모컨을 다시 켜세요.")
+            }
+        } else if now >= deadline || output?.uid != routeID || otherAudio {
+            disarm("오디오 경로 또는 대기 상태가 바뀌어 리모컨을 껐습니다.")
+        }
+    }
+
+    func prepareForCall(fromRemote: Bool) -> CallTransition? {
+        if pendingReturn != nil { disarm() }
+        guard let mode, !duringCall else { return nil }
+        guard ContinuousClock.now < deadline else { disarm(); return nil }
+        if automatic != nil && (SFSpeechRecognizer.authorizationStatus() != .authorized ||
+                                automatic?.valid != true || automatic?.mediaUID != output?.uid) {
+            disableAutomatic()
+        }
+        if metrics?.mode == .standby { metrics?.change(to: nil) }
+        let restore = mode.afterCall(fromRemote: fromRemote)
+        let previous = StandbyRecovery.Port(uid: routeID, name: device)
+        returnStatus = ""
+        let grant = automatic
+        automatic = nil
+        expiresAt = nil
+        if fromRemote {
+            // Keep the media hang-up commands for calls placed from the glasses.
+            duringCall = true
+            releaseAudio()
+            expiration?.cancel()
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        } else {
+            // Let CallKit own audio while the app or Shortcuts places the call.
+            disarm()
+        }
+        let token = generation
+        return CallTransition(grant: grant) { [weak self] in
+            guard let self, token == generation else { grant?.revoke(); return }
+            if duringCall { disarm() }
+            guard let restore else {
+                grant?.revoke()
+                returnStatus = "한 번만 모드 종료"
+                return
+            }
+            await recover(previous, mode: restore, grant: grant)
+        }
+    }
+
+    private func releaseAudio() {
+        cue?.cancel()
+        player?.stop()
+        player = nil
+        if ownsAudio {
+            try? session.setActive(false)
+            ownsAudio = false
+        }
+    }
+
+    func disarm(_ reason: String = "") {
+        pendingReturn = nil
+        if metrics?.mode == .standby { metrics?.change(to: nil) }
+        automatic?.revoke()
+        automatic = nil
+        expiresAt = nil
+        generation = UUID()
+        expiration?.cancel()
+        expiration = nil
+        releaseAudio()
+        for (command, target, previous) in targets {
+            command.removeTarget(target)
+            command.isEnabled = previous
+        }
+        targets.removeAll()
+        if armed { MPNowPlayingInfoCenter.default().nowPlayingInfo = nil }
+        mode = nil
+        duringCall = false
+        message = reason
+    }
+}

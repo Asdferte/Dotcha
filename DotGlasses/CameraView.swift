@@ -1,0 +1,380 @@
+import SwiftUI
+
+extension Color {
+    static let ink = Color(uiColor: .label)
+    static let paper = Color(uiColor: .systemBackground)
+    static let surface = Color(uiColor: .secondarySystemBackground)
+    static let signal = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.46, green: 0.83, blue: 0.70, alpha: 1)
+            : UIColor(red: 0.0, green: 0.40, blue: 0.30, alpha: 1)
+    })
+}
+
+struct ToolbarIcon: View {
+    let symbol: String
+    var body: some View {
+        Image(systemName: symbol).font(.system(size: 19, weight: .medium))
+            .frame(width: 44, height: 44).contentShape(Circle())
+            .glassEffect(.regular.interactive(), in: Circle())
+    }
+}
+
+struct CameraView: View {
+    @Bindable var model: CameraModel
+    @State private var preferences = false
+    @State private var diagnostics = false
+    @State private var voice = false
+    @State private var account = VoiceAccount()
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.openURL) private var openURL
+    var body: some View {
+        VStack(spacing: 16) {
+            HStack {
+                Button { diagnostics = true } label: { ToolbarIcon(symbol: "eyeglasses") }
+                    .accessibilityLabel("연결 진단")
+                Spacer()
+                Text(AppIdentity.name).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button { preferences = true } label: { ToolbarIcon(symbol: "gearshape") }
+                    .accessibilityLabel("사용 설정").accessibilityIdentifier("preferences")
+            }.buttonStyle(.plain)
+            if model.active {
+                Finder(model: model)
+                cameraStatus
+                controls
+            } else {
+                home
+            }
+        }
+        .padding(.horizontal, 18).padding(.vertical, 12)
+        .background(Color.paper.ignoresSafeArea())
+        .tint(.ink)
+        .task(id: VoiceLaunch.shared.pending?.id) {
+            let launch = VoiceLaunch.shared
+            guard let request = launch.pending else { return }
+            while UIApplication.shared.applicationState != .active && ContinuousClock.now < request.deadline {
+                do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+            }
+            guard !Task.isCancelled, launch.pending == request else { return }
+            launch.pending = nil
+            guard ContinuousClock.now < request.deadline, !model.active, !model.registering,
+                  !model.reviewing, !diagnostics, !preferences, model.issue == nil, !account.busy,
+                  !account.call.busy, account.request == nil else { return }
+            account.request = request
+            voice = true
+        }
+        .sheet(isPresented: $preferences) {
+            PreferencesView(remote: account.remote, metrics: account.call.visual.metrics)
+        }
+        .sheet(isPresented: $diagnostics) { Diagnostics(model: model) }
+        .fullScreenCover(isPresented: $voice) { VoiceView(account: account, camera: model) }
+        .fullScreenCover(isPresented: $model.reviewing) {
+            if let shot = model.latest { PhotoReview(shot: shot, model: model) }
+        }
+        .onChange(of: model.code) { _, code in if code != nil { diagnostics = false } }
+        .sheet(isPresented: Binding(get: { model.code != nil }, set: { _ in })) {
+            PairingSheet(model: model).presentationDetents([.large]).interactiveDismissDisabled()
+        }
+        .alert("연결 안내", isPresented: Binding(get: { model.issue != nil && !model.reviewing && !diagnostics },
+                                            set: { if !$0 { model.issue = nil } })) {
+            Button("설정 열기") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+            Button("닫기", role: .cancel) { }
+        } message: { Text(model.issue ?? "") }
+    }
+
+    private var cameraStatus: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                Circle().fill(model.canShoot ? Color.signal : .secondary).frame(width: 7, height: 7)
+                Text(model.message).font(.subheadline.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("cameraStatus")
+                Spacer(minLength: 0)
+                Text(model.mode.rawValue).font(.footnote).foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+            }
+            Text(model.connectionSummary).font(.caption).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("cameraConnection")
+        }
+    }
+
+    @ViewBuilder private var home: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 16) {
+                    Spacer(minLength: 12)
+                    DotAvatar(size: textSize.isAccessibilitySize ? 96 : min(228, max(144, proxy.size.height * 0.36)))
+                        .padding(.bottom, 4)
+                    VStack(spacing: 8) {
+                        Text(account.browser.needsLogin ? "ChatGPT 연결 확인" : account.selected?.name ?? "내 Dot과 통화하기")
+                            .font(.title.weight(.semibold)).privacySensitive()
+                        Text(account.browser.needsLogin ? "통화 화면에서 로그인을 마쳐 주세요." : "안경으로 보고, Dot에게 물어보세요.")
+                            .font(.body).foregroundStyle(.secondary)
+                    }.multilineTextAlignment(.center)
+                    GlassesStatus(model: model)
+                    Spacer(minLength: 8)
+                    controls
+                }
+                .frame(minHeight: proxy.size.height)
+            }.scrollIndicators(.hidden)
+        }
+        Button { voice = true } label: {
+            Label("Dot 통화 열기", systemImage: "waveform")
+        }.buttonStyle(Primary()).accessibilityIdentifier("dotVoice")
+            .disabled(model.registering)
+    }
+
+    private var cameraButton: some View {
+        Button {
+            if model.registered { model.start() } else { Task { await model.register() } }
+        } label: {
+            Label(model.registered ? "카메라 연결" : "Meta AI에서 안경 등록",
+                  systemImage: model.registered ? "camera" : "arrow.up.right")
+                .font(.body.weight(.medium)).frame(minHeight: 44)
+                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        }.disabled(model.registering).accessibilityIdentifier("start")
+    }
+
+    private var modeMenu: some View {
+        Menu {
+            Picker("촬영 방식", selection: $model.mode) {
+                ForEach(CaptureMode.allCases, id: \.self) { Text($0.rawValue) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(model.mode.rawValue)
+                Image(systemName: "chevron.up.chevron.down").font(.caption)
+            }.font(.subheadline).foregroundStyle(.secondary).frame(minHeight: 44)
+        }.accessibilityLabel("촬영 방식").accessibilityValue(model.mode.rawValue)
+            .accessibilityIdentifier("captureMode")
+    }
+
+    @ViewBuilder var controls: some View {
+        if model.active {
+            HStack {
+                thumbnail
+                Spacer()
+                Button { model.capture() } label: {
+                    ZStack {
+                        Circle().stroke(Color.ink, lineWidth: 3)
+                        Circle().fill(model.canShoot ? Color.ink : .ink.opacity(0.18)).padding(6)
+                        if model.phase == .shooting || model.phase == .starting || model.phase == .permission {
+                            ProgressView().tint(.ink)
+                        }
+                    }.frame(width: 76,height: 76)
+                }.disabled(!model.canShoot).accessibilityLabel("안경으로 촬영").accessibilityIdentifier("shutter")
+                Spacer()
+                Button { model.stop() } label: {
+                    Image(systemName: "stop.fill").font(.system(size: 19)).foregroundStyle(.primary)
+                        .frame(width: 52,height: 52).background(Color.surface, in: Circle())
+                }.accessibilityLabel("연결 중단").accessibilityIdentifier("stop")
+            }.padding(.horizontal, 12)
+        } else {
+            let layout = textSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+                : AnyLayout(HStackLayout(spacing: 12))
+            layout {
+                if model.latest != nil { thumbnail }
+                cameraButton
+                if model.registered { modeMenu }
+            }.padding(.horizontal, 18).padding(.vertical, 6)
+                .background(Color.surface, in: RoundedRectangle(cornerRadius: 28))
+                .buttonStyle(.plain)
+        }
+    }
+
+    var thumbnail: some View {
+        Button { model.reviewing = true } label: {
+            Group {
+                if let shot = model.latest {
+                    Image(uiImage: shot.image).resizable().scaledToFill()
+                } else { Image(systemName: "photo").foregroundStyle(.secondary) }
+            }.frame(width: 52,height: 52).background(Color.surface)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+        }.disabled(model.latest == nil || model.phase != .ready && model.active)
+            .accessibilityLabel("최근 사진")
+    }
+}
+
+private struct PairingSheet: View {
+    let model: CameraModel
+    @Environment(\.dynamicTypeSize) private var textSize
+    private var hotspot: Bool { model.pairing.choice == .hotspot }
+    private var hint: String {
+        if hotspot { return "iPhone이 안경 핫스팟에 연결할지 물으면 허용하세요." }
+        if model.pairing.confirming { return "iPhone이 요청하면 이 코드를 입력하세요." }
+        return "계속을 누른 뒤 iPhone이 요청하면 이 코드를 입력하세요."
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Text("안경 연결").font(.headline).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button { model.stop() } label: { ToolbarIcon(symbol: "xmark") }
+                    .accessibilityLabel("연결 중단").accessibilityIdentifier("cancelPairing")
+            }
+            ScrollView {
+                VStack(spacing: 16) {
+                    DotAvatar(size: textSize.isAccessibilitySize ? 72 : 120)
+                    Text(hotspot ? "안경 핫스팟" : "Wi-Fi Aware").font(.title2.weight(.semibold))
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                    if !hotspot {
+                        Text(model.code ?? "")
+                            .font(.system(size: 38, weight: .semibold, design: .monospaced))
+                            .tracking(6).lineLimit(1).minimumScaleFactor(0.6)
+                            .padding(.horizontal, 20).padding(.vertical, 12)
+                            .background(Color.surface, in: RoundedRectangle(cornerRadius: 18))
+                            .privacySensitive().accessibilityIdentifier("pairingCode")
+                    }
+                    Text(hint)
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("pairingHint")
+                }
+                .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 8)
+            }.defaultScrollAnchor(.center, for: .alignment)
+            if model.pairing.confirming {
+                ProgressView("연결 중").frame(minHeight: 56)
+            } else {
+                Button("계속") { model.respondToPairing(confirm: true) }.buttonStyle(Primary())
+                    .accessibilityIdentifier("confirmPairing")
+                Button { model.respondToPairing(confirm: false) } label: {
+                    Text("안경 핫스팟 사용").font(.subheadline.weight(.medium))
+                        .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+                }.accessibilityHint("현재 Wi-Fi 연결이 바뀔 수 있습니다.")
+            }
+        }
+        .padding(.horizontal, 20).padding(.vertical, 16).tint(.ink)
+        .background(Color.paper.ignoresSafeArea())
+    }
+}
+
+struct Primary: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.headline).padding(.horizontal, 12).padding(.vertical, 6).frame(maxWidth: .infinity, minHeight: 56)
+            .multilineTextAlignment(.center).foregroundStyle(Color.paper).background(Color.ink, in: Capsule())
+            .opacity(enabled ? (configuration.isPressed ? 0.65 : 1) : 0.40)
+    }
+}
+
+private struct Finder: View {
+    let model: CameraModel
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                RadialGradient(colors: [Color(red: 0.18, green: 0.22, blue: 0.23), Color(white: 0.085)],
+                               center: .center, startRadius: 0, endRadius: proxy.size.height * 0.65)
+                if let image = model.preview {
+                    Image(uiImage: image).resizable().scaledToFit().privacySensitive()
+                        .accessibilityLabel("안경 미리보기")
+                }
+                VStack {
+                    HStack {
+                        Label(model.deviceName ?? "Ray-Ban Meta", systemImage: "eyeglasses")
+                            .lineLimit(1).padding(.horizontal,12).padding(.vertical,8)
+                            .background(.black.opacity(0.5), in: Capsule())
+                        Spacer()
+                        if model.preview != nil && !model.simulated {
+                            Text("LIVE").foregroundStyle(.black)
+                                .padding(.horizontal,10).padding(.vertical,6).background(.white, in: Capsule())
+                        }
+                    }.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    if model.preview == nil {
+                        ScrollView {
+                            VStack(spacing: 14) {
+                                Image(systemName: "camera.viewfinder")
+                                    .font(.system(size: 44, weight: .light)).accessibilityHidden(true)
+                                Text(hint).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                                if model.phase == .shooting && model.progress > 0 {
+                                    ProgressView(value: model.progress).tint(Color.signal)
+                                }
+                            }.multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                                .padding(.horizontal, 8)
+                        }.defaultScrollAnchor(.center, for: .alignment)
+                    } else { Spacer() }
+                    if let time = model.startup {
+                        Text(String(format: "준비 %.2f초", time)).monospacedDigit()
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                            .padding(8).background(.black.opacity(0.55),in: Capsule())
+                    }
+                }.padding(16).font(.caption.bold())
+            }
+            .environment(\.colorScheme, .dark)
+            .frame(width: proxy.size.width,height: proxy.size.height)
+            .clipShape(RoundedRectangle(cornerRadius: 28))
+            .overlay(RoundedRectangle(cornerRadius: 28).stroke(.white.opacity(0.12)))
+        }
+    }
+    var hint: String {
+        if model.simulated && model.mode == .full { return "미리보기 없이 모의 사진 한 장을 받습니다." }
+        if model.simulated { return "테스트 패턴으로 촬영과 수신을 연습합니다." }
+        if !model.registered { return "Meta AI 앱에서 안경을 연결하고\n개발자 모드를 켜 주세요." }
+        if model.phase == .starting { return "안경을 착용하고 Wi-Fi 연결을 허용하세요." }
+        if model.mode == .full { return "미리보기 없이 안경에서 사진 한 장을 받습니다." }
+        return "연결하면 안경 카메라의 실시간 화면이 여기에 표시됩니다."
+    }
+}
+
+private struct PhotoReview: View {
+    let shot: Shot
+    @Bindable var model: CameraModel
+    @Environment(\.dismiss) var dismiss
+    var body: some View {
+        VStack(spacing: 16) {
+            HStack {
+                Text(shot.simulated ? "모의 촬영" : "사진 수신 완료")
+                    .font(.headline).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button { dismiss() } label: { ToolbarIcon(symbol: "xmark") }
+                    .accessibilityLabel("닫기").accessibilityIdentifier("closeReview")
+            }
+            Image(uiImage: shot.image).resizable().scaledToFit()
+                .clipShape(RoundedRectangle(cornerRadius: 20)).privacySensitive()
+                .accessibilityLabel("수신한 사진").accessibilityIdentifier("receivedPhoto")
+                .frame(maxHeight: .infinity)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) {
+                    Text(shot.dimensions)
+                    transferDetails
+                }.fixedSize()
+                VStack(spacing: 6) {
+                    Text(shot.dimensions)
+                    transferDetails
+                }
+            }
+            .font(.subheadline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+            .fixedSize(horizontal: false, vertical: true)
+            let saved = model.savedID == shot.id
+            Button {
+                Task { await model.save() }
+            } label: {
+                if saved {
+                    Label("저장 완료", systemImage: "checkmark")
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        Label("사진 보관함에 저장", systemImage: "square.and.arrow.down").fixedSize()
+                        Label("사진 저장", systemImage: "square.and.arrow.down")
+                    }
+                }
+            }.buttonStyle(Primary()).disabled(model.saving || saved)
+                .accessibilityLabel(saved ? "저장 완료" : "사진 보관함에 저장")
+        }
+        .padding(20).tint(.ink).background(Color.paper.ignoresSafeArea())
+        .alert("안내", isPresented: Binding(get:{ model.issue != nil }, set:{ if !$0 { model.issue = nil } })) {
+            Button("확인",role:.cancel) {}
+        } message: { Text(model.issue ?? "") }
+    }
+
+    private var transferDetails: some View {
+        HStack(spacing: 16) {
+            Text(ByteCountFormatter.string(fromByteCount: Int64(shot.data.count), countStyle: .file))
+                .accessibilityIdentifier("photoBytes")
+            Text(String(format: "%.2f초", shot.elapsed)).foregroundStyle(Color.signal)
+                .accessibilityIdentifier("photoElapsed")
+        }
+    }
+}

@@ -1,0 +1,612 @@
+import UIKit
+import Observation
+import ImageIO
+import UniformTypeIdentifiers
+
+struct WebTiming: Decodable {
+    let auth, profile, transfer: Double
+    let parallel: Bool
+}
+struct PhotoPreparation: Decodable {
+    let ready: Bool
+    let timing: WebTiming?
+}
+struct RoomPhoto: Decodable {
+    let room, file: String
+    var timing: WebTiming? = nil
+}
+struct PhotoReceipt: Decodable {
+    let room, id: String
+    let confirmed: Bool
+    var timing: WebTiming? = nil
+}
+struct UnknownPhotoReceipt: Error {}
+struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
+
+@MainActor protocol VisualTransport: AnyObject {
+    func preparePhoto(for dot: PersonalDot, id: UUID, expires: Date) async throws -> PhotoPreparation?
+
+    func upload(_ jpeg: Data, to dot: PersonalDot, id: UUID, expires: Date?) async throws -> RoomPhoto
+    func submit(_ photo: RoomPhoto, question: String, to dot: PersonalDot, id: UUID, expires: Date?) async throws -> PhotoReceipt
+    func reply(after receipt: PhotoReceipt, from dot: PersonalDot, id: UUID) async throws -> PhotoReply
+    func cancelPhoto(_ id: UUID)
+}
+
+extension VisualTransport {
+    func preparePhoto(for dot: PersonalDot, id: UUID, expires: Date) async throws -> PhotoPreparation? { nil }
+}
+
+@MainActor @Observable final class VisualQuestion {
+    // Only keep stage and time in memory, never microphone data or transcripts.
+    struct RecognitionEvent: Identifiable {
+        enum Stage: String {
+            case listening = "핸즈프리 듣기 시작"
+            case empty = "최종 문장 없음 · 다시 듣기"
+            case incomplete = "‘안경으로 확인해 줘’ 앞부분만 인식"
+            case ignored = "음성 인식 완료 · 촬영 명령 불일치"
+            case confirm = "확인 대기"
+            case capture = "촬영 명령 인식 · 한 장 요청"
+            case received = "안경 사진 수신"
+            case sent = "Dot 메시지 접수"
+            case failed = "음성 인식 중단"
+        }
+        let id = UUID()
+        let time = Date.now
+        let stage: Stage
+    }
+    private(set) var recognitionEvents: [RecognitionEvent] = []
+
+    private func note(_ stage: RecognitionEvent.Stage) {
+        recognitionEvents.insert(RecognitionEvent(stage: stage), at: 0)
+        if recognitionEvents.count > 6 { recognitionEvents.removeLast() }
+    }
+
+    enum Phase: Equatable {
+        case ready, listening, clarify, capturing, review, uploading, posting, waiting, delivered, failed
+    }
+
+    private(set) var phase = Phase.ready
+    private(set) var photo: Shot?
+    private(set) var destination: PersonalDot?
+    private(set) var status = ""
+    private(set) var reply: PhotoReply?
+    private(set) var arrival: Double?
+    private(set) var delivered: Double?
+    private(set) var elapsed: Double?
+    private(set) var attachmentConfirmed = false
+    static let checkReceipt = "메시지 접수 미확인 · 다시 보내기 전에 Dot 채팅을 확인하세요."
+    private var interruptedPost = false
+    var needsReceiptCheck: Bool { phase == .posting || interruptedPost }
+    var receiptLabel: String {
+        attachmentConfirmed ? "메시지 접수 · 사진 첨부 확인" : "메시지 접수 · 사진 첨부 미확인"
+    }
+    var recoveryDetail: String? {
+        if delivered != nil { return receiptLabel }
+        return status.isEmpty ? nil : status
+    }
+    let metrics = SessionMetrics()
+    private(set) var handsFree = false {
+        didSet {
+            guard oldValue != handsFree else { return }
+            if handsFree { metrics.change(to: .handsFree) }
+            else if metrics.mode == .handsFree { metrics.change(to: .voice) }
+        }
+    }
+    private(set) var automatic: RemoteHandsFree?
+    @ObservationIgnored private var handsFreeGlassesID: String?
+    private var validCamera: Bool {
+        guard handsFree else { return true }
+        guard let camera, camera.registered, let handsFreeGlassesID else { return false }
+        return camera.glassesID == handsFreeGlassesID && automatic?.valid != false
+    }
+
+    func validateGlasses() {
+        if !validCamera { stopHandsFree("안경 연결이 바뀌어 핸즈프리를 껐습니다.") }
+    }
+
+    private(set) var armed = false
+    private(set) var pendingQuestion: String?
+    @ObservationIgnored private var confirmUntil: ContinuousClock.Instant?
+    private(set) var sentCount = 0
+    private(set) var question = ""
+
+    // A text field can commit marked text as it disappears. Keep late edits and
+    // button events tied to the photo the user actually reviewed.
+    func updateQuestion(_ text: String, for shotID: UUID) {
+        guard phase == .review, photo?.id == shotID else { return }
+        question = text
+    }
+
+    func discardReview(_ shotID: UUID) {
+        guard phase == .review, photo?.id == shotID else { return }
+        cancel()
+    }
+
+    func sendReview(_ shotID: UUID) {
+        guard phase == .review, photo?.id == shotID else { return }
+        send()
+    }
+
+    var questionIssue: String? {
+        guard phase == .review else { return nil }
+        let text = trimmed
+        if text.isEmpty { return "사진과 함께 보낼 질문을 입력하세요." }
+        // Match the UTF-16 limit used when posting the message.
+        if text.utf16.count > 2000 { return "질문이 너무 길어요. 내용을 줄여 주세요." }
+        return nil
+    }
+    var canSend: Bool {
+        phase == .review && photo != nil && questionIssue == nil
+    }
+    private var trimmed: String { question.trimmingCharacters(in: .whitespacesAndNewlines) }
+    @ObservationIgnored private var token = UUID()
+    @ObservationIgnored private var start = ContinuousClock.now
+    @ObservationIgnored private var preparation: Task<PhotoPreparation?, Error>?
+    @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var transport: (any VisualTransport)?
+    @ObservationIgnored private weak var remoteGrant: RemoteHandsFree?
+    @ObservationIgnored private weak var camera: CameraModel?
+    @ObservationIgnored private let speech: any CommandListener
+    @ObservationIgnored private let continuous: any CommandListener
+    @ObservationIgnored private let sounds = HandsFreeSounds()
+    @ObservationIgnored private var deadline: Task<Void, Never>?
+    @ObservationIgnored private let requestLimit: Duration
+    @ObservationIgnored private let confirmationLimit: Duration
+    @ObservationIgnored private let pollDelay: Duration
+
+    init(pollDelay: Duration = .seconds(3), confirmationLimit: Duration = .seconds(10),
+         speech: any CommandListener = KoreanListener(),
+         continuous: any CommandListener = KoreanListener(handsFree: true),
+         requestLimit: Duration = .seconds(30)) {
+        self.pollDelay = pollDelay
+        self.confirmationLimit = confirmationLimit
+        self.speech = speech
+        self.continuous = continuous
+        self.requestLimit = requestLimit
+    }
+
+    func begin(_ dot: PersonalDot, on service: any VisualTransport, remoteGrant: RemoteHandsFree? = nil) {
+        end()
+        recognitionEvents.removeAll()
+        self.remoteGrant = remoteGrant
+        destination = dot
+        transport = service
+    }
+
+    func end() {
+        metrics.endCall()
+        cancel()
+        remoteGrant = nil
+        destination = nil
+        transport = nil
+    }
+
+    func cancel(_ message: String = "") {
+        automatic = nil
+        handsFreeGlassesID = nil
+        handsFree = false
+        sentCount = 0
+        sounds.stop()
+        resetRequest(message)
+    }
+
+    private func resetRequest(_ message: String = "") {
+        interruptedPost = false
+        metrics.finishPhoto(failed: !message.isEmpty)
+        let old = token
+        token = UUID()
+        armed = false
+        pendingQuestion = nil
+        confirmUntil = nil
+        deadline?.cancel()
+        deadline = nil
+        continuous.stop()
+        task?.cancel()
+        task = nil
+        speech.stop()
+        if preparation != nil || [.uploading, .posting, .waiting].contains(phase) { transport?.cancelPhoto(old) }
+        preparation?.cancel()
+        preparation = nil
+        camera?.cancelDotPhoto()
+        camera = nil
+        photo = nil
+        question = ""
+        reply = nil
+        attachmentConfirmed = false
+        arrival = nil
+        delivered = nil
+        elapsed = nil
+        phase = .ready
+        status = message
+    }
+
+    func background() {
+        guard !handsFree else { return }
+        switch phase {
+        case .review:
+            cancel("앱을 벗어나 사진 질문을 취소했어요. 사진과 질문은 보내지 않았어요.")
+        case .listening, .clarify, .capturing:
+            cancel("앱이 배경으로 전환되어 사진 요청을 취소했습니다.")
+        case .uploading, .posting:
+            interruptRequest()
+        case .waiting:
+            finishWaiting()
+        default: break
+        }
+    }
+
+    func pauseForRecovery() {
+        if handsFree && phase == .ready {
+            // Preserve consent only while still on the original route in this live call.
+            token = UUID()
+            armed = false
+            task?.cancel()
+            continuous.stop()
+            pendingQuestion = nil
+            confirmUntil = nil
+            deadline?.cancel()
+            deadline = nil
+            sounds.stop()
+            return
+        }
+
+        interruptRequest()
+    }
+
+    func interruptRequest() {
+        let message: String
+        switch phase {
+        case .ready, .delivered, .failed:
+            return
+        case .waiting:
+            // We already have a receipt. Only stop polling for the optional text reply.
+            finishWaiting()
+            return
+        case .posting:
+            message = Self.checkReceipt
+        case .uploading:
+            message = "사진 업로드를 중단했어요. 질문은 보내지 않았어요."
+        case .review:
+            message = "사진과 질문은 보내지 않았어요."
+        case .listening, .clarify, .capturing:
+            message = "사진 요청을 취소했어요. 사진은 보내지 않았어요."
+        }
+        let wasPosting = phase == .posting
+        metrics.finishPhoto()
+        if handsFree { disarmHandsFree("핸즈프리를 껐어요. " + message) }
+        else { cancel(message) }
+        interruptedPost = wasPosting
+    }
+
+    func resumeAfterRecovery() {
+        guard handsFree, let camera, camera.registered, !camera.active, validCamera else {
+            if handsFree { stopHandsFree("복구 후 안경 연결을 다시 확인하세요.") }
+            return
+        }
+        arm()
+        if armed { sounds.play(.ready) }
+    }
+
+    func muted() {
+        if handsFree { stopHandsFree("음소거로 핸즈프리를 껐습니다."); return }
+        if phase == .listening || phase == .clarify { cancel("음소거로 음성 요청을 취소했습니다.") }
+    }
+
+    func startHandsFree(_ camera: CameraModel, bluetooth: Bool, muted: Bool,
+                        automatic grant: RemoteHandsFree? = nil) {
+        if let grant {
+            guard grant === remoteGrant, let destination, grant.valid, grant.camera === camera,
+                  grant.target == SavedDot(destination) else { grant.revoke(); return }
+        }
+        guard !handsFree, destination != nil, phase == .ready, bluetooth, !muted,
+              camera.registered, let glassesID = camera.glassesID, !camera.active, !camera.backgrounded || grant != nil else {
+            grant?.revoke()
+            return
+        }
+        cancel()
+        handsFreeGlassesID = glassesID
+        handsFree = true
+        note(.listening)
+        automatic = grant
+        self.camera = camera
+        arm()
+        if grant != nil && armed { sounds.play(.ready) }
+    }
+
+    func stopHandsFree(_ message: String = "핸즈프리를 껐습니다.") {
+        guard handsFree else { return }
+        let wasPosting = phase == .posting
+        if wasPosting { metrics.finishPhoto() }
+        disarmHandsFree(wasPosting ? message + " " + Self.checkReceipt : message)
+        interruptedPost = wasPosting
+    }
+
+    private func disarmHandsFree(_ message: String) {
+        remoteGrant?.revoke()
+        cancel(message)
+        sounds.play(.stopped)
+    }
+
+    private func arm() {
+        guard handsFree, phase == .ready, !armed else { return }
+        guard validCamera else { stopHandsFree("안경 연결이 바뀌어 핸즈프리를 껐습니다."); return }
+        guard let camera else { stopHandsFree("안경 연결을 확인하세요."); return }
+        token = UUID()
+        let id = token
+        armed = true
+        continuous.listen { [weak self, weak camera] result in
+            guard let self, let camera, handsFree, armed, token == id else { return }
+            guard validCamera else { stopHandsFree("안경 연결이 바뀌어 핸즈프리를 껐습니다."); return }
+            armed = false
+            continuous.stop()
+            switch result {
+            case .failure(let error):
+                note(.failed)
+                stopHandsFree(error.message)
+            case .success(let text):
+                handleHandsFree(text, camera: camera)
+            }
+        }
+    }
+
+    private func handleHandsFree(_ text: String, camera: CameraModel) {
+        guard !text.isEmpty else {
+            note(.empty)
+            if pendingQuestion != nil { dismissConfirmation() }
+            else { rearm(after: .milliseconds(120)) }
+            return
+        }
+        let name = destination?.name
+        if KoreanCommand.turnsOffHandsFree(text, name: name) {
+            stopHandsFree()
+            return
+        }
+        let command = KoreanCommand.classify(text, name: name, handsFree: true)
+        if let pendingQuestion, let confirmUntil {
+            // A confirmation is valid for only the next utterance of this call.
+            if ContinuousClock.now < confirmUntil, KoreanCommand.confirmsPhoto(text, name: name) {
+                beginCapture(camera, prompt: pendingQuestion, immediate: true)
+            } else if command == .capture {
+                beginCapture(camera, prompt: text, immediate: true)
+            } else {
+                dismissConfirmation()
+            }
+            return
+        }
+        switch command {
+        case .capture:
+            beginCapture(camera, prompt: text, immediate: true)
+        case .confirm:
+            note(.confirm)
+            pendingQuestion = text
+            let until = ContinuousClock.now + confirmationLimit
+            confirmUntil = until
+            sounds.play(.confirm)
+            deadline = Task { [weak self] in
+                do { try await Task.sleep(until: until, clock: .continuous) } catch { return }
+                guard let self, confirmUntil == until else { return }
+                dismissConfirmation()
+            }
+            rearm(after: .milliseconds(120))
+        case .ignore:
+            note(KoreanCommand.unfinishedPrimary(text) ? .incomplete : .ignored)
+            rearm(after: .milliseconds(120))
+        }
+    }
+
+    func dismissConfirmation() {
+        guard handsFree, pendingQuestion != nil else { return }
+        pendingQuestion = nil
+        confirmUntil = nil
+        deadline?.cancel()
+        deadline = nil
+        token = UUID()
+        armed = false
+        continuous.stop()
+        task?.cancel()
+        rearm(after: .milliseconds(120))
+    }
+
+    private func rearm(after delay: Duration) {
+        let id = token
+        task = Task { [weak self] in
+            do { try await Task.sleep(for: delay) } catch { return }
+            guard let self, token == id else { return }
+            arm()
+        }
+    }
+
+    func listen(camera: CameraModel, sendOnce: Bool) {
+        guard !handsFree, destination != nil, phase == .ready else { return }
+        cancel()
+        let id = token
+        phase = .listening
+        speech.listen { [weak self, weak camera] result in
+            guard let self, let camera, token == id, phase == .listening else { return }
+            switch result {
+            case .failure(let error): cancel(error.message)
+            case .success(let text): interpret(text, camera: camera, sendOnce: sendOnce)
+            }
+        }
+    }
+
+    private func interpret(_ text: String, camera: CameraModel, sendOnce: Bool) {
+        switch KoreanCommand.classify(text, name: destination?.name) {
+        case .ignore: cancel("명확한 촬영 요청이 없어 사진을 찍지 않았습니다.")
+        case .capture:
+            phase = .ready
+            capture(camera, prompt: text, sendOnce: sendOnce)
+        case .confirm:
+            question = text
+            phase = .clarify
+            let id = token
+            let timeout = confirmationLimit
+            task = Task { [weak self] in
+                do { try await Task.sleep(for: timeout) } catch { return }
+                guard let self, token == id, phase == .clarify else { return }
+                cancel("확인 시간이 지나 촬영하지 않았습니다.")
+            }
+        }
+    }
+
+    func capture(_ camera: CameraModel, prompt: String = "사진에서 보이는 내용을 한국어로 짧게 설명해 줘.", sendOnce: Bool = false) {
+        guard !handsFree, destination != nil, phase == .ready || phase == .clarify else { return }
+        let immediate = sendOnce && phase == .ready && KoreanCommand.classify(prompt, name: destination?.name) == .capture
+        beginCapture(camera, prompt: prompt, immediate: immediate)
+    }
+
+    private func beginCapture(_ camera: CameraModel, prompt: String, immediate: Bool) {
+        resetRequest()
+        start = .now
+        question = prompt
+        phase = .capturing
+        let id = token
+        self.camera = camera
+        if handsFree {
+            metrics.startPhoto(at: start, background: camera.backgrounded)
+            if let dot = destination, let transport {
+                let expires = Date.now.addingTimeInterval(requestLimit / .seconds(1))
+                preparation = Task { [weak self] in
+                    try Task.checkCancellation()
+                    let result = try await transport.preparePhoto(for: dot, id: id, expires: expires)
+                    guard let self, token == id, !Task.isCancelled else { throw CancellationError() }
+                    if let result { metrics.preflight(result.timing, after: start.duration(to: .now) / .seconds(1)) }
+                    return result
+                }
+            }
+            note(.capture)
+            sounds.play(.capture)
+            let limit = requestLimit
+            deadline = Task { [weak self] in
+                do { try await Task.sleep(for: limit) } catch { return }
+                guard let self, token == id else { return }
+                let step = phase == .capturing ? "안경 촬영" : "Dot 전송"
+                stopHandsFree(step + " 시간이 지났어요. 잠금을 풀고 연결 상태를 확인하세요.")
+            }
+        }
+        camera.takeDotPhoto(allowBackground: handsFree, glasses: handsFreeGlassesID) { [weak self] result in
+            guard let self, token == id, phase == .capturing else { return }
+            if !handsFree { self.camera = nil }
+            switch result {
+            case .failure(let error):
+                if handsFree { stopHandsFree(error.message) } else { cancel(error.message) }
+            case .success(let shot):
+                if handsFree && shot.simulated { stopHandsFree("모의 사진은 자동으로 보내지 않습니다."); return }
+                if handsFree { note(.received) }
+                let seconds = start.duration(to: .now) / .seconds(1)
+                arrival = seconds
+                if handsFree { metrics.received(seconds, shutterToPhone: shot.elapsed) }
+                photo = shot
+                phase = .review
+                if immediate && !shot.simulated { send() }
+            }
+        }
+    }
+
+    // Downsample and orient before decoding a full-size camera image on the UI thread.
+    // Encode just the pixels, never the source metadata dictionary.
+    @concurrent static func jpeg(_ data: Data, size: SessionMetrics.Size = .standard) async -> Data? {
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceCreateThumbnailWithTransform: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: size.pixels]
+        let output = NSMutableData()
+        guard !Task.isCancelled, let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+              let dest = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil)
+        else { return nil }
+        CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: size.quality] as CFDictionary)
+        return CGImageDestinationFinalize(dest) ? output as Data : nil
+    }
+
+    func send() {
+        guard canSend, let photo, let dot = destination, let transport else { return }
+        let data = photo.data
+        let id = token
+        let text = trimmed
+        let remaining = requestLimit - start.duration(to: .now)
+        let expires = handsFree ? Date.now.addingTimeInterval(remaining / .seconds(1)) : nil
+        let size = handsFree ? (metrics.photos.first?.size ?? .standard) : .standard
+        phase = .uploading
+        self.photo = nil
+        question = ""
+        task = Task { [weak self] in
+            let jpeg = await Self.jpeg(data, size: size)
+            guard let self, token == id, !Task.isCancelled else { return }
+            guard validCamera else { stopHandsFree("안경 연결이 바뀌어 전송을 중단했습니다."); return }
+            guard let jpeg, jpeg.count <= 4_500_000 else {
+                let error = "사진을 전송용 JPEG로 변환하지 못했습니다."
+                if handsFree { stopHandsFree(error) } else { cancel(error) }
+                return
+            }
+            if handsFree { metrics.prepared(start.duration(to: .now) / .seconds(1), bytes: jpeg.count) }
+            do {
+                let prepared = try await preparation?.value
+                guard token == id, !Task.isCancelled else { return }
+                preparation = nil
+                guard validCamera, !handsFree || start.duration(to: .now) < requestLimit else {
+                    stopHandsFree("전송 준비가 만료됐어요. 안경을 확인하고 다시 요청하세요.")
+                    return
+                }
+                guard prepared?.ready != false else { throw VoiceFailure("전송 준비를 확인하지 못했습니다.") }
+                let file = try await transport.upload(jpeg, to: dot, id: id, expires: expires)
+                guard token == id, !Task.isCancelled else { return }
+                guard validCamera else { stopHandsFree("안경 연결이 바뀌어 전송을 중단했습니다."); return }
+                if handsFree { metrics.uploaded(start.duration(to: .now) / .seconds(1), timing: file.timing) }
+                phase = .posting
+                let receipt = try await transport.submit(file, question: text, to: dot, id: id, expires: expires)
+                guard token == id, !Task.isCancelled else { return }
+                guard receipt.room == file.room, !receipt.id.isEmpty else {
+                    throw UnknownPhotoReceipt()
+                }
+                let seconds = start.duration(to: .now) / .seconds(1)
+                delivered = seconds
+                attachmentConfirmed = receipt.confirmed
+                if handsFree {
+                    deadline?.cancel()
+                    deadline = nil
+                    metrics.accepted(seconds, confirmed: receipt.confirmed, timing: receipt.timing)
+                    sentCount += 1
+                    note(.sent)
+                    sounds.play(.sent)
+                    // The call carries the answer. Don't wait for a text reply before listening again.
+                    phase = .ready
+                    rearm(after: .milliseconds(900))
+                    return
+                }
+                phase = .waiting
+                for index in 0..<10 {
+                    try await Task.sleep(for: index == 0 ? min(pollDelay, .seconds(1)) : pollDelay)
+                    guard token == id, !Task.isCancelled else { return }
+                    let result = try await transport.reply(after: receipt, from: dot, id: id)
+                    guard token == id, !Task.isCancelled else { return }
+                    if let text = result.text, !text.isEmpty {
+                        elapsed = start.duration(to: .now) / .seconds(1)
+                        reply = result
+                        phase = .delivered
+                        return
+                    }
+                }
+                finishWaiting()
+            } catch {
+                guard token == id, !Task.isCancelled else { return }
+                if phase == .waiting { finishWaiting(); return }
+                if phase == .posting, error is UnknownPhotoReceipt { interruptRequest(); return }
+                let step = phase == .posting ? "사진 업로드 완료 · 메시지 전송" : (preparation == nil ? "사진 업로드" : "전송 준비")
+                let detail = (error as? VoiceFailure)?.message ?? "Dot 채팅에서 도착 여부를 확인하세요."
+                if handsFree { disarmHandsFree(step + " · " + detail); return }
+                status = step + " · " + detail
+                phase = .failed
+            }
+        }
+    }
+
+    func finishWaiting() {
+        guard phase == .waiting else { return }
+        transport?.cancelPhoto(token)
+        token = UUID()
+        task?.cancel()
+        task = nil
+        phase = .delivered
+        status = "새 텍스트는 확인하지 못했어요. 음성 답변은 통화에서 확인하세요."
+    }
+}

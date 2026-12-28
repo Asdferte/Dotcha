@@ -1,0 +1,375 @@
+import SwiftUI
+import Photos
+import WiFiAware
+import MWDATCore
+import MWDATCamera
+
+enum CaptureMode: String, CaseIterable {
+    case preview = "미리보기", full = "고해상도"
+}
+
+struct Shot: Identifiable {
+    let id = UUID()
+    let image: UIImage
+    let data: Data
+    let elapsed: Double
+    let simulated: Bool
+    var dimensions: String {
+        "\(Int(image.size.width * image.scale)) × \(Int(image.size.height * image.scale))"
+    }
+}
+
+// DAT reports pairing, but doesn't identify the network used for a photo.
+// Keep the user's choice separate from the SDK result, including cancellation.
+struct CameraPairing: Equatable {
+    enum Choice: String {
+        case none = "없음", aware = "Wi-Fi Aware", hotspot = "안경 핫스팟"
+    }
+
+    enum Stage: String {
+        case idle = "대기", waiting = "요청 대기", disabled = "사용 안 함", noRequest = "새 요청 없음"
+        case prompt = "코드 확인 필요", confirming = "확인 중", cancelling = "취소 요청"
+        case paired = "완료", failed = "실패", cancelled = "취소", unknown = "미확인", stopped = "중단"
+    }
+
+    var stage: Stage = .idle
+    private(set) var choice: Choice = .none
+    var confirming: Bool { stage == .confirming || stage == .cancelling }
+
+    mutating func choose(aware: Bool) {
+        guard stage == .prompt else { return }
+        choice = aware ? .aware : .hotspot
+        stage = aware ? .confirming : .cancelling
+    }
+
+    mutating func stop() {
+        if stage == .prompt || confirming || stage == .waiting { stage = .stopped }
+    }
+
+    var summary: String {
+        if choice == .hotspot { return "핫스팟 선택" }
+        switch stage {
+        case .paired, .failed, .cancelled, .unknown, .stopped: return "Aware 페어링 " + stage.rawValue
+        case .noRequest: return "새 페어링 요청 없음"
+        case .disabled: return "Aware 사용 안 함"
+        default: return stage.rawValue
+        }
+    }
+
+    var measurementLabel: String {
+        switch choice {
+        case .none: return "Aware 페어링 " + stage.rawValue
+        case .aware: return "Wi-Fi Aware 선택 · 페어링 " + stage.rawValue
+        case .hotspot: return "핫스팟 선택 · Aware 페어링 " + stage.rawValue
+        }
+    }
+}
+
+struct Measurement: Identifiable {
+    let id = UUID()
+    let mode: CaptureMode
+    let time: Double?
+    let bytes: Int
+    let pairing: CameraPairing
+    let network: String
+}
+
+@MainActor @Observable
+final class CameraModel {
+    enum Phase { case idle, permission, starting, ready, shooting }
+    var phase = Phase.idle
+    var mode = CaptureMode.preview
+    var registered = false
+    var registering = false
+    var deviceName: String?
+    var glassesBattery: Int?
+    var glassesLinked: Bool?
+    @ObservationIgnored var deviceListener: (any AnyListenerToken)?
+    @ObservationIgnored var deviceGeneration = UUID()
+    var glassesID: String?
+    var cameraPermission = "확인 전"
+    var pairing = CameraPairing()
+    var code: String?
+    var issue: String?
+    var preview: UIImage?
+    var latest: Shot?
+    var reviewing = false
+    var saving = false
+    var savedID: UUID?
+    var progress = 0.0
+    var startup: Double?
+    var measurements = [Measurement]()
+    var network = NetworkStatus()
+    var simulated = false
+    var configured = false
+
+    @ObservationIgnored var selector: AutoDeviceSelector?
+    @ObservationIgnored var session: DeviceSession?
+    @ObservationIgnored var camera: MWDATCamera.Camera?
+    @ObservationIgnored var pairingHandle: WiFiAwarePairingHandle?
+    @ObservationIgnored var listeners: [any AnyListenerToken] = []
+    @ObservationIgnored var observers: [Task<Void, Never>] = []
+    @ObservationIgnored var sessionTasks: [Task<Void, Never>] = []
+    @ObservationIgnored var timeout: Task<Void, Never>?
+    @ObservationIgnored var generation = UUID()
+    @ObservationIgnored var startTime = Date()
+    @ObservationIgnored var shotTime = ContinuousClock.now
+    @ObservationIgnored var backgrounded = false
+    @ObservationIgnored private var forDot: ((Result<Shot, VoiceFailure>) -> Void)?
+    @ObservationIgnored private var allowBackgroundShot = false
+    @ObservationIgnored private(set) var requestedGlassesID: String?
+    @ObservationIgnored private var previousMode: CaptureMode?
+    var takingDotPhoto: Bool { forDot != nil }
+    var mayUseCamera: Bool { !backgrounded || (takingDotPhoto && allowBackgroundShot) }
+
+    func takeDotPhoto(allowBackground: Bool = false, glasses: String? = nil,
+                      _ completion: @escaping (Result<Shot, VoiceFailure>) -> Void) {
+        guard registered, !active, !backgrounded || allowBackground, !reviewing, !registering else {
+            completion(.failure(VoiceFailure("안경 등록과 연결 상태를 확인한 뒤 앱을 열고 다시 시도하세요.")))
+            return
+        }
+        previousMode = mode
+        requestedGlassesID = glasses
+        allowBackgroundShot = allowBackground
+        forDot = completion
+        mode = .full
+        start()
+    }
+
+    func cancelDotPhoto() {
+        if takingDotPhoto { stop() }
+    }
+
+    let awareBuild = Bundle.main.object(forInfoDictionaryKey: "WiFiAwareServices") != nil
+    let supportsAware = WACapabilities.supportedFeatures.contains(.wifiAware)
+    var policy: String { awareBuild ? "Wi-Fi Aware 우선" : "SoftAP 비교" }
+    var connectionSummary: String {
+        guard simulated else { return pairing.summary }
+        if pairing.stage == .paired { return "모의 페어링 완료" }
+        return "모의 " + pairing.summary
+    }
+    var active: Bool { phase != .idle }
+    var canShoot: Bool { phase == .ready && code == nil && !reviewing && mayUseCamera }
+    var message: String {
+        switch phase {
+        case .idle: registering ? "Meta AI에서 등록을 완료하세요" : (registered ? "카메라 대기 중" : "안경 등록 필요")
+        case .permission: "카메라 권한 확인 중"
+        case .starting: "카메라 연결 중"
+        case .ready: "촬영 가능"
+        case .shooting: "사진 수신 중"
+        }
+    }
+
+    func start() {
+        guard !active, mayUseCamera, registered else { return }
+        issue = nil
+        startup = nil
+        pairing = CameraPairing(stage: awareBuild && supportsAware ? .waiting : .disabled)
+        phase = .permission
+        let token = generation
+        #if DEBUG
+        if simulated {
+            cameraPermission = "모의 허용"
+            phase = .starting
+            if takingDotPhoto {
+                pairing.stage = .noRequest
+                startTime = Date()
+                markReady()
+                return
+            }
+            pairing.stage = .prompt
+            code = "123456"
+            armTimeout(60, "모의 페어링 시간이 지났어요.")
+            return
+        }
+        #endif
+        requestCamera(token)
+    }
+
+    func markReady() {
+        guard phase == .starting else { return }
+        // A first frame can arrive while the user is still entering a code.
+        if code == nil { timeout?.cancel() }
+        startup = Date().timeIntervalSince(startTime)
+        phase = .ready
+        if pairing.stage == .waiting { pairing.stage = .noRequest }
+        if takingDotPhoto && canShoot { capture() }
+    }
+
+    func respondToPairing(confirm: Bool) {
+        guard code != nil, pairing.stage == .prompt else { return }
+        #if DEBUG
+        if simulated {
+            code = nil
+            pairing.choose(aware: confirm)
+            pairing.stage = confirm ? .paired : .cancelled
+            startTime = Date()
+            preview = mode == .preview ? Self.example() : nil
+            markReady()
+            return
+        }
+        #endif
+        guard let handle = pairingHandle else { return }
+        // iOS asks for this code after confirm(). Keep it visible until DAT finishes.
+        pairing.choose(aware: confirm)
+        if confirm { handle.confirm() } else { handle.cancel() }
+    }
+
+    func capture() {
+        guard canShoot else { return }
+        issue = nil
+        phase = .shooting
+        progress = 0
+        shotTime = .now
+        let token = generation
+        armTimeout(60, "사진을 받지 못했어요. 다시 연결해 주세요.")
+        #if DEBUG
+        if simulated {
+            sessionTasks.append(Task {
+                try? await Task.sleep(for: .milliseconds(400))
+                guard token == generation else { return }
+                receive(Self.example().jpegData(compressionQuality: 0.95) ?? Data(), token)
+            })
+            return
+        }
+        #endif
+        guard let camera else { fail("카메라에 다시 연결해 주세요."); return }
+        switch mode {
+        case .preview:
+            if !camera.stream.capturePhoto(format: .jpeg) {
+                fail("안경에서 촬영을 시작하지 못했어요. 착용 상태를 확인하세요.")
+            }
+        case .full: camera.photo.capturePhoto(resolution: .full, quality: .high)
+        }
+    }
+
+    func receive(_ data: Data, _ token: UUID) {
+        guard token == generation, phase == .shooting else { return }
+        let elapsed = shotTime.duration(to: .now) / .seconds(1)
+        guard let image = UIImage(data: data), image.size.width > 0 else {
+            fail("수신한 사진을 열 수 없어요. 다시 촬영해 주세요.")
+            return
+        }
+        timeout?.cancel()
+        let shot = Shot(image: image, data: data, elapsed: elapsed, simulated: simulated)
+        record(elapsed, data.count)
+        if let completion = forDot {
+            forDot = nil
+            stop()
+            completion(.success(shot))
+            return
+        }
+        latest = shot
+        phase = .ready
+        reviewing = true
+    }
+
+    func record(_ seconds: Double?, _ count: Int) {
+        measurements.insert(.init(mode: mode, time: seconds, bytes: count,
+                                  pairing: pairing, network: network.label), at: 0)
+        if measurements.count > 100 { measurements.removeLast() }
+    }
+
+    func armTimeout(_ seconds: Int, _ text: String) {
+        timeout?.cancel()
+        timeout = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
+            self?.fail(text)
+        }
+    }
+
+    func fail(_ text: String) {
+        if phase == .shooting { record(nil, 0) }
+        if takingDotPhoto { stop(dotError: text); return }
+        stop()
+        issue = text
+    }
+
+    func stop(dotError: String = "촬영을 취소했습니다.") {
+        generation = UUID()
+        timeout?.cancel()
+        sessionTasks.forEach { $0.cancel() }
+        sessionTasks.removeAll()
+        let old = listeners
+        listeners.removeAll()
+        Task { for token in old { await token.cancel() } }
+        if mode == .preview { camera?.stream.stop() } else { camera?.photo.stop() }
+        camera?.stop()
+        session?.stop()
+        camera = nil
+        session = nil
+        pairingHandle?.cancel()
+        pairingHandle = nil
+        pairing.stop()
+        code = nil
+        preview = nil
+        phase = .idle
+        if let previousMode { mode = previousMode; self.previousMode = nil }
+        let pending = forDot
+        forDot = nil
+        allowBackgroundShot = false
+        requestedGlassesID = nil
+        pending?(.failure(VoiceFailure(dotError)))
+    }
+
+    func save() async {
+        guard let shot = latest, !saving, savedID != shot.id else { return }
+        saving = true
+        defer { saving = false }
+        let auth = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        guard auth == .authorized || auth == .limited else {
+            issue = "설정에서 \(AppIdentity.name)의 사진 추가 권한을 허용하세요."
+            return
+        }
+        let bytes = shot.data
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                PHAssetCreationRequest.forAsset().addResource(with: .photo, data: bytes, options: nil)
+            }
+            savedID = shot.id
+        } catch { issue = "저장하지 못했어요. 사진 접근 권한과 저장 공간을 확인하세요." }
+    }
+
+    #if DEBUG
+    func useDemo(_ enabled: Bool) {
+        stop()
+        clearDeviceListener()
+        glassesID = nil
+        simulated = enabled
+        issue = nil
+        latest = nil
+        measurements = []
+        registering = false
+        cameraPermission = "확인 전"
+        pairing = CameraPairing()
+        if enabled {
+            registered = true
+            deviceName = "모의 안경"
+        } else {
+            registered = false
+            deviceName = nil
+            configure()
+        }
+    }
+
+    // A local test card. Never presented as a real glasses capture.
+    static func example() -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: 900, height: 1200), format: format).image { ctx in
+            let colors: [UIColor] = [.systemIndigo,.systemBlue,.systemTeal,.systemMint,.systemYellow,.systemOrange]
+            for (i, color) in colors.enumerated() {
+                color.setFill()
+                ctx.fill(CGRect(x: i * 150, y: 0, width: 150, height: 1200))
+            }
+            UIColor.black.withAlphaComponent(0.8).setFill()
+            ctx.cgContext.fillEllipse(in: CGRect(x: 155, y: 305, width: 590, height: 590))
+            for (text,y,sz) in [(AppIdentity.name,510,74),("모의 촬영",625,44)] {
+                let style: [NSAttributedString.Key:Any] = [.font:UIFont.boldSystemFont(ofSize:CGFloat(sz)),.foregroundColor:UIColor.white]
+                let w = (text as NSString).size(withAttributes:style).width
+                (text as NSString).draw(at: CGPoint(x:(900-w)/2,y:CGFloat(y)),withAttributes:style)
+            }
+        }
+    }
+    #endif
+}

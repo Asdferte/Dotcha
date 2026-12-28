@@ -1,0 +1,198 @@
+import SwiftUI
+
+struct VisualPanel: View {
+    enum Anchor: Hashable { case panel, question }
+    let call: DotCall
+    private var visual: VisualQuestion { call.visual }
+    let camera: CameraModel
+    let dot: PersonalDot
+    private var bluetooth: Bool { call.bluetooth }
+    @AppStorage("compactHints") private var compactHints = false
+    @State private var handsFreeConsent = false
+    @State private var permission = false
+    @FocusState.Binding var editing: Bool
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.scenePhase) private var scenePhase
+
+    private var actions: AnyLayout {
+        textSize >= .xxLarge ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if !visual.status.isEmpty && visual.phase != .delivered {
+                Label(visual.status, systemImage: "exclamationmark.circle")
+                    .foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+            }
+            if visual.handsFree {
+                handsFreeControls
+            } else {
+                if visual.phase == .ready {
+                    Button { handsFreeConsent = true } label: {
+                        Label("핸즈프리 켜기", systemImage: "eyeglasses").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered).controlSize(.large)
+                    .disabled(!bluetooth || !call.canListen || !camera.registered || camera.glassesID == nil || camera.simulated)
+                    if !bluetooth || !camera.registered || camera.glassesID == nil || camera.simulated {
+                        Text("등록한 안경과 Bluetooth 통화 오디오가 필요합니다.").foregroundStyle(.secondary)
+                    }
+                }
+                manualControls
+            }
+            if let arrival = visual.arrival {
+                let parts = [String(format: "수신 %.1f초", arrival),
+                             visual.delivered.map { String(format: "접수 %.1f초", $0) },
+                             visual.elapsed.map { String(format: "텍스트 %.1f초", $0) }]
+                Text(parts.compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .font(.subheadline).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(16)
+        .background(Color.surface, in: RoundedRectangle(cornerRadius: 22))
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { permission = false; handsFreeConsent = false }
+        }
+        .onChange(of: call.canListen) { _, allowed in
+            if !allowed { permission = false; handsFreeConsent = false }
+        }
+        .confirmationDialog("한국어 촬영 요청 한 번", isPresented: $permission, titleVisibility: .visible) {
+            Button("촬영 후 확인") { if call.canListen { visual.listen(camera: camera, sendOnce: false) } }
+            Button("이번 한 장 바로 보내기") { if call.canListen { visual.listen(camera: camera, sendOnce: true) } }
+            Button("취소", role: .cancel) {}
+        } message: {
+            Text("7초 동안 iPhone에서 요청을 인식합니다. ‘안경으로 유통기한 읽어 줘’처럼 말하세요. 바로 보내기를 선택하면 명확한 요청에 한해 사진 한 장과 인식한 문장을 \(dot.name)의 ChatGPT 대화로 보냅니다. 통화 음성은 계속 Dot에 전달됩니다.")
+        }
+        .confirmationDialog("이번 통화에서 핸즈프리 켜기", isPresented: $handsFreeConsent, titleVisibility: .visible) {
+            Button("잠금 중에도 켜기") {
+                visual.startHandsFree(camera, bluetooth: bluetooth, muted: !call.canListen)
+            }
+            Button("취소", role: .cancel) {}
+        } message: {
+            Text("잠금 중에도 iPhone이 한국어 요청을 인식합니다. ‘안경으로’ 또는 ‘안경 카메라로’ 명확히 요청하면 바로, ‘이거 뭐야?’는 확인음 뒤 ‘찍어 줘’라고 답하면 사진 한 장과 처음 질문을 \(dot.name)의 ChatGPT 대화에 보냅니다. 통화 음성은 계속 Dot에 전달됩니다. 음소거나 통화 종료 시 꺼집니다.")
+        }
+    }
+
+    private var handsFreeControls: some View {
+        VStack(spacing: 12) {
+            Label("핸즈프리 켜짐 · 잠금 중에도 사용", systemImage: "eyeglasses")
+                .font(.headline).foregroundStyle(Color.signal)
+            if visual.automatic != nil {
+                Text("리모컨 자동 시작 · 여기서 끄면 재발신에도 적용됩니다.").font(.caption)
+            }
+            if let pending = visual.pendingQuestion {
+                Label("한 장 찍어 보낼까요?", systemImage: "camera.fill")
+                    .font(.headline).foregroundStyle(Color.signal)
+                Text(verbatim: pending).privacySensitive()
+                Text("10초 안에 “찍어 줘”라고 말하세요.\n“취소”하거나 대답하지 않으면 찍지 않습니다.")
+                Button("이번 질문 취소") { visual.dismissConfirmation() }.buttonStyle(.bordered)
+            } else if visual.phase == .ready {
+                Label(visual.armed ? "한국어 요청 대기 중" : "다음 요청 준비 중", systemImage: "waveform")
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("바로 전송", systemImage: "camera").foregroundStyle(Color.signal)
+                    Text("“\(KoreanCommand.primary)”")
+                    if !compactHints {
+                        Label("목소리로 확인", systemImage: "waveform")
+                        .foregroundStyle(Color.signal).padding(.top, 3)
+                        Text("“이거 뭐야?” → 확인음 → “찍어 줘”")
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                Text("사진 한 장과 처음 질문을 \(dot.name)에게 보냅니다.")
+                    .foregroundStyle(.secondary).privacySensitive()
+                Text("대기 중 “핸즈프리 꺼 줘”로 종료").font(.caption)
+                if visual.sentCount > 0 {
+                    Text("접수 \(visual.sentCount)건 · " + (visual.attachmentConfirmed ? "최근 사진 첨부 확인" : "최근 사진 첨부 미확인"))
+                }
+            } else if visual.phase == .capturing {
+                ProgressView(camera.message)
+                if camera.progress > 0 { ProgressView(value: camera.progress) }
+            } else {
+                ProgressView(visual.phase == .posting ? "질문 전송 중" : "사진 업로드 중")
+            }
+            Button("핸즈프리 끄기") { visual.stopHandsFree() }.buttonStyle(.bordered).controlSize(.large)
+        }
+    }
+
+    @ViewBuilder private var manualControls: some View {
+        switch visual.phase {
+        case .ready:
+            actions {
+                Button { visual.capture(camera) } label: {
+                    Label("한 장 촬영", systemImage: "camera.fill").frame(maxWidth: .infinity)
+                }.buttonStyle(.borderedProminent).tint(.ink).foregroundStyle(Color.paper)
+                Button { permission = true } label: {
+                    Label("말로 요청", systemImage: "waveform").frame(maxWidth: .infinity)
+                }.buttonStyle(.bordered).disabled(!call.canListen)
+            }.controlSize(.large)
+            Text("촬영 후 사진과 질문을 확인하고 보내세요.").foregroundStyle(.secondary)
+        case .listening:
+            ProgressView("한국어 요청 듣는 중")
+            Text("“안경으로 유통기한 읽어 줘”")
+            Button("취소") { visual.cancel() }
+        case .clarify:
+            Text(visual.question).privacySensitive()
+            Text("안경으로 한 장 촬영할까요? 10초 후 취소됩니다.")
+            actions {
+                Button("취소") { visual.cancel() }.frame(minHeight: 44)
+                Button("촬영 후 확인") { visual.capture(camera, prompt: visual.question) }.buttonStyle(.bordered)
+            }.controlSize(.large)
+        case .capturing:
+            ProgressView(camera.message)
+            if camera.progress > 0 { ProgressView(value: camera.progress) }
+            Button("촬영 취소") { visual.cancel() }
+        case .review:
+            if let shot = visual.photo {
+                Image(uiImage: shot.image).resizable().scaledToFit().frame(maxHeight: 175)
+                    .clipShape(RoundedRectangle(cornerRadius: 14)).privacySensitive()
+                Text(shot.simulated ? "모의 사진 · 테스트용" : "안경 사진 한 장 · JPEG")
+                    .foregroundStyle(.secondary)
+                reviewControls(for: shot.id)
+            }
+        case .uploading, .posting:
+            ProgressView(visual.phase == .uploading ? "사진 업로드 중" : "질문 전송 중")
+            Button("전송 중단") { visual.interruptRequest() }
+        case .waiting, .delivered:
+            Label(visual.receiptLabel, systemImage: "checkmark.circle.fill").foregroundStyle(Color.signal)
+            if visual.phase == .waiting {
+                ProgressView("새 텍스트 확인 중")
+                Button("답변 확인 중단") { visual.finishWaiting() }
+            } else {
+                if !visual.status.isEmpty { Text(visual.status).foregroundStyle(.secondary) }
+                if let reply = visual.reply, let text = reply.text {
+                    Text(reply.linked == true ? "사진 질문에 대한 답변" : "전송 후 받은 Dot 메시지 · 질문과의 관련성 미확인")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: text).frame(maxWidth: .infinity, alignment: .leading).privacySensitive()
+                }
+                Button("새 사진 질문") { visual.cancel() }.buttonStyle(.bordered)
+            }
+        case .failed:
+            Button("닫기") { visual.cancel() }
+        }
+    }
+
+    @ViewBuilder private func reviewControls(for shotID: UUID) -> some View {
+        let visual = call.visual
+        let question = Binding(
+            get: { visual.photo?.id == shotID ? visual.question : "" },
+            set: { visual.updateQuestion($0, for: shotID) }
+        )
+        TextField("사진에 대해 질문하기", text: question, axis: .vertical)
+            .lineLimit(1...(editing && textSize.isAccessibilitySize ? 2 : 4))
+            .multilineTextAlignment(.leading).focused($editing).padding(12)
+            .background(Color.paper, in: RoundedRectangle(cornerRadius: 12))
+            .accessibilityHint(visual.questionIssue ?? "")
+            .accessibilityIdentifier("photoQuestion").privacySensitive().id(Anchor.question)
+        if let issue = visual.questionIssue {
+            Label(issue, systemImage: "exclamationmark.circle")
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        Text("이 사진과 질문을 \(dot.name)의 ChatGPT 대화에 보냅니다.")
+            .fixedSize(horizontal: false, vertical: true).privacySensitive()
+        actions {
+            Button { visual.discardReview(shotID) } label: {
+                Text("버리기").frame(maxWidth: .infinity)
+            }.buttonStyle(.bordered)
+            Button { visual.sendReview(shotID) } label: {
+                Text("한 장 보내기").frame(maxWidth: .infinity)
+            }.buttonStyle(.borderedProminent).tint(.ink).foregroundStyle(Color.paper).disabled(!visual.canSend)
+        }.controlSize(.large).disabled(scenePhase != .active)
+    }
+}
