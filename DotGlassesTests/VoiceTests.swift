@@ -989,6 +989,38 @@ extension VoiceTests {
         remote.disarm()
     }
 
+    func testShortcutStatusTracksOnlyShortcutResultsAcrossRelaunchAndClear() throws {
+        let name = "DotGlassesTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let log = StandbyLog(defaults: defaults)
+        log.record(.glasses, .ready, background: true)
+        XCTAssertEqual(log.shortcutStatus, .unknown)
+        log.record(.shortcut, .ready, background: true)
+        XCTAssertEqual(log.shortcutStatus, .ready)
+        defaults.removeObject(forKey: "lastStandbyShortcut.v1")
+        let migrated = StandbyLog(defaults: defaults)
+        XCTAssertEqual(migrated.shortcutStatus, .ready)
+        for index in 0..<21 {
+            migrated.record(.audio, .audio, background: true, at: .now.addingTimeInterval(Double(3 * index)))
+        }
+        XCTAssertFalse(migrated.entries.contains { $0.source == .shortcut })
+        let next = StandbyLog(defaults: defaults)
+        XCTAssertEqual(next.shortcutStatus, .ready)
+        next.record(.shortcut, .unlock, background: true)
+        next.record(.glasses, .ready, background: false)
+        XCTAssertEqual(next.shortcutStatus, .failed)
+        XCTAssertEqual(next.lastShortcut?.result, .unlock)
+        for result: StandbyLog.Result in [.disabled, .skipped, .waiting, .music, .different] {
+            next.record(.shortcut, result, background: true)
+            XCTAssertEqual(next.shortcutStatus, .deferred)
+            XCTAssertEqual(next.lastShortcut?.result, result)
+        }
+        next.clear()
+        XCTAssertEqual(next.shortcutStatus, .unknown)
+        XCTAssertNil(StandbyLog(defaults: defaults).lastShortcut)
+    }
+
     func testRecoveryHistoryAndAlertPolicy() throws {
         let name = "DotGlassesTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))

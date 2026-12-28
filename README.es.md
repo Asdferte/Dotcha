@@ -77,6 +77,8 @@ Al cargar tu Dot por primera vez se activa **Mando de gafas**. Al volver a inici
 
 ### Recuperar la espera sin abrir la app
 
+En los ajustes de Dotcha, toca **Conexión automática de las gafas → Configurar automatización en Atajos**. Sigue los pasos, abre Atajos con el botón y ve a Automatización. El historial muestra el último resultado del atajo, incluso si se ejecutó manualmente. No confirma que exista una automatización. Al borrar el historial también se borra el resultado.
+
 Tras actualizar, abre Dotcha una vez y escucha el tono de espera sin límite. En **Atajos → Automatización → + → Bluetooth**, elige tus gafas y selecciona la ejecución inmediata al conectarse. Añade **Restaurar el control de las gafas** de Dotcha y guarda la automatización.
 
 Solo hace falta configurarlo una vez. Si las gafas siguen conectadas al quitártelas, Dotcha depende de la señal de uso de Meta. Si iOS no activa la app o el bloqueo impide leer el Dot guardado, desbloquea el iPhone y abre Dotcha. Si apagaste el mando, se queda apagado. En los ajustes, **Historial de restauración del control** permite consultar y borrar los últimos 20 eventos. Los avisos de recuperación que requieren atención se limitan a uno cada 15 minutos.

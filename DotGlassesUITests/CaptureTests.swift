@@ -90,6 +90,29 @@ final class CaptureTests: XCTestCase {
         XCTAssertEqual(phone.label, "내 Dot 불러오기")
     }
 
+    func testAutomationSetupShowsStepsAndShortcutsLink() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-darkUI"]
+        launch(app)
+        let settings = app.buttons["preferences"]
+        XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 25))
+        settings.tap()
+        let setup = app.buttons["automationSetup"]
+        XCTAssertTrue(setup.wait(for: \.isHittable, toEqual: true, timeout: 12))
+        XCTAssertTrue(app.buttons["standbyHistory"].exists)
+        snapshot(app, "AutomationSettings")
+        setup.tap()
+        XCTAssertTrue(app.navigationBars["단축어 자동화 설정"].waitForExistence(timeout: 10))
+        let link = app.descendants(matching: .any)["openShortcuts"].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 10))
+        if !link.isHittable { app.swipeUp() }
+        XCTAssertTrue(link.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "안경 리모컨 복구")).firstMatch.exists)
+        snapshot(app, "AutomationGuide")
+        XCTAssertFalse(app.buttons["통화 종료"].exists)
+    }
+
     func testStandbyHistoryGuidesBluetoothAutomation() {
         continueAfterFailure = false
         let app = XCUIApplication()

@@ -51,8 +51,31 @@ import UserNotifications
         let result: Result
     }
 
+    // A shortcut can also be run manually. Its outcome does not prove that a
+    // Bluetooth automation is installed, or that the remote is still armed.
+    enum ShortcutStatus: Equatable {
+        case unknown, ready, failed, deferred
+
+        var label: String {
+            switch self {
+            case .unknown: tr("단축어 실행 기록 없음")
+            case .ready: tr("최근 복구 성공")
+            case .failed: tr("최근 복구 실패")
+            case .deferred: tr("최근 복구 보류")
+            }
+        }
+    }
+
+    var shortcutStatus: ShortcutStatus {
+        guard let result = lastShortcut?.result else { return .unknown }
+        if result == .ready { return .ready }
+        return result.needsAttention ? .failed : .deferred
+    }
+
     private let defaults: UserDefaults
     private let key = "standbyHistory.v1"
+    private let shortcutKey = "lastStandbyShortcut.v1"
+    private(set) var lastShortcut: Entry?
     private let alertID = "standbyRecovery"
     private(set) var entries: [Entry]
     private var lastAlert: Date?
@@ -61,19 +84,29 @@ import UserNotifications
     init(defaults: UserDefaults) {
         self.defaults = defaults
         entries = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? []
+        // Carry forward the most recent shortcut from builds that kept only the history.
+        lastShortcut = defaults.data(forKey: shortcutKey).flatMap { try? JSONDecoder().decode(Entry.self, from: $0) }
+            ?? entries.filter { $0.source == .shortcut }.max { $0.date < $1.date }
         lastAlert = defaults.object(forKey: alertID) as? Date
     }
 
     func record(_ source: Source, _ result: Result, background: Bool, at date: Date = .now) {
         if let last = entries.first, last.source == source, last.result == result,
            last.background == background, date.timeIntervalSince(last.date) < 2 { return }
-        entries.insert(Entry(id: UUID(), date: date, source: source, background: background, result: result), at: 0)
+        let entry = Entry(id: UUID(), date: date, source: source, background: background, result: result)
+        if source == .shortcut, date >= (lastShortcut?.date ?? .distantPast) { lastShortcut = entry }
+        if let lastShortcut, defaults.data(forKey: shortcutKey) == nil || source == .shortcut {
+            defaults.set(try? JSONEncoder().encode(lastShortcut), forKey: shortcutKey)
+        }
+        entries.insert(entry, at: 0)
         entries = Array(entries.prefix(20))
         defaults.set(try? JSONEncoder().encode(entries), forKey: key)
     }
 
     func clear() {
         entries.removeAll()
+        lastShortcut = nil
+        defaults.removeObject(forKey: shortcutKey)
         defaults.removeObject(forKey: key)
     }
 

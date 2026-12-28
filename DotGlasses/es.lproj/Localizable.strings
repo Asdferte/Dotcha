@@ -591,3 +591,17 @@
 "최근 20건" = "Últimos 20 eventos";
 "기록 지우기" = "Borrar historial";
 "리모컨 복구 기록" = "Historial de restauración del control";
+"단축어 실행 기록 없음" = "Sin ejecuciones del atajo";
+"최근 복구 성공" = "Última restauración correcta";
+"최근 복구 실패" = "Falló la última restauración";
+"최근 복구 보류" = "Última restauración aplazada";
+"안경 자동 연결" = "Conexión automática de las gafas";
+"단축어 자동화 설정" = "Configurar automatización en Atajos";
+"안경이 Bluetooth에 다시 연결되면 앱을 열지 않고 상시 대기를 복구합니다." = "Recupera la espera sin límite al reconectar las gafas por Bluetooth sin abrir la app.";
+"자동화 추가" = "Añade una automatización";
+"단축어 앱에서 ‘자동화’를 열고 + 버튼을 누르세요." = "En Atajos, abre Automatización y toca +.";
+"내 안경 선택" = "Selecciona tus gafas";
+"Bluetooth에서 안경을 선택하고 ‘연결될 때’와 ‘즉시 실행’을 선택하세요." = "En Bluetooth, elige tus gafas, selecciona la conexión y activa la ejecución inmediata.";
+"Dotcha의 ‘안경 리모컨 복구’ 동작을 추가하고 저장하세요. ‘안경 리모컨 준비’는 앱을 엽니다." = "Añade «Restaurar el control de las gafas» de Dotcha y guarda. «Preparar mando de gafas» abre la app.";
+"이미 자동화를 만들었다면 기존 동작을 교체하세요. 안경을 다시 연결한 뒤 복구 기록에서 결과를 확인할 수 있습니다." = "Si ya tienes una automatización, sustituye su acción. Vuelve a conectar las gafas y consulta el historial de restauración.";
+"설정 화면에는 마지막 단축어 실행 결과가 표시됩니다. 직접 실행한 경우도 포함되며 자동화 등록 여부는 확인할 수 없습니다." = "Los ajustes muestran el último resultado del atajo, incluidas las ejecuciones manuales. Dotcha no puede comprobar si guardaste una automatización.";

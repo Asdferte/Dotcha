@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 
 enum CueVolume: Int, CaseIterable {
@@ -134,6 +135,99 @@ struct PhotoSizePicker: View {
     }
 }
 
+private struct AutomationGuide: View {
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                VStack(spacing: 10) {
+                    Image(systemName: "eyeglasses")
+                        .font(.system(size: 36, weight: .medium))
+                        .frame(width: 84, height: 64)
+                        .foregroundStyle(Color.signal)
+                        .background(Color.signal.opacity(0.12), in: RoundedRectangle(cornerRadius: 20))
+                        .accessibilityHidden(true)
+                    Text(tr("안경 자동 연결")).font(.title2.bold())
+                    Text(tr("안경이 Bluetooth에 다시 연결되면 앱을 열지 않고 상시 대기를 복구합니다."))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }.multilineTextAlignment(.center)
+                VStack(alignment: .leading, spacing: 20) {
+                    step(1, tr("자동화 추가"), tr("단축어 앱에서 ‘자동화’를 열고 + 버튼을 누르세요."))
+                    step(2, tr("내 안경 선택"), tr("Bluetooth에서 안경을 선택하고 ‘연결될 때’와 ‘즉시 실행’을 선택하세요."))
+                    step(3, tr("안경 리모컨 복구"), tr("Dotcha의 ‘안경 리모컨 복구’ 동작을 추가하고 저장하세요. ‘안경 리모컨 준비’는 앱을 엽니다."))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
+                ShortcutsLink()
+                    .shortcutsLinkStyle(.automatic)
+                    .accessibilityIdentifier("openShortcuts")
+                Text(tr("이미 자동화를 만들었다면 기존 동작을 교체하세요. 안경을 다시 연결한 뒤 복구 기록에서 결과를 확인할 수 있습니다."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(20)
+            .frame(maxWidth: 540)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+        .navigationTitle(tr("단축어 자동화 설정"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func step(_ number: Int, _ title: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "\(number).circle.fill")
+                .font(.title2).foregroundStyle(Color.signal).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(.headline)
+                Text(text).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct AutomationSection: View {
+    let log: StandbyLog
+
+    @ViewBuilder private var statusIcon: some View {
+        switch log.shortcutStatus {
+        case .unknown: Image(systemName: "clock").foregroundStyle(.secondary)
+        case .ready: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+        case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        case .deferred: Image(systemName: "pause.circle").foregroundStyle(.secondary)
+        }
+    }
+
+    var body: some View {
+        Section {
+            NavigationLink {
+                AutomationGuide()
+            } label: {
+                Label(tr("단축어 자동화 설정"), systemImage: "square.stack.3d.up.fill")
+            }.accessibilityIdentifier("automationSetup")
+            NavigationLink {
+                StandbyHistoryView(log: log)
+            } label: {
+                Label {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(tr("리모컨 복구 기록"))
+                        Text(log.shortcutStatus.label).font(.subheadline).foregroundStyle(.secondary)
+                        if let entry = log.lastShortcut {
+                            if entry.result != .ready {
+                                Text(entry.result.label).font(.footnote).foregroundStyle(.secondary)
+                            }
+                            Text(entry.date, format: .dateTime.month().day().hour().minute())
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }.fixedSize(horizontal: false, vertical: true)
+                } icon: { statusIcon }
+            }.accessibilityIdentifier("standbyHistory")
+        } header: { Text(tr("안경 자동 연결")) }
+    }
+}
+
 private struct StandbyHistoryView: View {
     let log: StandbyLog
 
@@ -155,8 +249,10 @@ private struct StandbyHistoryView: View {
                             .monospacedDigit()
                     }.font(.subheadline).foregroundStyle(.secondary)
                 }
-            } header: { Text(tr("최근 20건")) }
-            if !log.entries.isEmpty {
+            } header: { Text(tr("최근 20건")) } footer: {
+                Text(tr("설정 화면에는 마지막 단축어 실행 결과가 표시됩니다. 직접 실행한 경우도 포함되며 자동화 등록 여부는 확인할 수 없습니다."))
+            }
+            if !log.entries.isEmpty || log.lastShortcut != nil {
                 Button(tr("기록 지우기"), role: .destructive) { log.clear() }
             }
         }.navigationTitle(tr("리모컨 복구 기록"))
@@ -178,14 +274,10 @@ struct PreferencesView: View {
                     StandbyLengthPicker(remote: remote)
                     if remote.standbyLength == .unlimited { StandbyNotice() }
                     Toggle(tr("대기 안내음 작게"), isOn: $quietStandby).tint(.green)
-                    NavigationLink {
-                        StandbyHistoryView(log: remote.recoveryLog)
-                    } label: {
-                        Label(tr("리모컨 복구 기록"), systemImage: "clock.arrow.circlepath")
-                    }.accessibilityIdentifier("standbyHistory")
                 } header: { Text(tr("안경 리모컨")) } footer: {
                     Text(tr("다음 대기부터 적용됩니다. 리모컨을 직접 끄면 재착용하거나 앱을 다시 열어도 꺼져 있습니다. 핸즈프리 자동 시작은 별도로 허용하세요."))
                 }
+                AutomationSection(log: remote.recoveryLog)
                 Section {
                     PhotoSizePicker(selection: $metrics.size, segmented: false)
                     Picker(tr("통화 중 안내음"), selection: $volume) {

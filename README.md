@@ -159,6 +159,10 @@ In Apple Shortcuts, **Call Dot** calls the last selected Dot and **Prepare glass
 
 ### Restore standby without opening the app
 
+Open **Settings → Auto-connect glasses → Set up Shortcuts automation**. Follow the illustrated steps, use the button to open Shortcuts and switch to the Automation tab.
+
+**Remote recovery history** shows the latest shortcut run, including its time and any reason for deferral. Manual runs count too, so success doesn’t confirm that an automation was saved. The latest shortcut result stays visible even after 20 other events. Clearing history also clears this result.
+
 1. After updating, open Dotcha once, choose **No limit** and listen for the ready tone on your glasses. Allow notifications for recovery failures.
 2. In iPhone **Shortcuts → Automation → + → Bluetooth**, select your glasses, **Is Connected** and **Run Immediately**.
 3. Add Dotcha’s **Restore glasses remote** action and save. Replace any existing **Prepare glasses remote** action in that automation. The original action opens the app and explicitly turns the remote on.
