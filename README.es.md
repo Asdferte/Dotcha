@@ -1,8 +1,10 @@
-# DotSpecs
+# Dotcha
+
+**Your Dot just got eyes.**
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · **Español**
 
-DotSpecs te permite llamar a tu Dot personal de ChatGPT desde unas Ray-Ban Meta. Durante la llamada puedes hacer una foto, enviarla con una pregunta al mismo chat y escuchar la respuesta por las gafas. También puedes llamar solo con el iPhone o usar la cámara de las gafas sin iniciar sesión.
+Dotcha te permite llamar a tu Dot personal de ChatGPT desde unas Ray-Ban Meta. Durante la llamada puedes hacer una foto, enviarla con una pregunta al mismo chat y escuchar la respuesta por las gafas. También puedes llamar solo con el iPhone o usar la cámara de las gafas sin iniciar sesión.
 
 | Inicio | Llamada | Revisión de la foto |
 | :---: | :---: | :---: |
@@ -10,11 +12,11 @@ DotSpecs te permite llamar a tu Dot personal de ChatGPT desde unas Ray-Ban Meta.
 
 *Capturas del simulador de iOS con gafas simuladas y datos de ejemplo.*
 
-> DotSpecs es un proyecto independiente y experimental. Las llamadas y las preguntas con foto utilizan interfaces web no oficiales de ChatGPT que pueden cambiar o dejar de funcionar. Necesitas conexión a internet y una cuenta con llamadas habilitadas para tu Dot personal. Puedes usar tu sesión de ChatGPT sin una clave de la API de OpenAI.
+> Dotcha es un proyecto independiente y experimental. Las llamadas y las preguntas con foto utilizan interfaces web no oficiales de ChatGPT que pueden cambiar o dejar de funcionar. Necesitas conexión a internet y una cuenta con llamadas habilitadas para tu Dot personal. Puedes usar tu sesión de ChatGPT sin una clave de la API de OpenAI.
 
 ## Idioma
 
-DotSpecs utiliza el primer idioma compatible de la lista de preferencias del iPhone. Admite inglés, coreano, japonés, chino simplificado y español. El inglés es el idioma predeterminado. Para cambiar la interfaz y las órdenes de cámara, abre **Ajustes → Apps → DotSpecs → Idioma**. Si la opción no aparece, añade otro idioma en **Ajustes → General → Idioma y región**. ChatGPT y Meta AI tienen sus propios ajustes de idioma.
+Dotcha utiliza el primer idioma compatible de la lista de preferencias del iPhone. Admite inglés, coreano, japonés, chino simplificado y español. El inglés es el idioma predeterminado. Para cambiar la interfaz y las órdenes de cámara, abre **Ajustes → Apps → Dotcha → Idioma**. Si la opción no aparece, añade otro idioma en **Ajustes → General → Idioma y región**. ChatGPT y Meta AI tienen sus propios ajustes de idioma.
 
 ## Instalación
 
@@ -35,23 +37,23 @@ open DotGlasses.xcodeproj
 ## Conecta las gafas y haz una foto
 
 1. Ponte las gafas, activa Bluetooth y Wi-Fi y enlázalas en Meta AI. Sigue la [guía de Meta](https://wearables.developer.meta.com/docs/develop/) para registrarte, dar de alta la app y vincular tu cuenta cuando se solicite. Activa el modo de desarrollador de las gafas en Meta AI. Es independiente del que activaste en el iPhone.
-2. En DotSpecs, toca **Registrar gafas en Meta AI**, autoriza la conexión y vuelve a la app. Si ya ves **Conectar cámara**, continúa.
+2. En Dotcha, toca **Registrar gafas en Meta AI**, autoriza la conexión y vuelve a la app. Si ya ves **Conectar cámara**, continúa.
 3. Con la pantalla desbloqueada, elige **Vista previa** y toca **Conectar cámara**. Autoriza el acceso a Bluetooth, la red local y la cámara de las gafas. Si aparece un código de Wi-Fi Aware, toca **Continuar** e introdúcelo cuando iOS lo pida.
 4. Cuando veas **Cámara lista**, pulsa el disparador. Toca **Guardar en Fotos** para conservar el original. La cámara por sí sola no envía fotos a ChatGPT. Antes de llamar, cierra la foto y detén la cámara con el botón inferior derecho.
 
 ## Llama a Dot y pregunta por una foto
 
 <details>
-<summary>Ver las pantallas de inicio de sesión y selección de Dot</summary>
+<summary>Ver las pantallas de inicio de sesión y llamada</summary>
 
-| Iniciar sesión | Elegir un Dot | Antes de llamar |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/es/sign-in.png" width="240" alt="Iniciar sesión"> | <img src="docs/screenshots/es/choose-dot.png" width="240" alt="Elegir un Dot"> | <img src="docs/screenshots/es/ready.png" width="240" alt="Antes de llamar"> |
+| Iniciar sesión | Antes de llamar |
+| :---: | :---: |
+| <img src="docs/screenshots/es/sign-in.png" width="240" alt="Iniciar sesión"> | <img src="docs/screenshots/es/ready.png" width="240" alt="Antes de llamar"> |
 
 </details>
 
-1. Toca **Abrir llamadas de Dot → Iniciar sesión en ChatGPT**. Comprueba la dirección, inicia sesión y espera a que termine de cargar `chatgpt.com`. Toca **Cargar mis Dots**. Si hay nombres repetidos, compara los seis últimos caracteres del identificador de conversación.
-2. Selecciona las gafas como salida de audio del iPhone. Toca **Iniciar llamada** y permite el acceso al micrófono. Cuando veas **En llamada**, comprueba dónde se oye el sonido. Usa el micrófono para silenciarte y el teléfono rojo para colgar.
+1. Toca **Iniciar sesión en ChatGPT**. Comprueba la dirección, inicia sesión y espera a que termine de cargar `chatgpt.com`. Toca **Cargar mi Dot**. Después, toca **Abrir llamadas con [nombre]**.
+2. Selecciona las gafas como salida de audio del iPhone. Toca **Llamar a [nombre]** y permite el acceso al micrófono. Cuando veas **En llamada**, comprueba dónde se oye el sonido. Usa el micrófono para silenciarte y el teléfono rojo para colgar.
 3. Escribe un número en un papel. Durante la llamada, toca **Hacer foto**, escribe «¿Qué número ves?» y elige **Enviar foto** o **Descartar**. Si sales de la app antes de confirmar, se borra la vista previa. **Mensaje aceptado** indica que el servicio recibió el mensaje. Escucha la respuesta o consulta el chat para comprobar el resultado.
 4. Para una sola petición hablada, toca **Preguntar por voz** y elige **Revisar antes** o **Enviar esta foto ya**. Di «Mira con mis gafas» en los siguientes siete segundos.
 
@@ -67,7 +69,7 @@ Durante una llamada con las gafas registradas, activa el micrófono y toca **Act
 
 Un tono corto indica que se ha pedido la foto y dos que se ha aceptado el mensaje. El iPhone reconoce las órdenes en el dispositivo y puede reaccionar a voces cercanas. El audio de la llamada sigue llegando a Dot. Silenciar el micrófono o colgar detiene el modo manos libres.
 
-Después de una primera llamada, detén otras reproducciones y selecciona las gafas como salida de audio. Elige 10, 30 o 60 minutos y activa **Mando de gafas**. Si quieres, habilita **Inicio automático de manos libres** para esas gafas y ese Dot. Dos toques llaman y otros dos cuelgan. Espera un tono largo y uno corto antes de volver a llamar. Durante la espera, tres toques alternan entre espera continua y una sola llamada. **El botón de pista siguiente del centro de control también puede llamar.** Apaga el mando antes de reproducir música o vídeo.
+Después de una primera llamada, detén otras reproducciones y selecciona las gafas como salida de audio. Elige 10, 30 o 60 minutos o Sin límite y activa **Mando de gafas**. Si quieres, habilita **Inicio automático de manos libres** para esas gafas y ese Dot. Dos toques llaman y otros dos cuelgan. Espera un tono largo y uno corto antes de volver a llamar. Durante la espera, tres toques alternan entre espera continua y una sola llamada. **El botón de pista siguiente del centro de control también puede llamar.** Apaga el mando antes de reproducir música o vídeo.
 
 ## Ajustes, problemas y privacidad
 

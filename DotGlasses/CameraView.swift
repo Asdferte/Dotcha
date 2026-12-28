@@ -1,4 +1,6 @@
 import SwiftUI
+import UserNotifications
+import WebKit
 
 extension Color {
     static let ink = Color(uiColor: .label)
@@ -25,22 +27,42 @@ struct CameraView: View {
     @State private var preferences = false
     @State private var diagnostics = false
     @State private var voice = false
+    @State private var connecting = false
+    @State private var hasSavedDot = SavedDot.load() != nil
+    @Environment(\.scenePhase) private var scenePhase
     @State private var account = VoiceAccount()
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.openURL) private var openURL
     var body: some View {
         VStack(spacing: 16) {
             HStack {
-                Button { diagnostics = true } label: { ToolbarIcon(symbol: "eyeglasses") }
-                    .accessibilityLabel(tr("연결 진단"))
+                if connecting {
+                    Button {
+                        account.browser.web?.endEditing(true)
+                        connecting = false
+                    } label: { ToolbarIcon(symbol: "chevron.left") }
+                        .disabled(account.busy).accessibilityLabel(tr("닫기"))
+                } else {
+                    Button { diagnostics = true } label: { ToolbarIcon(symbol: "eyeglasses") }
+                        .accessibilityLabel(tr("연결 진단"))
+                }
                 Spacer()
-                Text(AppIdentity.name).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-                    .accessibilityAddTraits(.isHeader)
+                VStack(spacing: 2) {
+                    Text(AppIdentity.name).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                        .accessibilityAddTraits(.isHeader)
+                    if !model.active && !connecting {
+                        Text(verbatim: AppIdentity.slogan)
+                            .font(.caption).foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                }
                 Spacer()
                 Button { preferences = true } label: { ToolbarIcon(symbol: "gearshape") }
                     .accessibilityLabel(tr("사용 설정")).accessibilityIdentifier("preferences")
             }.buttonStyle(.plain)
-            if model.active {
+            if connecting && !voice {
+                homeConnection
+            } else if model.active {
                 Finder(model: model)
                 cameraStatus
                 controls
@@ -51,6 +73,26 @@ struct CameraView: View {
         .padding(.horizontal, 18).padding(.vertical, 12)
         .background(Color.paper.ignoresSafeArea())
         .tint(.ink)
+        .onChange(of: account.selected) { _, dot in
+            if dot != nil { connecting = false }
+            hasSavedDot = SavedDot.load() != nil
+        }
+        .onChange(of: voice) { _, presented in
+            if !presented { hasSavedDot = SavedDot.load() != nil }
+        }
+        .onChange(of: account.remote.armed && scenePhase == .active) { _, active in
+            if active {
+                Task { try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
+            guard account.remote.armed || account.remote.pendingReturn != nil else { return }
+            let content = UNMutableNotificationContent()
+            content.title = AppIdentity.name
+            content.body = tr("안경 리모컨 대기가 종료됐어요. 앱을 다시 열고 리모컨을 켠 뒤 백그라운드에 유지해 주세요.")
+            let request = UNNotificationRequest(identifier: "remoteStopped", content: content, trigger: nil)
+            UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+        }
         .task(id: VoiceLaunch.shared.pending?.id) {
             let launch = VoiceLaunch.shared
             guard let request = launch.pending else { return }
@@ -62,6 +104,7 @@ struct CameraView: View {
             guard ContinuousClock.now < request.deadline, !model.active, !model.registering,
                   !model.reviewing, !diagnostics, !preferences, model.issue == nil, !account.busy,
                   !account.call.busy, account.request == nil else { return }
+            connecting = false
             account.request = request
             voice = true
         }
@@ -100,6 +143,75 @@ struct CameraView: View {
         }
     }
 
+    private var opensDialer: Bool {
+        #if DEBUG && targetEnvironment(simulator)
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-mockDialer") || args.contains("-previewLogin") { return true }
+        #endif
+        return account.selected != nil && !account.browser.needsLogin
+    }
+
+    private var homeAction: String {
+        if let name = account.connectedName { return tr("%@ 통화 열기", name) }
+        if opensDialer { return tr("Dot 통화 열기") }
+        if account.browser.needsLogin { return tr("ChatGPT 다시 로그인") }
+        if hasSavedDot || account.browser.origin == "chatgpt.com" { return tr("내 Dot 불러오기") }
+        return tr("ChatGPT 로그인 열기")
+    }
+
+    private func connect() {
+        if opensDialer { voice = true; return }
+        connecting = true
+        account.notice = nil
+        let browser = account.browser
+        #if DEBUG && targetEnvironment(simulator)
+        if model.simulated { return }
+        #endif
+        if browser.needsLogin {
+            account.reset(clear: false)
+        } else if hasSavedDot && browser.web == nil {
+            let request = VoiceRequest(action: .open)
+            account.request = request
+            Task { await account.launch(request) }
+        } else if browser.web == nil {
+            browser.open()
+        } else if browser.origin == "chatgpt.com" {
+            account.find()
+        }
+    }
+
+    @ViewBuilder private var homeConnection: some View {
+        let browser = account.browser
+        if account.request != nil {
+            if let web = browser.web {
+                LoginPage(view: web).frame(height: 1).opacity(0).accessibilityHidden(true).allowsHitTesting(false)
+            }
+            Spacer()
+            ProgressView(tr("최근 Dot 확인 중"))
+            Button(tr("취소")) { account.request = nil }
+            Spacer()
+        } else if let web = browser.web {
+            LoginFrame(presented: true, origin: browser.origin, loading: browser.loading,
+                       busy: account.busy, issue: browser.issue ?? account.notice,
+                       retry: { account.notice = nil; browser.open() },
+                       fetch: account.find, dismissKeyboard: { web.endEditing(true) }) {
+                LoginPage(view: web)
+            }
+        } else {
+            #if DEBUG && targetEnvironment(simulator)
+            LoginFrame(presented: true, origin: "chatgpt.com", loading: false, busy: false,
+                       issue: nil, retry: {}, fetch: {
+                account.selected = PersonalDot(workspace: "demo", id: "one", thread: "DEMO01", name: tr("루나"))
+            }, dismissKeyboard: {}) {
+                Text(tr("시뮬레이터 · 계정 연결 없이 화면 테스트"))
+            }
+            #else
+            Spacer()
+            Button(tr("다시 열기")) { browser.open() }.buttonStyle(Primary())
+            #endif
+        }
+    }
+
     @ViewBuilder private var home: some View {
         GeometryReader { proxy in
             ScrollView {
@@ -108,9 +220,10 @@ struct CameraView: View {
                     DotAvatar(size: textSize.isAccessibilitySize ? 96 : min(228, max(144, proxy.size.height * 0.36)))
                         .padding(.bottom, 4)
                     VStack(spacing: 8) {
-                        Text(account.browser.needsLogin ? tr("ChatGPT 연결 확인") : account.selected?.name ?? tr("내 Dot과 통화하기"))
+                        Text(account.browser.needsLogin ? tr("ChatGPT 연결 확인") : account.connectedName ?? tr("내 Dot과 통화하기"))
                             .font(.title.weight(.semibold)).privacySensitive()
-                        Text(account.browser.needsLogin ? tr("통화 화면에서 로그인을 마쳐 주세요.") : tr("안경으로 보고, Dot에게 물어보세요."))
+                        Text(account.browser.needsLogin ? tr("ChatGPT에 로그인한 뒤 내 Dot을 불러오세요.") : tr("안경으로 보고, %@에게 물어보세요.", account.connectedName ?? "Dot"))
+                            .privacySensitive()
                             .font(.body).foregroundStyle(.secondary)
                     }.multilineTextAlignment(.center)
                     GlassesStatus(model: model)
@@ -120,10 +233,15 @@ struct CameraView: View {
                 .frame(minHeight: proxy.size.height)
             }.scrollIndicators(.hidden)
         }
-        Button { voice = true } label: {
-            Label(tr("Dot 통화 열기"), systemImage: "waveform")
+        if !opensDialer && account.browser.web == nil && !hasSavedDot {
+            Text(tr("%@는 ChatGPT에 연결하는 비공식 앱입니다.", AppIdentity.name))
+                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+        Button(action: connect) {
+            Label(homeAction, systemImage: opensDialer ? "waveform" : "person.crop.circle")
+                .privacySensitive().lineLimit(2).minimumScaleFactor(0.8)
         }.buttonStyle(Primary()).accessibilityIdentifier("dotVoice")
-            .disabled(model.registering)
+            .disabled(model.registering || account.busy)
     }
 
     private var cameraButton: some View {

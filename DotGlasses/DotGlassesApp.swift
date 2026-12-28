@@ -1,7 +1,8 @@
 import SwiftUI
 
 enum AppIdentity {
-    static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "DotSpecs"
+    static let slogan = "Your Dot just got eyes."
+    static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Dotcha"
 }
 
 @main

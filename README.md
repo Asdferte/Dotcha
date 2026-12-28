@@ -1,4 +1,6 @@
-# DotSpecs
+# Dotcha
+
+**Your Dot just got eyes.**
 
 **English** · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [Español](README.es.md)
 
@@ -8,21 +10,21 @@ Call your personal ChatGPT Dot from Ray-Ban Meta glasses. During a call, you can
 
 | Home | Voice call | Photo review |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/en/home.png" width="260" alt="DotSpecs home screen with a cloud wearing round glasses, camera controls and the call button"> | <img src="docs/screenshots/en/call.png" width="260" alt="Active call with mute, end call and glasses controls"> | <img src="docs/screenshots/en/review.png" width="260" alt="A sample photo and an editable question during a call"> |
+| <img src="docs/screenshots/en/home.png" width="260" alt="Dotcha home screen with a cloud wearing round glasses, camera controls and the call button"> | <img src="docs/screenshots/en/call.png" width="260" alt="Active call with mute, end call and glasses controls"> | <img src="docs/screenshots/en/review.png" width="260" alt="A sample photo and an editable question during a call"> |
 
 *These iOS Simulator screenshots use mock glasses and sample data.*
 
 ## Language
 
-DotSpecs follows your iPhone’s preferred supported language and defaults to English. It also supports Korean, Japanese, Simplified Chinese and Spanish. To choose a language just for DotSpecs, open **Settings → Apps → DotSpecs → Language**. If the option is missing, add another language under **Settings → General → Language & Region** first.
+Dotcha follows your iPhone’s preferred supported language and defaults to English. It also supports Korean, Japanese, Simplified Chinese and Spanish. To choose a language just for Dotcha, open **Settings → Apps → Dotcha → Language**. If the option is missing, add another language under **Settings → General → Language & Region** first.
 
 The app language also selects the camera commands. ChatGPT and Meta AI have their own language settings. On-device speech recognition depends on your iPhone and installed language resources. You can always use the shutter and type a question during a call.
 
-> **Experimental integration.** DotSpecs is an independent project. Dot calls and photo questions use unofficial ChatGPT web interfaces that may change or be unavailable for your account. You need access to a personal Dot with calling enabled. DotSpecs uses your existing ChatGPT session and requires no separate OpenAI API key.
+> **Experimental integration.** Dotcha is an independent project. Dot calls and photo questions use unofficial ChatGPT web interfaces that may change or be unavailable for your account. You need access to a personal Dot with calling enabled. Dotcha uses your existing ChatGPT session and requires no separate OpenAI API key.
 
 ## Install
 
-Build from source with Xcode. The installed app is named **DotSpecs**. The Xcode project and default scheme are both named **DotGlasses**.
+Build from source with Xcode. The installed app is named **Dotcha**. The Xcode project and default scheme are both named **DotGlasses**.
 
 | What you want to try | What you need |
 | --- | --- |
@@ -74,7 +76,7 @@ Apple’s Developer Mode lets the iPhone run your build. **Meta’s developer mo
 
 1. Pair the glasses with the Meta AI app on your iPhone. Wear them, turn on Wi-Fi and Bluetooth, and verify that the glasses appear connected in Meta AI.
 2. Follow the [Meta Wearables Developer Center setup](https://wearables.developer.meta.com/docs/develop/) for your account. Complete developer registration, app setup and Meta AI account linking if prompted. Enable developer mode for the glasses in Meta AI.
-3. In DotSpecs, tap **Register glasses in Meta AI**. Approve the connection in Meta AI and return to DotSpecs. If **Connect camera** is already visible, registration is complete.
+3. In Dotcha, tap **Register glasses in Meta AI**. Approve the connection in Meta AI and return to Dotcha. If **Connect camera** is already visible, registration is complete.
 4. Choose **Preview** next to **Connect camera**, then tap the camera button. Allow Bluetooth, local network and glasses camera access when prompted. Keep the phone unlocked for initial pairing.
 5. If a Wi-Fi Aware code appears, tap **Continue** and enter the code when iOS asks. A previously paired device may skip this step.
 6. When **Ready to shoot** appears, press the round shutter. Tap **Save to Photos** to keep the original. Close the preview with **×**, then tap the stop button at the lower right before starting a call.
@@ -85,18 +87,18 @@ The standalone camera keeps the latest shot in memory and does not send it to Ch
 
 You can try this step without glasses. To hear the call through the glasses, select them as the iPhone’s Bluetooth audio output first.
 
-1. On the home screen, tap **Open Dot calls**, then **Sign in to ChatGPT**.
-2. Check the website address and sign in with the account that owns your Dot. Once you return to `chatgpt.com` and the page finishes loading, tap **Load my Dots**. Tap **Done** beside the address if the keyboard covers the button.
-3. Select the Dot you want. If names repeat, compare the last six characters of the conversation ID. With only one Dot, the app opens the call screen directly.
-4. Check the displayed name, tap **Start call** and allow microphone access. Wait for **In call**. Confirm the audio route before speaking. Sound can come from the iPhone until Bluetooth is ready.
+1. On the home screen, tap **Sign in to ChatGPT**.
+2. Check the website address and sign in with the account that owns your Dot. Once you return to `chatgpt.com` and the page finishes loading, tap **Load my Dot**. Tap **Done** beside the address if the keyboard covers the button.
+3. Once your Dot’s name appears, tap **Open calls with [name]**.
+4. Check the displayed name, tap **Call [name]** and allow microphone access. Wait for **In call**. Confirm the audio route before speaking. Sound can come from the iPhone until Bluetooth is ready.
 5. Tap the microphone to mute or unmute. Tap the red phone button to end. Returning to the app with a remembered Dot does not place a call by itself.
 
 <details>
-<summary>See the sign-in and Dot selection screens</summary>
+<summary>See the sign-in and call screens</summary>
 
-| Open sign-in | Choose a Dot | Ready to call |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/en/sign-in.png" width="240" alt="Sign-in introduction with the ChatGPT button at the bottom"> | <img src="docs/screenshots/en/choose-dot.png" width="240" alt="Two sample Dots with different conversation identifiers"> | <img src="docs/screenshots/en/ready.png" width="240" alt="Selected Dot, glasses remote switch and start call button"> |
+| Open sign-in | Ready to call |
+| :---: | :---: |
+| <img src="docs/screenshots/en/sign-in.png" width="240" alt="Dotcha home before signing in"> | <img src="docs/screenshots/en/ready.png" width="240" alt="Your Dot, glasses remote switch and call button"> |
 
 </details>
 
@@ -131,10 +133,12 @@ The phone recognizes camera commands on-device while the call continues to trans
 ### Call and redial from the glasses
 
 1. Complete one normal call first. For automatic hands-free, enable it during that call once to grant speech recognition access.
-2. End the call, stop other media and select the glasses in the iPhone audio output picker. On the Dot call screen, choose **10, 30 or 60 minutes**, then enable **Glasses remote**. Verify the device name. The default is **Continuous standby**.
+2. End the call, stop other media and select the glasses in the iPhone audio output picker. On the Dot call screen, choose **10, 30 or 60 minutes** or **No limit**, then enable **Glasses remote**. Verify the device name. The default is **Continuous standby**.
 3. If you want photo commands to work as soon as a remote call connects, enable **Auto-start hands-free** → **Allow for standby and redials**. This permission applies only to remote calls with the same glasses and Dot.
 4. Lock the phone. **Double-tap** the glasses to call. Double-tap again to hang up. Wait for the long–short standby tone before redialing.
 5. **Triple-tap during standby** to switch between **Continuous standby** and **One call**. Continuous standby also resumes after an app-initiated call if the remote was already on.
+
+**No limit** removes the standby timer. Keep Dotcha in the background. If you allow notifications and iOS notifies the app before termination, Dotcha can remind you to reopen it. Force-quitting a suspended app can prevent that reminder.
 
 The remote uses iOS media commands. **Next Track in Control Center can also place a call.** Turn the remote off before playing music or video. The camera and microphone stay off during standby. Starting a call alone does not take a photo.
 
@@ -161,8 +165,8 @@ In Apple Shortcuts, **Call Dot** calls the last selected Dot and **Prepare glass
 | --- | --- |
 | Xcode cannot sign the app | Verify the team ID, unique bundle ID and automatic signing. For a Wi-Fi Aware profile error, try the SoftAP scheme. |
 | Glasses do not appear | Check pairing in Meta AI, glasses developer mode, Bluetooth access and battery. Wear the glasses with both arms open. |
-| The camera fails to connect | Allow Local Network in iPhone Settings → Apps → DotSpecs. Stop the camera, select Preview and retry. |
-| Login expires or no Dot appears | Use **Sign in to ChatGPT again**. Wait for the page to return to chatgpt.com, then load your Dots. Verify the account and calling access in ChatGPT. |
+| The camera fails to connect | Allow Local Network in iPhone Settings → Apps → Dotcha. Stop the camera, select Preview and retry. |
+| Login expires or no Dot appears | Use **Sign in to ChatGPT again**. Wait for the page to return to chatgpt.com, then load your Dot. Verify the account and calling access in ChatGPT. |
 | **Open microphone settings** appears | Open microphone settings, allow access and return. Tap Start call when ready. The app does not redial automatically. |
 | Hands-free is unavailable | Check that you have registered real glasses, connected Bluetooth call audio, enabled on-device speech recognition for the app language and unmuted the microphone. |
 | The next double-tap plays other media | Stop the other app, select the glasses as audio output, check **Remote recovery** and enable the remote again if needed. |
@@ -171,7 +175,7 @@ In Apple Shortcuts, **Call Dot** calls the last selected Dot and **Prepare glass
 
 ## Privacy and account data
 
-DotSpecs keeps sign-in state in its own WebKit store. It saves identifiers for the last selected conversation and any call that still needs server cleanup. It does not record calls to audio files. During calls, audio goes to ChatGPT. A photo question sends the JPEG and question to the selected chat.
+Dotcha keeps sign-in state in its own WebKit store. It saves identifiers for the last selected conversation and any call that still needs server cleanup. It does not record calls to audio files. During calls, audio goes to ChatGPT. A photo question sends the JPEG and question to the selected chat.
 
 To remove the local sign-in, selected Dot and pending call identifiers, end the call and choose **… → Disconnect**. This does not delete messages or photos already sent to ChatGPT. Keep pairing codes, private photos, conversation IDs and account information out of bug reports.
 

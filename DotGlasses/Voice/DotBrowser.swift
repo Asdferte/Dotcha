@@ -18,7 +18,7 @@ struct VoiceFailure: Error, Equatable {
     static func response(_ kind: String, _ status: Int?) -> Self {
         switch (kind, status) {
         case ("login", _), (_, 401): Self(tr("ChatGPT에 로그인한 후 다시 시도하세요."))
-        case ("changed", _): Self(tr("계정이 바뀌었습니다. 내 Dot을 다시 선택하세요."))
+        case ("changed", _): Self(tr("계정이 바뀌었습니다. 내 Dot을 다시 불러오세요."))
         case (_, 403): Self(tr("접근이 거부됐습니다. ChatGPT 앱에서 Dot 이용 권한을 확인하세요. (403)"))
         case (_, 409): Self(tr("이미 진행 중인 통화가 있는지 ChatGPT에서 확인하세요. (409)"))
         case (_, 429): Self(tr("사용 한도 또는 요청 제한에 도달했습니다. 잠시 후 다시 시도하세요. (429)"))

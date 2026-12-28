@@ -14,6 +14,10 @@ enum CueVolume: Int, CaseIterable {
     }
 }
 
+extension StandbyLength {
+    var title: String { self == .unlimited ? tr("상시 대기") : tr("%@분", rawValue) }
+}
+
 struct StandbyLengthPicker: View {
     @Bindable var remote: GlassesRemote
     @Environment(\.dynamicTypeSize) private var textSize
@@ -28,7 +32,7 @@ struct StandbyLengthPicker: View {
                     if length != StandbyLength.allCases.first { Divider() }
                     Button { remote.standbyLength = length } label: {
                         HStack {
-                            Text(tr("%@분", length.rawValue))
+                            Text(length.title)
                             Spacer()
                             if selected {
                                 Image(systemName: "checkmark").fontWeight(.semibold).accessibilityHidden(true)
@@ -45,7 +49,7 @@ struct StandbyLengthPicker: View {
         } else {
             Picker(tr("대기 시간"), selection: $remote.standbyLength) {
                 ForEach(StandbyLength.allCases, id: \.self) { length in
-                    Text(tr("%@분", length.rawValue)).tag(length)
+                    Text(length.title).tag(length)
                 }
             }
         }
@@ -118,6 +122,7 @@ struct PreferencesView: View {
             Form {
                 Section {
                     StandbyLengthPicker(remote: remote)
+                    if remote.standbyLength == .unlimited { StandbyNotice() }
                     Toggle(tr("대기 안내음 작게"), isOn: $quietStandby).tint(.green)
                 } header: { Text(tr("안경 리모컨")) } footer: {
                     Text(tr("다음 대기부터 적용됩니다. 안경 리모컨과 핸즈프리 자동 시작은 매번 직접 허용해야 합니다."))
@@ -191,5 +196,12 @@ struct GlassesStatus: View {
         case 61...85: "battery.75percent"
         default: "battery.100percent"
         }
+    }
+}
+
+struct StandbyNotice: View {
+    var body: some View {
+        Text(tr("시간 제한 없이 대기합니다. 음악 재생 중에는 두 번 탭이 곡을 넘길 수 있고 대기가 해제될 수 있습니다. 제어 센터의 다음 곡 버튼도 발신할 수 있습니다."))
+            .font(.footnote).foregroundStyle(.secondary)
     }
 }

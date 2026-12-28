@@ -177,7 +177,6 @@ import XCTest
         let account = VoiceAccount()
         let previous = model()
         account.call = previous
-        account.dots = [dot]
         account.browser.previewLoginExpired(true)
         account.select(dot)
         XCTAssertNil(account.selected)
@@ -279,6 +278,10 @@ import XCTest
         XCTAssertEqual(action(.next, waiting: false), .ignore)
         XCTAssertEqual(action(.next, sameDevice: false), .disarm)
         XCTAssertEqual(action(.next, playing: true), .disarm)
+        XCTAssertEqual(RemoteInput.next.effect(live: false, waiting: true, sameDevice: true,
+                                               otherAudio: true, unlimited: true), .start)
+        XCTAssertEqual(RemoteInput.next.effect(live: false, waiting: true, sameDevice: false,
+                                               otherAudio: true, unlimited: true), .disarm)
         XCTAssertEqual(action(.next, live: true), .ignore)
         XCTAssertEqual(action(.toggle, live: true), .end)
         XCTAssertEqual(action(.pause, live: true), .end)
@@ -609,7 +612,16 @@ extension VoiceTests {
         camera.glassesID = "new"
         XCTAssertFalse(grant.valid)
         XCTAssertNotNil(Bundle.main.url(forResource: "HandsFreeReady", withExtension: "wav"))
-        XCTAssertEqual(StandbyLength.allCases.map(\.duration), [.seconds(600), .seconds(1800), .seconds(3600)])
+        XCTAssertEqual(StandbyLength.allCases.map(\.duration), [.seconds(600), .seconds(1800), .seconds(3600), nil])
+    }
+
+    func testSingleDotDestination() {
+        let other = PersonalDot(workspace: dot.workspace, id: dot.id, thread: dot.thread + "2", name: dot.name)
+        XCTAssertNil(VoiceAccount.destination([], saved: nil))
+        XCTAssertEqual(VoiceAccount.destination([dot], saved: nil), dot)
+        XCTAssertEqual(VoiceAccount.destination([dot, dot], saved: nil), dot)
+        XCTAssertNil(VoiceAccount.destination([other, dot], saved: nil))
+        XCTAssertEqual(VoiceAccount.destination([other, dot], saved: SavedDot(dot)), dot)
     }
 
     func testStaleAccountActionsDoNotReplaceRemoteCall() async throws {
@@ -617,7 +629,6 @@ extension VoiceTests {
         let call = remoteModel()
         account.call = call
         account.selected = dot
-        account.dots = [dot]
         call.start(dot, on: signal, bluetoothName: "Glasses")
         defer { call.end() }
         account.select(nil)
@@ -627,7 +638,6 @@ extension VoiceTests {
         account.reset(clear: false)
         XCTAssertTrue(account.call === call)
         XCTAssertEqual(account.selected, dot)
-        XCTAssertEqual(account.dots, [dot])
         XCTAssertNil(account.browser.web)
         XCTAssertTrue(peer.active)
         account.call.end()
@@ -786,6 +796,10 @@ extension VoiceTests {
     func testLostStandbyOnlyRestoresSameDeviceInsideExistingDeadline() {
         let now = ContinuousClock.now
         let device = StandbyRecovery.Port(uid: "A", name: "RB")
+        let unlimited = StandbyReturn(port: device, deadline: nil, now: now)
+        XCTAssertNil(unlimited.originalDeadline)
+        XCTAssertEqual(unlimited.decide(current: device, otherAudio: false, now: now + .seconds(44)), .restore)
+        XCTAssertEqual(unlimited.decide(current: device, otherAudio: false, now: now + .seconds(45)), .cancel)
         let lost = StandbyReturn(port: device, deadline: now + .seconds(300), now: now)
         XCTAssertEqual(lost.decide(current: nil, otherAudio: false, now: now), .wait)
         XCTAssertEqual(lost.decide(current: device, otherAudio: false, now: now + .seconds(40)), .restore)
@@ -982,6 +996,11 @@ extension VoiceTests {
         XCTAssertFalse(restored.autoEnabled)
         XCTAssertNil(restored.pendingReturn)
         XCTAssertNil(restored.expiresAt)
+        original.standbyLength = .unlimited
+        let unlimited = GlassesRemote(defaults: storage)
+        XCTAssertEqual(unlimited.standbyLength, .unlimited)
+        XCTAssertFalse(unlimited.armed)
+        XCTAssertFalse(unlimited.autoEnabled)
         storage.set(-2, forKey: "standbyMinutes")
         XCTAssertEqual(GlassesRemote(defaults: storage).standbyLength, .ten)
     }

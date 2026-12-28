@@ -9,12 +9,12 @@ enum RemoteInput: String, Sendable {
 
     enum Effect { case start, end, repeatToggle, disarm, ignore }
 
-    func effect(live: Bool, waiting: Bool, sameDevice: Bool, otherAudio: Bool) -> Effect {
+    func effect(live: Bool, waiting: Bool, sameDevice: Bool, otherAudio: Bool, unlimited: Bool = false) -> Effect {
         if live {
             return [.pause, .toggle, .stop].contains(self) ? .end : .ignore
         }
         guard waiting else { return .ignore }
-        guard sameDevice, !otherAudio else { return .disarm }
+        guard sameDevice, !otherAudio || (unlimited && self == .next) else { return .disarm }
         switch self {
         case .next: return .start
         case .previous: return .repeatToggle
@@ -35,8 +35,8 @@ enum StandbyMode {
 }
 
 enum StandbyLength: Int, CaseIterable {
-    case ten = 10, thirty = 30, sixty = 60
-    var duration: Duration { .seconds(rawValue * 60) }
+    case ten = 10, thirty = 30, sixty = 60, unlimited = -1
+    var duration: Duration? { self == .unlimited ? nil : .seconds(rawValue * 60) }
 }
 
 // HFP can still be the current route after the call ends. Require two consecutive
@@ -64,12 +64,13 @@ struct StandbyRecovery {
 struct StandbyReturn {
     enum Decision { case wait, restore, cancel }
     let port: StandbyRecovery.Port
-    let originalDeadline: ContinuousClock.Instant
+    let originalDeadline: ContinuousClock.Instant?
     let limit: ContinuousClock.Instant
-    init(port: StandbyRecovery.Port, deadline: ContinuousClock.Instant, now: ContinuousClock.Instant) {
+    init(port: StandbyRecovery.Port, deadline: ContinuousClock.Instant?, now: ContinuousClock.Instant) {
         self.port = port
         originalDeadline = deadline
-        limit = min(deadline, now + .seconds(45))
+        let reconnectBy = now + .seconds(45)
+        limit = min(deadline ?? reconnectBy, reconnectBy)
     }
 
     func decide(current: StandbyRecovery.Port?, otherAudio: Bool, now: ContinuousClock.Instant) -> Decision {
@@ -109,7 +110,9 @@ struct StandbyReturn {
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var expiration: Task<Void, Never>?
     @ObservationIgnored private var cue: Task<Void, Never>?
-    @ObservationIgnored private var deadline = ContinuousClock.now
+    @ObservationIgnored private var deadline: ContinuousClock.Instant?
+    var unlimitedStandby: Bool { armed && !duringCall && deadline == nil }
+    private var expired: Bool { deadline.map { ContinuousClock.now >= $0 } ?? false }
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var duringCall = false
     @ObservationIgnored private var ownsAudio = false
@@ -188,7 +191,7 @@ struct StandbyReturn {
         return tr("재생 오디오를 준비하지 못했습니다. (iOS %@)", (error as NSError).code)
     }
 
-    private func playReady(_ route: StandbyRecovery.Port, mode: StandbyMode, grant: RemoteHandsFree?, until: ContinuousClock.Instant? = nil) throws {
+    private func playReady(_ route: StandbyRecovery.Port, mode: StandbyMode, grant: RemoteHandsFree?, resuming pending: StandbyReturn? = nil) throws {
         guard let url = Bundle.main.url(forResource: "RemoteReady", withExtension: "wav") else {
             throw VoiceFailure(tr("리모컨 안내음을 찾지 못했습니다."))
         }
@@ -219,8 +222,15 @@ struct StandbyReturn {
             publish(rate: 0)
             releaseAudio()
         }
-        let length = standbyLength
-        deadline = until ?? (.now + length.duration)
+        if let pending {
+            deadline = pending.originalDeadline
+        } else {
+            deadline = standbyLength.duration.map { ContinuousClock.now + $0 }
+        }
+        guard let deadline else {
+            expiresAt = nil
+            return
+        }
         expiresAt = Date.now.addingTimeInterval(max(0, ContinuousClock.now.duration(to: deadline) / .seconds(1)))
         let limit = deadline
         expiration = Task { [weak self] in
@@ -306,9 +316,9 @@ struct StandbyReturn {
     private func receive(_ input: RemoteInput) {
         guard armed else { return }
         lastEvent = tr(input.rawValue)
-        if !duringCall && ContinuousClock.now >= deadline { disarm(tr("리모컨 대기 시간이 지났습니다.")); return }
+        if !duringCall && expired { disarm(tr("리모컨 대기 시간이 지났습니다.")); return }
         let effect = input.effect(live: duringCall, waiting: armed, sameDevice: output?.uid == routeID,
-                                  otherAudio: session.isOtherAudioPlaying || session.secondaryAudioShouldBeSilencedHint)
+                                  otherAudio: otherAudio, unlimited: unlimitedStandby)
         switch effect {
         case .start: start?(device)
         case .end: end?()
@@ -337,7 +347,7 @@ struct StandbyReturn {
                     guard pending.decide(current: mediaPort, otherAudio: otherAudio, now: .now) == .restore else {
                         throw VoiceFailure(tr("안경 출력을 다시 확인하세요."))
                     }
-                    try playReady(pending.port, mode: .continuous, grant: nil, until: pending.originalDeadline)
+                    try playReady(pending.port, mode: .continuous, grant: nil, resuming: pending)
                     returnStatus = tr("안경 다시 연결됨 · 자동 시작은 다시 허용하세요.")
                 } catch { disarm(failureMessage(error)) }
             }
@@ -345,7 +355,7 @@ struct StandbyReturn {
         }
         guard armed else { return }
         let now = ContinuousClock.now
-        if now < deadline, repeating, !otherAudio, mediaPort == nil {
+        if !expired, repeating, !otherAudio, mediaPort == nil {
             let pending = StandbyReturn(port: .init(uid: routeID, name: device), deadline: deadline, now: now)
             disarm()
             pendingReturn = pending
@@ -355,7 +365,7 @@ struct StandbyReturn {
                 guard let self, generation == token, pendingReturn != nil else { return }
                 disarm(tr("다시 연결할 시간이 지났어요. 리모컨을 다시 켜세요."))
             }
-        } else if now >= deadline || output?.uid != routeID || otherAudio {
+        } else if expired || output?.uid != routeID || (otherAudio && !unlimitedStandby) {
             disarm(tr("오디오 경로 또는 대기 상태가 바뀌어 리모컨을 껐습니다."))
         }
     }
@@ -363,7 +373,7 @@ struct StandbyReturn {
     func prepareForCall(fromRemote: Bool) -> CallTransition? {
         if pendingReturn != nil { disarm() }
         guard let mode, !duringCall else { return nil }
-        guard ContinuousClock.now < deadline else { disarm(); return nil }
+        guard !expired else { disarm(); return nil }
         if automatic != nil && (SFSpeechRecognizer.authorizationStatus() != .authorized ||
                                 automatic?.valid != true || automatic?.mediaUID != output?.uid) {
             disableAutomatic()

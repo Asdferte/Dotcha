@@ -1,4 +1,4 @@
-"""Verify DotSpecs translations, formatting arguments and privacy text offline."""
+"""Verify Dotcha translations, formatting arguments and privacy text offline."""
 
 import json
 import plistlib

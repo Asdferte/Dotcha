@@ -8,6 +8,36 @@ final class CaptureTests: XCTestCase {
         app.launch()
     }
 
+    func testLocalizedDotchaHome() {
+        continueAfterFailure = false
+        for (language, locale, fetch, name) in [
+            ("ko", "ko_KR", "내 Dot 불러오기", "루나"),
+            ("en", "en_US", "Load my Dot", "Luna"),
+            ("es", "es_ES", "Cargar mi Dot", "Luna"),
+            ("ja", "ja_JP", "Dotを読み込む", "ルナ"),
+            ("zh-Hans", "zh_CN", "加载我的 Dot", "露娜")
+        ] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-demo", "-lightUI"]
+            launch(app, language: language, locale: locale)
+            let button = app.buttons["dotVoice"]
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 25))
+            XCTAssertTrue(app.staticTexts["Dotcha"].exists)
+            XCTAssertTrue(app.staticTexts["Your Dot just got eyes."].isHittable)
+            snapshot(app, language + "-sign-in")
+            button.tap()
+            XCTAssertTrue(app.buttons[fetch].waitForExistence(timeout: 10))
+            app.buttons[fetch].tap()
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 10))
+            XCTAssertTrue(button.label.contains(name))
+            snapshot(app, language + "-home")
+            button.tap()
+            XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 10))
+            snapshot(app, language + "-ready")
+            app.terminate()
+        }
+    }
+
     func testDotCallEntryWithoutLogin() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -15,12 +45,25 @@ final class CaptureTests: XCTestCase {
         launch(app)
         let phone = app.buttons["dotVoice"]
         XCTAssertTrue(phone.wait(for: \.isHittable, toEqual: true, timeout: 25))
+        XCTAssertEqual(phone.label, "ChatGPT 로그인 열기")
         phone.tap()
-        XCTAssertTrue(app.buttons["ChatGPT 로그인 열기"].wait(for: \.isHittable, toEqual: true, timeout: 20))
+        let fetch = app.buttons["내 Dot 불러오기"]
+        XCTAssertTrue(fetch.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        XCTAssertTrue(app.staticTexts["Dotcha"].exists)
         XCTAssertFalse(app.buttons["통화 시작"].exists)
         snapshot(app, "Welcome")
         app.buttons["닫기"].tap()
         XCTAssertTrue(phone.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        phone.tap()
+        fetch.tap()
+        XCTAssertTrue(phone.waitForExistence(timeout: 10))
+        XCTAssertEqual(phone.label, "루나 통화 열기")
+        XCTAssertTrue(app.staticTexts["루나"].exists)
+        XCTAssertTrue(app.staticTexts["안경으로 보고, 루나에게 물어보세요."].exists)
+        phone.tap()
+        XCTAssertTrue(app.staticTexts["루나 통화"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["루나에게 전화하기"].exists)
+        XCTAssertFalse(app.buttons["루나에게 전화하기"].isEnabled)
     }
 
     func testReceiveAndClose() {
@@ -29,7 +72,7 @@ final class CaptureTests: XCTestCase {
         app.launchArguments = ["-demo", "-darkUI"]
         launch(app)
         XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["DotSpecs"].exists)
+        XCTAssertTrue(app.staticTexts["Dotcha"].exists)
         snapshot(app, "DarkHome")
         app.buttons["start"].tap()
         XCTAssertTrue(app.buttons["confirmPairing"].waitForExistence(timeout: 6))
@@ -185,7 +228,7 @@ extension CaptureTests {
         launch(app)
         let settings = app.buttons["preferences"]
         XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 30))
-        XCTAssertTrue(app.staticTexts["DotSpecs"].exists)
+        XCTAssertTrue(app.staticTexts["Dotcha"].exists)
         snapshot(app, "Home")
         XCTAssertTrue(app.buttons["captureMode"].exists)
         settings.tap()
@@ -619,8 +662,8 @@ extension CaptureTests {
         XCTAssertFalse(app.buttons["통화 시작"].exists)
         XCTAssertGreaterThanOrEqual(action.frame.height, 44)
         XCTAssertGreaterThan(action.frame.midY, app.frame.height * 0.75)
-        let explanation = app.staticTexts[expired ? "ChatGPT에 로그인한 뒤 통화할 Dot을 선택하세요." :
-                                            "설정에서 DotSpecs의 마이크를 켜 주세요."]
+        let explanation = app.staticTexts[expired ? "ChatGPT에 로그인한 뒤 내 Dot을 불러오세요." :
+                                            "설정에서 Dotcha의 마이크를 켜 주세요."]
         XCTAssertTrue(explanation.isHittable)
         XCTAssertLessThanOrEqual(explanation.frame.maxY, action.frame.minY)
         if expired && !large {
@@ -643,10 +686,6 @@ extension CaptureTests {
             XCTAssertTrue(fetch.wait(for: \.isHittable, toEqual: true, timeout: 10))
             XCTAssertTrue(app.staticTexts["chatgpt.com"].exists)
             fetch.tap()
-            let choice = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "루나")).firstMatch
-            XCTAssertTrue(choice.waitForExistence(timeout: 8))
-            for _ in 0..<3 where !choice.isHittable { app.swipeUp() }
-            choice.tap()
             XCTAssertTrue(app.staticTexts["루나"].waitForExistence(timeout: 8))
         }
         let dial = app.buttons["통화 시작"]
@@ -693,10 +732,6 @@ extension CaptureTests {
         let fetch = app.buttons["내 Dot 불러오기"]
         XCTAssertTrue(fetch.wait(for: \.isHittable, toEqual: true, timeout: 8))
         fetch.tap()
-        let choice = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "루나")).firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: 8))
-        for _ in 0..<3 where !choice.isHittable { app.swipeUp() }
-        choice.tap()
         XCTAssertTrue(app.buttons["통화 시작"].waitForExistence(timeout: 8))
         snapshot(app, prefix + "PostReturn")
         XCTAssertTrue(warning.wait(for: \.isHittable, toEqual: true, timeout: 3))
@@ -774,15 +809,7 @@ extension CaptureTests {
         XCTAssertFalse(keyboard.exists || close.exists)
         XCTAssertEqual(input.value as? String, "42")
         fetch.tap()
-        XCTAssertTrue(app.staticTexts["통화할 Dot 선택"].waitForExistence(timeout: 10))
         let name = "주말 여행을 함께 계획하는 나의 긴 이름의 Dot"
-        let choice = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: 10))
-        for _ in 0..<3 where !choice.isHittable { app.swipeUp() }
-        XCTAssertTrue(choice.isHittable)
-        XCTAssertLessThanOrEqual(choice.frame.maxX, app.frame.maxX - 12)
-        snapshot(app, "LargeDotChoice")
-        choice.tap()
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["통화 시작"].isHittable)
         XCTAssertFalse(app.buttons["통화 시작"].isEnabled)
@@ -810,10 +837,6 @@ extension CaptureTests {
         XCTAssertTrue(fetch.wait(for: \.isHittable, toEqual: true, timeout: 12))
         XCTAssertTrue(app.staticTexts["chatgpt.com"].exists)
         fetch.tap()
-        let choice = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "루나")).firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: 12))
-        snapshot(app, "ChooseDot")
-        choice.tap()
         XCTAssertTrue(app.staticTexts["루나"].waitForExistence(timeout: 12))
         snapshot(app, "ChosenDot")
         XCTAssertFalse(app.buttons["통화 시작"].isEnabled)
@@ -940,7 +963,7 @@ extension CaptureTests {
 
 extension CaptureTests {
     func testEnglishScreens() {
-        checkLanguage("en", "en_US", "Sign in to ChatGPT", "Reopen", "Load my Dots", "Luna",
+        checkLanguage("en", "en_US", "Sign in to ChatGPT", "Reopen", "Load my Dot", "Luna",
                       "Start call", "Discard", "Send photo", "End call")
     }
 
@@ -955,7 +978,7 @@ extension CaptureTests {
     }
 
     func testSpanishScreens() {
-        checkLanguage("es", "es_ES", "Iniciar sesión en ChatGPT", "Reabrir", "Cargar mis Dots", "Luna",
+        checkLanguage("es", "es_ES", "Iniciar sesión en ChatGPT", "Reabrir", "Cargar mi Dot", "Luna",
                       "Iniciar llamada", "Descartar", "Enviar foto", "Colgar")
     }
 
@@ -978,10 +1001,7 @@ extension CaptureTests {
         app.buttons[login].tap()
         app.buttons[retry].tap()
         app.buttons[fetch].tap()
-        let dot = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-        XCTAssertTrue(dot.waitForExistence(timeout: 8))
-        snapshot(app, language + "-choose-dot")
-        dot.tap()
+        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons[dial].waitForExistence(timeout: 8))
         snapshot(app, language + "-ready")
         XCTAssertFalse(app.buttons[dial].isEnabled)

@@ -2,7 +2,7 @@ import SwiftUI
 import WebKit
 import AVFoundation
 
-private struct LoginPage: UIViewRepresentable {
+struct LoginPage: UIViewRepresentable {
     let view: WKWebView
     func makeUIView(context: Context) -> WKWebView { view }
     func updateUIView(_ uiView: WKWebView, context: Context) {}
@@ -15,8 +15,12 @@ private struct LoginPage: UIViewRepresentable {
     @ObservationIgnored weak var camera: CameraModel?
     var request: VoiceRequest?
     var notice: String?
-    var dots: [PersonalDot] = []
     var selected: PersonalDot?
+    var connectedName: String? {
+        guard !browser.needsLogin, let name = selected?.name.trimmingCharacters(in: .whitespacesAndNewlines),
+              !name.isEmpty else { return nil }
+        return name
+    }
     var busy = false
     // Only the destination crosses a sign-in round trip. Never keep a retry payload.
     private var pendingReceipt: SavedDot?
@@ -27,7 +31,7 @@ private struct LoginPage: UIViewRepresentable {
         replaceCall(from: selected, to: dot)
         selected = dot
         do { try SavedDot.save(dot) }
-        catch { notice = tr("단축어용 Dot 선택을 저장할 수 없습니다.") }
+        catch { notice = tr("단축어용 Dot 정보를 저장할 수 없습니다.") }
     }
 
     func replaceCall(from previous: PersonalDot?, to next: PersonalDot?) {
@@ -80,11 +84,11 @@ private struct LoginPage: UIViewRepresentable {
             }
             if selected == nil {
                 guard let previous = SavedDot.load() else {
-                    notice = tr("먼저 ChatGPT에 로그인하고 통화할 Dot을 선택하세요.")
+                    notice = tr("먼저 ChatGPT에 로그인하고 내 Dot을 불러오세요.")
                     return
                 }
                 guard browser.web == nil else {
-                    notice = tr("내 Dot을 다시 선택한 다음 단축어를 실행하세요.")
+                    notice = tr("내 Dot을 다시 불러온 다음 단축어를 실행하세요.")
                     return
                 }
                 browser.open()
@@ -96,10 +100,9 @@ private struct LoginPage: UIViewRepresentable {
                 let available = try await browser.list()
                 try checkRequest(intent)
                 guard let match = available.first(where: { SavedDot($0) == previous }) else {
-                    throw VoiceFailure(tr("이전에 선택한 Dot이 없습니다. 계정을 확인하세요."))
+                    throw VoiceFailure(tr("이전에 연결한 Dot이 없습니다. 계정을 확인하세요."))
                 }
                 browser.locked = true
-                dots = available
                 selected = match
             }
             try checkRequest(intent)
@@ -120,6 +123,13 @@ private struct LoginPage: UIViewRepresentable {
         }
     }
 
+    static func destination(_ candidates: [PersonalDot], saved: SavedDot?) -> PersonalDot? {
+        guard let first = candidates.first else { return nil }
+        if candidates.allSatisfy({ SavedDot($0) == SavedDot(first) }) { return first }
+        guard let saved else { return nil }
+        return candidates.first { SavedDot($0) == saved }
+    }
+
     func find() {
         guard !busy, !browser.loading, browser.origin == "chatgpt.com", !browser.locked else { return }
         busy = true
@@ -128,11 +138,14 @@ private struct LoginPage: UIViewRepresentable {
         Task {
             defer { busy = false }
             do {
-                dots = try await browser.list()
+                let candidates = try await browser.list()
+                guard let dot = Self.destination(candidates, saved: SavedDot.load()) else {
+                    throw VoiceFailure(tr("내 Dot을 확인할 수 없습니다. 계정을 확인하세요."))
+                }
                 browser.locked = true
-                if dots.count == 1 { select(dots.first) }
+                select(dot)
             } catch {
-                browser.issue = (error as? VoiceFailure)?.message ?? tr("Dot 목록을 확인할 수 없습니다.")
+                browser.issue = (error as? VoiceFailure)?.message ?? tr("내 Dot을 확인할 수 없습니다. 계정을 확인하세요.")
             }
         }
     }
@@ -142,7 +155,6 @@ private struct LoginPage: UIViewRepresentable {
         guard !call.busy, !busy else { return }
         notice = nil
         select(nil)
-        dots = []
         browser.locked = false
         if clear {
             pendingReceipt = nil
@@ -223,12 +235,11 @@ struct VoiceView: View {
         switch fixture {
         case .welcome: break
         case .offline, .page: return tr("ChatGPT 로그인")
-        case .list: return tr("내 Dot")
         case .ready: return tr("Dot 통화")
         }
         #endif
+        if let name = account.connectedName { return tr("%@ 통화", name) }
         if account.selected != nil { return tr("Dot 통화") }
-        if !account.dots.isEmpty { return tr("내 Dot") }
         if browser.web != nil && !restoring { return tr("ChatGPT 로그인") }
         return AppIdentity.name
     }
@@ -236,7 +247,7 @@ struct VoiceView: View {
     #if DEBUG && targetEnvironment(simulator)
     @State private var fixture: LoginFixture = .welcome
     @State private var previewPage: WKWebView?
-    private enum LoginFixture { case welcome, offline, page, list, ready(PersonalDot) }
+    private enum LoginFixture { case welcome, offline, page, ready(PersonalDot) }
     private let demo = PersonalDot(workspace: "demo", id: "demo", thread: "demo", name: tr("테스트 Dot"))
     private let demoChoice = PersonalDot(workspace: "demo", id: "one", thread: "DEMO01", name: tr("루나"))
     @ViewBuilder private var mockRemote: some View {
@@ -274,13 +285,13 @@ struct VoiceView: View {
                 if call.phase == .live, let since = call.since {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 8) {
-                            Text(title)
+                            Text(title).privacySensitive()
                             Text(since, style: .timer).foregroundStyle(.secondary)
                         }.fixedSize()
                         Text(since, style: .timer).fixedSize()
                     }.font(.headline).monospacedDigit()
                 } else {
-                    Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(title).privacySensitive().font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer()
                 if editingQuestion {
@@ -293,9 +304,6 @@ struct VoiceView: View {
                             Button(tr("속도와 배터리"), systemImage: "chart.bar.xaxis") { sheet = .metrics }
                             if !call.recent.isEmpty {
                                 Button(tr("최근 통화"), systemImage: "clock") { sheet = .history }
-                            }
-                            if account.dots.count > 1 {
-                                Button(tr("다른 Dot 선택"), systemImage: "person.2") { account.select(nil) }
                             }
                         }
                         Button(tr("ChatGPT 다시 열기"), systemImage: "arrow.clockwise", action: reopenLogin)
@@ -311,7 +319,7 @@ struct VoiceView: View {
             if let view = browser.web {
                 ZStack {
                     // Keep the original WebKit session mounted while connected.
-                    LoginFrame(presented: account.dots.isEmpty && !restoring,
+                    LoginFrame(presented: account.selected == nil && !restoring,
                                origin: browser.origin, loading: browser.loading, busy: account.busy,
                                issue: browser.issue, retry: { account.notice = nil; browser.open() },
                                fetch: account.find, dismissKeyboard: { view.endEditing(true) }) {
@@ -323,8 +331,8 @@ struct VoiceView: View {
                             ProgressView(tr("최근 Dot 확인 중"))
                             Button(tr("취소")) { account.request = nil }.buttonStyle(.bordered)
                         }
-                    } else if !account.dots.isEmpty {
-                        connectedContent(account.selected)
+                    } else if let dot = account.selected {
+                        connectedContent(dot)
                     }
                 }
             } else {
@@ -339,7 +347,8 @@ struct VoiceView: View {
                             call.previewCall(demo, camera: camera, photo: false)
                         }
                     }
-                } else { intro }
+                } else if let dot = account.selected { connectedContent(dot) }
+                else { intro }
                 #else
                 intro
                 #endif
@@ -375,7 +384,7 @@ struct VoiceView: View {
                 sheet = nil
             }
         }
-        .confirmationDialog(tr("이 앱의 ChatGPT 로그인과 Dot 선택, 종료 대기 중인 통화 기록을 지웁니다."),
+        .confirmationDialog(tr("이 앱의 ChatGPT 로그인과 Dot 연결 정보, 종료 대기 중인 통화 기록을 지웁니다."),
                             isPresented: $confirmClear, titleVisibility: .visible) {
             Button(tr("연결 해제"), role: .destructive) {
                 account.reset(clear: true)
@@ -452,6 +461,7 @@ struct VoiceView: View {
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
             if note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
                 if call.busy { call.end(tr("다른 앱이 오디오를 사용해 통화를 종료했습니다.")) }
+                else if remote.unlimitedStandby { remote.validateRoute() }
                 else if remote.armed || remote.pendingReturn != nil { remote.disarm(tr("다른 앱에서 오디오 사용을 시작했습니다.")) }
             }
         }
@@ -525,7 +535,14 @@ struct VoiceView: View {
             let offline = if case .offline = fixture { true } else { false }
             LoginFrame(presented: true, origin: offline ? "" : "chatgpt.com", loading: false, busy: false,
                        issue: offline ? tr("인터넷 연결을 확인하고 다시 시도하세요.") : nil,
-                       retry: previewLoginPage, fetch: { fixture = .list },
+                       retry: previewLoginPage, fetch: {
+                           let dot = ProcessInfo.processInfo.arguments.contains("-previewLoginInput")
+                               ? PersonalDot(workspace: "demo", id: "one", thread: "DEMO01",
+                                             name: tr("주말 여행을 함께 계획하는 나의 긴 이름의 Dot"))
+                               : demoChoice
+                           account.replaceCall(from: nil, to: dot)
+                           fixture = .ready(dot)
+                       },
                        dismissKeyboard: { previewPage?.endEditing(true) }) {
                 if let previewPage {
                     LoginPage(view: previewPage)
@@ -533,16 +550,6 @@ struct VoiceView: View {
                     Text(tr("시뮬레이터 · 계정 연결 없이 화면 테스트"))
                         .font(.footnote).foregroundStyle(.secondary).padding(12)
                 }
-            }
-        case .list:
-            let secondName = ProcessInfo.processInfo.arguments.contains("-previewLoginInput")
-                ? tr("주말 여행을 함께 계획하는 나의 긴 이름의 Dot") : "Sky"
-            DotChoices(dots: [
-                demoChoice,
-                PersonalDot(workspace: "demo", id: "two", thread: "DEMO02", name: secondName)
-            ]) { dot in
-                account.replaceCall(from: nil, to: dot)
-                fixture = .ready(dot)
             }
         case .ready(let dot): connectedContent(dot)
         }
@@ -574,13 +581,11 @@ struct VoiceView: View {
     }
     #endif
 
-    @ViewBuilder private func connectedContent(_ dot: PersonalDot?) -> some View {
-        if let accessStep, accessStep == .login || dot != nil {
+    @ViewBuilder private func connectedContent(_ dot: PersonalDot) -> some View {
+        if let accessStep {
             accessRecovery(accessStep)
-        } else if let dot {
-            dialer(dot)
         } else {
-            DotChoices(dots: account.dots) { account.select($0) }
+            dialer(dot)
         }
     }
 
@@ -608,7 +613,7 @@ struct VoiceView: View {
                         if expiredPost {
                             Text(tr("다시 보내기 전에 ChatGPT에 로그인해 Dot 채팅을 확인하세요."))
                         } else if login {
-                            Text(tr("ChatGPT에 로그인한 뒤 통화할 Dot을 선택하세요."))
+                            Text(tr("ChatGPT에 로그인한 뒤 내 Dot을 불러오세요."))
                         } else {
                             Text(tr("설정에서 %@의 마이크를 켜 주세요.", AppIdentity.name))
                         }
@@ -691,8 +696,9 @@ struct VoiceView: View {
                 Text(remote.autoEnabled ? tr("자동 시작은 리모컨 발신에만 적용됩니다.") : tr("안경 연결 전에는 iPhone에서 소리가 날 수 있어요."))
                     .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
                 Button { account.placeCall(dot) } label: {
-                    Label(tr("통화 시작"), systemImage: "phone.fill")
-                }.buttonStyle(Primary()).disabled(scenePhase != .active || account.busy || browser.needsLogin || account.selected == nil)
+                    Label(account.connectedName.map { tr("%@에게 전화하기", $0) } ?? tr("통화 시작"), systemImage: "phone.fill")
+                        .privacySensitive().lineLimit(2).minimumScaleFactor(0.8)
+                }.buttonStyle(Primary()).disabled(scenePhase != .active || account.busy || browser.needsLogin || account.selected == nil || browser.web == nil)
             }
         }
     }
@@ -776,9 +782,6 @@ struct VoiceView: View {
                 }
                 if !call.busy {
                     if !call.recent.isEmpty { history }
-                    if account.dots.count > 1 {
-                        Button(tr("다른 Dot 선택")) { account.select(nil) }.disabled(account.busy)
-                    }
                 }
             }.frame(maxWidth: .infinity).id("dialerTop")
         }.scrollDismissesKeyboard(.interactively)
@@ -929,6 +932,8 @@ struct VoiceView: View {
                         Text(timerInterval: Date.now...max(Date.now, end), countsDown: true)
                             .monospacedDigit().frame(maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .trailing)
                     }
+                } else {
+                    Label(tr("상시 대기"), systemImage: "infinity")
                 }
                 Divider()
                 Toggle(isOn: Binding(get: { remote.autoEnabled }, set: { value in
@@ -940,9 +945,11 @@ struct VoiceView: View {
                     Text(tr("안내음 세 번 뒤 “%@”라고 말하면 한 장을 바로 보냅니다. 음소거나 핸즈프리 해제로 자동 시작도 꺼집니다.", CommandLanguage.current.primary))
                         .foregroundStyle(Color.signal)
                 }
+                Text(tr("잠금 중에도 안경으로 전화하려면 앱을 완전히 종료하지 마세요."))
                 Text(tr("두 번 탭하면 발신하고 세 번 탭하면 연속 대기와 한 번만 모드를 전환합니다. 제어 센터의 다음 곡 버튼도 전화를 겁니다."))
             } else {
                 StandbyLengthPicker(remote: remote).pickerStyle(.segmented)
+                if remote.standbyLength == .unlimited { StandbyNotice() }
                 Text(compactHints ? tr("대기 중 마이크와 카메라는 꺼져 있어요.") : tr("켜면 안경을 두 번 탭해 전화할 수 있어요. 대기 중에는 마이크와 카메라가 꺼져 있어요."))
             }
         }.font(.footnote).foregroundStyle(.secondary).padding(16)
@@ -964,7 +971,7 @@ struct VoiceView: View {
     }
 }
 
-private struct LoginFrame<Page: View>: View {
+struct LoginFrame<Page: View>: View {
     let presented: Bool
     let origin: String
     let loading, busy: Bool
@@ -1075,39 +1082,6 @@ private struct LoginFrame<Page: View>: View {
         }
         .onChange(of: issue) { _, message in
             if message != nil && keyboardVisible { finishEditing() }
-        }
-    }
-}
-
-private struct DotChoices: View {
-    let dots: [PersonalDot]
-    let select: (PersonalDot) -> Void
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                DotAvatar(size: 112).padding(.top, 12)
-                Text(tr("통화할 Dot 선택")).font(.title.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                Text(tr("선택하면 통화 대기 화면이 열려요."))
-                    .font(.subheadline).foregroundStyle(.secondary)
-                VStack(spacing: 0) {
-                    ForEach(dots) { dot in
-                        if dot.id != dots.first?.id { Divider().padding(.leading, 16) }
-                        Button { select(dot) } label: {
-                            HStack(spacing: 14) {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(dot.name).font(.headline).fixedSize(horizontal: false, vertical: true)
-                                    Text(tr("대화 · ") + String(dot.thread.suffix(6)))
-                                        .font(.caption.monospaced()).foregroundStyle(.secondary)
-                                }.multilineTextAlignment(.leading).privacySensitive()
-                                Spacer(minLength: 0)
-                                Image(systemName: "chevron.right").font(.footnote.weight(.medium))
-                                    .foregroundStyle(.secondary)
-                            }.padding(18).contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                    }
-                }.background(Color.surface, in: RoundedRectangle(cornerRadius: 22)).padding(.top, 10)
-            }.multilineTextAlignment(.center)
         }
     }
 }

@@ -41,7 +41,7 @@ def inspect(products, configuration):
             check(plistlib.loads(packaged.read_bytes()) == read_table(language, table),
                   f"{configuration} · {language} · {table} 번역 불일치")
     for name in ("CFBundleDisplayName", "CFBundleName"):
-        check(info.get(name) == "DotSpecs", f"{configuration} 앱 이름 · {name}")
+        check(info.get(name) == "Dotcha", f"{configuration} 앱 이름 · {name}")
     schemes = [scheme for entry in info.get("CFBundleURLTypes", [])
                for scheme in entry.get("CFBundleURLSchemes", [])]
     check("dotglasses" in schemes and info["MWDAT"]["AppLinkURLScheme"] == "dotglasses://",
