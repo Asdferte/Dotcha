@@ -338,7 +338,7 @@
 "리모컨 대기를 해제했습니다." = "Remote standby turned off.";
 "안경을 확인하고 리모컨을 다시 켜세요." = "Check the glasses and re-enable the remote.";
 "안경 출력을 다시 확인하세요." = "Check glasses audio output again.";
-"안경 다시 연결됨 · 자동 시작은 다시 허용하세요." = "Glasses reconnected. Allow auto-start again.";
+"안경 다시 연결됨" = "Glasses reconnected";
 "오디오 경로 또는 대기 상태가 바뀌어 리모컨을 껐습니다." = "Remote off because the audio route or standby changed.";
 "한 번만 모드 종료" = "One-call mode ended";
 "미연결" = "Not connected";
@@ -538,13 +538,13 @@
 " · 연속 대기" = " · Continuous standby";
 " · 한 번만" = " · One call";
 "남은 대기 시간" = "Standby remaining";
-"안내음 세 번 뒤 “%@”라고 말하면 한 장을 바로 보냅니다. 음소거나 핸즈프리 해제로 자동 시작도 꺼집니다." = "After three tones, say “%@” to send one photo immediately. Muting or turning off hands-free disables auto-start.";
+"같은 안경과 Dot에 자동 시작이 저장됐어요. 안내음 세 번 뒤 “%@”라고 말하면 한 장을 바로 보냅니다." = "Auto-start is saved for these glasses and Dot. After three tones, say “%@” to send one photo immediately.";
 "두 번 탭하면 발신하고 세 번 탭하면 연속 대기와 한 번만 모드를 전환합니다. 제어 센터의 다음 곡 버튼도 전화를 겁니다." = "Double-tap to call. Triple-tap to switch between continuous standby and one call. Next Track in Control Center also calls.";
 "대기 중 마이크와 카메라는 꺼져 있어요." = "Mic and camera are off during standby.";
 "켜면 안경을 두 번 탭해 전화할 수 있어요. 대기 중에는 마이크와 카메라가 꺼져 있어요." = "Enable to call with a double-tap. Mic and camera stay off during standby.";
 "리모컨 발신 시 핸즈프리 자동 시작" = "Auto-start hands-free on remote calls";
-"이번 대기와 재발신에 허용" = "Allow for standby and redials";
-"‘%@’에서 두 번 탭하거나 제어 센터의 다음 곡을 누르면 %@에 전화합니다. 잠금 중에도 ‘안경으로’ 또는 ‘안경 카메라로’ 명확히 요청하면 바로, ‘이거 뭐야?’는 확인음 뒤 ‘찍어 줘’라고 답하면 사진 한 장과 처음 질문을 해당 대화로 보냅니다. 주변 목소리도 인식될 수 있습니다. 리모컨을 끄거나 대기가 만료되면 해제됩니다." = "Double-tap %@ or use Next Track to call %@. Even while locked, “Check with my glasses” sends one photo and your words. For “What is this?” confirm with “Take a photo”. Nearby voices can trigger this. Access ends when standby stops or expires.";
+"이 안경과 Dot에 계속 허용" = "Always allow for these glasses and Dot";
+"‘%@’에서 두 번 탭하거나 제어 센터의 다음 곡을 누르면 %@에 전화합니다. 잠금 중에도 ‘안경으로’ 또는 ‘안경 카메라로’ 명확히 요청하면 바로, ‘이거 뭐야?’는 확인음 뒤 ‘찍어 줘’라고 답하면 사진 한 장과 처음 질문을 해당 대화로 보냅니다. 주변 목소리도 인식될 수 있습니다. 이 안경과 같은 대화에 한해 재착용하거나 앱을 다시 열어도 허용이 유지됩니다. 리모컨을 직접 끄거나 통화 중 음소거 또는 핸즈프리 끄기를 선택하면 해제됩니다." = "Double-tap %@ or use Next Track to call %@. Even while locked, “Check with my glasses” sends one photo and your words. For “What is this?” confirm with “Take a photo”. Nearby voices can trigger this. Permission persists for these glasses and this conversation when you put them back on or reopen the app. Turn off the remote, mute the remote call or turn off hands-free to revoke it.";
 "연결된 Dot을 확인하고 있어요." = "Checking your Dot…";
 "로그인 페이지를 여는 중이에요." = "Opening sign-in page…";
 "로그인을 마친 뒤 내 Dot을 불러오세요." = "Finish signing in, then load your Dot.";
@@ -569,7 +569,8 @@
 "안경을 연결하고 제어 센터에서 오디오 출력을 안경으로 선택하세요." = "Connect your glasses and select them as the audio output in Control Center.";
 "다른 앱의 재생을 멈추고 돌아오면 대기를 다시 시도합니다." = "Pause other media and return to the app to retry standby.";
 "같은 안경을 다시 착용하고 오디오 출력이 연결되면 대기를 재개합니다." = "Standby resumes when you put the same glasses back on and their audio reconnects.";
-"핸즈프리 자동 시작은 다시 허용하세요." = "Allow hands-free auto-start again if needed.";
+"허용한 안경과 Dot이 다시 연결되면 핸즈프리 자동 시작이 켜집니다." = "Hands-free auto-start resumes when the approved glasses and Dot reconnect.";
+"저장된 자동 시작 해제" = "Forget auto-start setting";
 "앱 화면을 열지 않고 같은 안경에서 상시 대기를 복구합니다. 통화를 시작하지 않습니다." = "Resume continuous standby on the same glasses without opening the app or placing a call.";
 "안경 상태 변경" = "Glasses status changed";
 "오디오 변경" = "Audio changed";

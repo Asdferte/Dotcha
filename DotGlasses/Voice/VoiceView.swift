@@ -41,6 +41,9 @@ struct LoginPage: UIViewRepresentable {
 
     func select(_ dot: PersonalDot?) {
         guard !call.busy, dot == nil || !browser.needsLogin else { return }
+        if dot == nil || (selected != nil && selected.map(SavedDot.init) != dot.map(SavedDot.init)) {
+            remote.handsFreePreference.clear()
+        }
         remote.forgetRecovery()
         remote.disarm()
         replaceCall(from: selected, to: dot)
@@ -68,6 +71,10 @@ struct LoginPage: UIViewRepresentable {
     func wireRemote(_ camera: CameraModel) {
         self.camera = camera
         remote.camera = camera
+        remote.currentDot = { [weak self] in
+            guard let self, !browser.needsLogin else { return nil }
+            return selected
+        }
         camera.glassesChanged = { [weak self] in
             guard let self else { return }
             if let deviceChanged { deviceChanged() } else { refreshRemote() }
@@ -275,6 +282,7 @@ struct VoiceSessionEvents: ViewModifier {
                 call.background()
             } else if phase == .active {
                 call.foreground()
+                remote.checkAutomaticPermissions()
                 account.refreshRemote()
             }
         }
@@ -298,7 +306,6 @@ struct VoiceSessionEvents: ViewModifier {
 
     private func validateGlasses() {
         account.refreshRemote()
-        if remote.automatic?.valid == false { remote.disableAutomatic() }
         call.validateGlasses()
     }
 }
@@ -1032,30 +1039,36 @@ struct VoiceView: View {
                     Label(tr("핸즈프리 자동 시작"), systemImage: "waveform").font(.subheadline.bold())
                 }.tint(.green).disabled(scenePhase != .active)
                 if remote.autoEnabled {
-                    Text(tr("안내음 세 번 뒤 “%@”라고 말하면 한 장을 바로 보냅니다. 음소거나 핸즈프리 해제로 자동 시작도 꺼집니다.", CommandLanguage.current.primary))
+                    Text(tr("같은 안경과 Dot에 자동 시작이 저장됐어요. 안내음 세 번 뒤 “%@”라고 말하면 한 장을 바로 보냅니다.", CommandLanguage.current.primary))
                         .foregroundStyle(Color.signal)
                 }
                 Text(tr("잠금 중에도 안경으로 전화하려면 앱을 완전히 종료하지 마세요."))
                 Text(tr("두 번 탭하면 발신하고 세 번 탭하면 연속 대기와 한 번만 모드를 전환합니다. 제어 센터의 다음 곡 버튼도 전화를 겁니다."))
             } else if let pending = remote.pendingReturn {
                 if pending.originalDeadline == nil { Label(tr("상시 대기"), systemImage: "infinity") }
-                Text(tr("핸즈프리 자동 시작은 다시 허용하세요."))
             } else {
                 StandbyLengthPicker(remote: remote).pickerStyle(.segmented)
                 if remote.standbyLength == .unlimited { StandbyNotice() }
                 Text(compactHints || remote.waitingForOutput ? tr("대기 중 마이크와 카메라는 꺼져 있어요.") : tr("켜면 안경을 두 번 탭해 전화할 수 있어요. 대기 중에는 마이크와 카메라가 꺼져 있어요."))
             }
+            if !remote.autoEnabled, remote.handsFreePreference.saved != nil {
+                Text(tr("허용한 안경과 Dot이 다시 연결되면 핸즈프리 자동 시작이 켜집니다."))
+                Button(tr("저장된 자동 시작 해제")) { remote.disableAutomatic() }
+            }
         }.font(.footnote).foregroundStyle(.secondary).padding(16)
             .background(Color.surface, in: RoundedRectangle(cornerRadius: 20))
+            .onChange(of: remote.armed) { _, armed in if !armed { confirmAutomatic = false } }
+            .onChange(of: camera.glassesID) { _, _ in confirmAutomatic = false }
+            .onChange(of: account.selected) { _, _ in confirmAutomatic = false }
             .confirmationDialog(tr("리모컨 발신 시 핸즈프리 자동 시작"), isPresented: $confirmAutomatic,
                                 titleVisibility: .visible) {
-                Button(tr("이번 대기와 재발신에 허용")) {
+                Button(tr("이 안경과 Dot에 계속 허용")) {
                     guard scenePhase == .active, !call.busy, let dot = account.selected else { return }
                     remote.enableAutomatic(for: dot, camera: camera)
                 }
                 Button(tr("취소"), role: .cancel) {}
             } message: {
-                Text(tr("‘%@’에서 두 번 탭하거나 제어 센터의 다음 곡을 누르면 %@에 전화합니다. 잠금 중에도 ‘안경으로’ 또는 ‘안경 카메라로’ 명확히 요청하면 바로, ‘이거 뭐야?’는 확인음 뒤 ‘찍어 줘’라고 답하면 사진 한 장과 처음 질문을 해당 대화로 보냅니다. 주변 목소리도 인식될 수 있습니다. 리모컨을 끄거나 대기가 만료되면 해제됩니다.", remote.device, account.selected?.name ?? "Dot"))
+                Text(tr("‘%@’에서 두 번 탭하거나 제어 센터의 다음 곡을 누르면 %@에 전화합니다. 잠금 중에도 ‘안경으로’ 또는 ‘안경 카메라로’ 명확히 요청하면 바로, ‘이거 뭐야?’는 확인음 뒤 ‘찍어 줘’라고 답하면 사진 한 장과 처음 질문을 해당 대화로 보냅니다. 주변 목소리도 인식될 수 있습니다. 이 안경과 같은 대화에 한해 재착용하거나 앱을 다시 열어도 허용이 유지됩니다. 리모컨을 직접 끄거나 통화 중 음소거 또는 핸즈프리 끄기를 선택하면 해제됩니다.", remote.device, account.selected?.name ?? "Dot"))
             }
     }
 

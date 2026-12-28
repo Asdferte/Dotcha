@@ -62,7 +62,7 @@ struct StandbyRecovery {
 }
 
 // Only resume a user's still-active standby interval on the identical media route.
-// Never restore camera consent or start a call on a Bluetooth notification.
+// Bluetooth can restore standby, but must never start a call or capture a photo.
 struct StandbyReturn {
     enum Decision { case wait, restore, cancel }
     let port: StandbyRecovery.Port
@@ -99,6 +99,8 @@ struct StandbyReturn {
     private(set) var message = ""
     private(set) var returnStatus = ""
     let recoveryLog: StandbyLog
+    let handsFreePreference: HandsFreePreference
+    @ObservationIgnored var currentDot: (() -> PersonalDot?)?
     private let defaults: UserDefaults
     private var disabledKey: String {
         #if DEBUG && targetEnvironment(simulator)
@@ -116,6 +118,7 @@ struct StandbyReturn {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         recoveryLog = StandbyLog(defaults: defaults)
+        handsFreePreference = HandsFreePreference(defaults: defaults)
         standbyLength = StandbyLength(rawValue: defaults.integer(forKey: "standbyMinutes")) ?? .unlimited
     }
 
@@ -172,7 +175,7 @@ struct StandbyReturn {
     // Only the remote switch changes the stored preference.
     func setEnabledByUser(_ value: Bool) {
         defaults.set(!value, forKey: disabledKey)
-        if !value { forgetRecovery(); disarm(); return }
+        if !value { handsFreePreference.clear(); forgetRecovery(); disarm(); return }
         if let camera, camera.registered {
             requestStandby()
             armIfReady(camera)
@@ -232,6 +235,7 @@ struct StandbyReturn {
 
     func requestStandby() {
         guard !manuallyDisabled, !armed, pendingReturn == nil else { return }
+        checkAutomaticPermissions()
         message = ""
         waitingForOutput = true
     }
@@ -274,12 +278,14 @@ struct StandbyReturn {
 
     func enableAutomatic(for dot: PersonalDot, camera: CameraModel) {
         validateRoute()
-        guard armed, !duringCall, !camera.backgrounded else { return }
-        guard SFSpeechRecognizer.authorizationStatus() == .authorized else {
+        guard armed, !duringCall, !camera.backgrounded, currentDot?() == dot,
+              UIApplication.shared.applicationState == .active else { return }
+        guard hasHandsFreePermissions else {
             message = tr("먼저 앱 통화에서 핸즈프리를 켜고 음성 인식을 허용하세요.")
             return
         }
-        guard let grant = RemoteHandsFree(dot: dot, camera: camera, mediaUID: routeID, device: device) else {
+        guard let grant = handsFreePreference.grant(dot: dot, camera: camera, mediaUID: routeID,
+                                                   device: device, userConfirmed: true) else {
             message = tr("등록한 안경을 착용하고 Meta AI 연결을 확인한 뒤 다시 켜세요.")
             return
         }
@@ -288,7 +294,38 @@ struct StandbyReturn {
         publish(rate: player?.isPlaying == true ? 1 : 0)
     }
 
+    private var hasHandsFreePermissions: Bool {
+        SFSpeechRecognizer.authorizationStatus() == .authorized &&
+        AVAudioApplication.shared.recordPermission == .granted
+    }
+
+    func checkAutomaticPermissions() {
+        if handsFreePreference.saved != nil && !hasHandsFreePermissions {
+            disableAutomatic()
+        }
+    }
+
+    // Called only for a live standby route. An old grant cannot authorize a new session.
+    private func syncAutomatic() {
+        guard armed, !duringCall, !manuallyDisabled else { return }
+        checkAutomaticPermissions()
+        let before = automatic
+        if handsFreePreference.saved == nil || !sameGlassesAvailable || mediaPort?.uid != routeID {
+            automatic = nil
+        } else if let camera, let dot = currentDot?() {
+            if before?.matches(dot, device: device) == true && before?.mediaUID == routeID { return }
+            automatic = handsFreePreference.grant(dot: dot, camera: camera, mediaUID: routeID, device: device)
+        } else {
+            automatic = nil
+        }
+        if before !== automatic {
+            before?.revoke()
+            publish(rate: player?.isPlaying == true ? 1 : 0)
+        }
+    }
+
     func disableAutomatic() {
+        handsFreePreference.clear()
         automatic?.revoke()
         automatic = nil
         if armed && !duringCall { publish(rate: player?.isPlaying == true ? 1 : 0) }
@@ -326,7 +363,7 @@ struct StandbyReturn {
             guard let route = mediaPort, expected == nil || expected == route else {
                 throw VoiceFailure(tr("제어 센터에서 안경을 오디오 출력으로 선택한 뒤 다시 켜세요."))
             }
-            try playReady(route, mode: .initial, grant: nil)
+            try playReady(route, mode: .initial)
         } catch {
             if let expected {
                 waitForReturn(to: expected, until: standbyLength.duration.map { .now + $0 })
@@ -346,7 +383,7 @@ struct StandbyReturn {
         return tr("재생 오디오를 준비하지 못했습니다. (iOS %@)", (error as NSError).code)
     }
 
-    private func playReady(_ route: StandbyRecovery.Port, mode: StandbyMode, grant: RemoteHandsFree?, resuming pending: StandbyReturn? = nil) throws {
+    private func playReady(_ route: StandbyRecovery.Port, mode: StandbyMode, resuming pending: StandbyReturn? = nil) throws {
         guard let url = Bundle.main.url(forResource: "RemoteReady", withExtension: "wav") else {
             throw VoiceFailure(tr("리모컨 안내음을 찾지 못했습니다."))
         }
@@ -357,11 +394,7 @@ struct StandbyReturn {
         guard player?.play() == true else { throw VoiceFailure(tr("리모컨 안내음을 재생하지 못했습니다.")) }
         self.mode = mode
         metrics?.change(to: .standby)
-        if let grant, grant.valid, grant.mediaUID == route.uid {
-            automatic = grant
-        } else {
-            grant?.revoke()
-        }
+        syncAutomatic()
         let center = MPRemoteCommandCenter.shared()
         observe(center.nextTrackCommand, .next)
         observe(center.previousTrackCommand, .previous)
@@ -396,8 +429,7 @@ struct StandbyReturn {
         }
     }
 
-    private func recover(_ expected: StandbyRecovery.Port, mode: StandbyMode,
-                         grant: RemoteHandsFree?) async {
+    private func recover(_ expected: StandbyRecovery.Port, mode: StandbyMode) async {
         let token = generation
         let start = ContinuousClock.now
         let limit = start + .seconds(7)
@@ -406,7 +438,7 @@ struct StandbyReturn {
         returnStatus = tr("재생 오디오 대기")
         var tries = 0
         while ContinuousClock.now < limit {
-            guard token == generation, !armed, !Task.isCancelled else { grant?.revoke(); return }
+            guard token == generation, !armed, !Task.isCancelled else { return }
             guard AVAudioApplication.shared.recordPermission == .granted else {
                 reason = tr("마이크 권한을 확인하세요.")
                 break
@@ -429,7 +461,7 @@ struct StandbyReturn {
                 case .settling:
                     reason = tr("안경 오디오가 안정되지 않았습니다.")
                 case .ready:
-                    try playReady(expected, mode: mode, grant: grant)
+                    try playReady(expected, mode: mode)
                     let seconds = start.duration(to: .now) / .seconds(1)
                     returnStatus = String(format: tr("대기 복귀 · %.1f초 · 오디오 활성화 %d회"), seconds, tries)
                     return
@@ -441,7 +473,6 @@ struct StandbyReturn {
             do { try await Task.sleep(for: state == .activate || state == .busy ? .milliseconds(350) : .milliseconds(150)) }
             catch { break }
         }
-        grant?.revoke()
         guard token == generation else { return }
         returnStatus = tr("복귀 실패 · 오디오 활성화 %@회", tries)
         if mode == .continuous, AVAudioApplication.shared.recordPermission == .granted {
@@ -534,6 +565,8 @@ struct StandbyReturn {
         guard armed else { return }
         if expired || !sameGlassesAvailable || mediaPort?.uid != routeID || (otherAudio && !unlimitedStandby) {
             suspendStandby()
+        } else {
+            syncAutomatic()
         }
     }
 
@@ -563,8 +596,8 @@ struct StandbyReturn {
             pendingReturn = nil
             waitingForPlaybackToEnd = false
             message = ""
-            try playReady(pending.port, mode: .continuous, grant: nil, resuming: pending)
-            returnStatus = tr("안경 다시 연결됨 · 자동 시작은 다시 허용하세요.")
+            try playReady(pending.port, mode: .continuous, resuming: pending)
+            returnStatus = tr("안경 다시 연결됨")
         } catch {
             // iOS may decline activation while locked. Retry on the next device/foreground event.
             waitForReturn(to: pending.port, until: pending.originalDeadline)
@@ -575,15 +608,13 @@ struct StandbyReturn {
     func prepareForCall(fromRemote: Bool) -> CallTransition? {
         guard let mode, !duringCall else { return nil }
         guard !expired else { disarm(); return nil }
-        if automatic != nil && (SFSpeechRecognizer.authorizationStatus() != .authorized ||
-                                automatic?.valid != true || automatic?.mediaUID != output?.uid) {
-            disableAutomatic()
-        }
+        syncAutomatic()
         if metrics?.mode == .standby { metrics?.change(to: nil) }
         let restore = mode.afterCall(fromRemote: fromRemote)
         let previous = StandbyRecovery.Port(uid: routeID, name: device)
         returnStatus = ""
-        let grant = automatic
+        let grant = fromRemote ? automatic : nil
+        if !fromRemote { automatic?.revoke() }
         automatic = nil
         expiresAt = nil
         if fromRemote {
@@ -598,14 +629,14 @@ struct StandbyReturn {
         }
         let token = generation
         return CallTransition(grant: grant) { [weak self] in
-            guard let self, token == generation else { grant?.revoke(); return }
+            grant?.revoke()
+            guard let self, token == generation else { return }
             if duringCall { disarm() }
             guard let restore else {
-                grant?.revoke()
                 returnStatus = tr("한 번만 모드 종료")
                 return
             }
-            await recover(previous, mode: restore, grant: grant)
+            await recover(previous, mode: restore)
         }
     }
 

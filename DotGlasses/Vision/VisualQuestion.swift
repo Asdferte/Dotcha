@@ -313,7 +313,14 @@ extension VisualTransport {
         if grant != nil && armed { sounds.play(.ready) }
     }
 
-    func stopHandsFree(_ message: String = tr("핸즈프리를 껐습니다.")) {
+    // Button and voice opt-outs also apply to future remote calls.
+    func stopHandsFree() {
+        guard handsFree else { return }
+        remoteGrant?.turnOff()
+        stopHandsFree(tr("핸즈프리를 껐습니다."))
+    }
+
+    func stopHandsFree(_ message: String) {
         guard handsFree else { return }
         let wasPosting = phase == .posting
         if wasPosting { metrics.finishPhoto() }

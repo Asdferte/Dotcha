@@ -265,7 +265,7 @@ struct IncomingAudioDetector {
         activity.silenceMic()
         updateExpression()
         if phase == .live { media?.mute(value || reconnecting) }
-        if value { grant?.revoke(); visual.muted() }
+        if value { grant?.turnOff(); visual.muted() }
     }
 
     func end(_ reason: String? = nil) {

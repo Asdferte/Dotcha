@@ -655,6 +655,87 @@ import XCTest
 }
 
 extension VoiceTests {
+    func testAutoStartRewearAndRelaunchRestoreOnlyPreviouslyApprovedScope() async throws {
+        let name = "DotGlassesTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let original = GlassesRemote(defaults: defaults)
+        camera.registered = true
+        camera.glassesID = "previous"
+        camera.updateGlasses(battery: 87, linked: true, wear: .donned, hinge: .open)
+        let pref = original.handsFreePreference
+        XCTAssertNil(pref.grant(dot: dot, camera: camera, mediaUID: "port", device: "Glasses"))
+        camera.backgrounded = true
+        XCTAssertNil(pref.grant(dot: dot, camera: camera, mediaUID: "port", device: "Glasses", userConfirmed: true))
+        camera.backgrounded = false
+        let first = try XCTUnwrap(pref.grant(dot: dot, camera: camera, mediaUID: "port",
+                                             device: "Glasses", userConfirmed: true))
+        XCTAssertEqual(pref.saved?.count, 32)
+        camera.updateGlasses(battery: nil, linked: false, wear: .doffed, hinge: .closed)
+        first.revoke()
+        original.disarm()
+        XCTAssertNil(pref.grant(dot: dot, camera: camera, mediaUID: "port", device: "Glasses"))
+        camera.backgrounded = true
+        camera.updateGlasses(battery: 82, linked: true, wear: .donned, hinge: .open)
+        let rewear = try XCTUnwrap(pref.grant(dot: dot, camera: camera, mediaUID: "port", device: "Glasses"))
+        XCTAssertFalse(first.valid)
+        XCTAssertTrue(rewear.valid)
+        rewear.revoke()
+
+        let restarted = GlassesRemote(defaults: defaults)
+        let saved = restarted.handsFreePreference
+        for other in [PersonalDot(workspace: "B", id: dot.id, thread: dot.thread, name: dot.name),
+                      PersonalDot(workspace: dot.workspace, id: "other", thread: dot.thread, name: dot.name),
+                      PersonalDot(workspace: dot.workspace, id: dot.id, thread: "other", name: dot.name)] {
+            XCTAssertNil(saved.grant(dot: other, camera: camera, mediaUID: "port", device: "Glasses"))
+        }
+        XCTAssertNil(saved.grant(dot: dot, camera: camera, mediaUID: "other", device: "Glasses"))
+        camera.glassesID = "different"
+        XCTAssertNil(saved.grant(dot: dot, camera: camera, mediaUID: "port", device: "Glasses"))
+        camera.glassesID = "previous"
+        let restored = try XCTUnwrap(saved.grant(dot: dot, camera: camera, mediaUID: "port", device: "Glasses"))
+        XCTAssertNil(listener.callback)
+        XCTAssertFalse(camera.active)
+        let call = remoteModel()
+        call.start(dot, on: signal, bluetoothName: "Glasses", fromBackground: true, remoteGrant: restored)
+        try await waitUntil { call.autoStarted }
+        XCTAssertTrue(call.visual.armed)
+        XCTAssertFalse(camera.active)
+        listener.callback?(.success("핸즈프리 꺼 줘"))
+        XCTAssertFalse(restored.valid)
+        XCTAssertNil(GlassesRemote(defaults: defaults).handsFreePreference.saved)
+        call.end()
+        try await waitUntil { !call.busy }
+    }
+
+    func testManualOptOutAndMuteForgetHandsFreePreference() async throws {
+        let name = "DotGlassesTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        camera.registered = true
+        camera.glassesLinked = true
+        camera.glassesID = "original"
+        let remote = GlassesRemote(defaults: defaults)
+        let pref = remote.handsFreePreference
+        func allow() throws -> RemoteHandsFree {
+            try XCTUnwrap(pref.grant(dot: dot, camera: camera, mediaUID: "port", device: "Glasses", userConfirmed: true))
+        }
+        _ = try allow()
+        remote.disableAutomatic()
+        XCTAssertNil(HandsFreePreference(defaults: defaults).saved)
+        let grant = try allow()
+        let call = remoteModel()
+        call.start(dot, on: signal, bluetoothName: "Glasses", remoteGrant: grant)
+        try await waitUntil { call.phase == .live }
+        phone.onMute?(true)
+        XCTAssertNil(HandsFreePreference(defaults: defaults).saved)
+        call.end()
+        try await waitUntil { !call.busy }
+        _ = try allow()
+        remote.setEnabledByUser(false)
+        XCTAssertNil(HandsFreePreference(defaults: defaults).saved)
+    }
+
     func testRemoteOptInScopedToDotAndGlasses() throws {
         XCTAssertNil(RemoteHandsFree(dot: dot, camera: camera, mediaUID: "media", device: "Glasses"))
         let grant = try reservation()
