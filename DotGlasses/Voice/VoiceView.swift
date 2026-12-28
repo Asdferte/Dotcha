@@ -9,8 +9,13 @@ struct LoginPage: UIViewRepresentable {
 }
 
 @MainActor @Observable final class VoiceAccount {
-    let browser = DotBrowser()
-    let remote = GlassesRemote()
+    var browser = DotBrowser()
+    let remote: GlassesRemote
+    @ObservationIgnored var deviceChanged: (() -> Void)?
+
+    init(defaults: UserDefaults = .standard) {
+        remote = GlassesRemote(defaults: defaults)
+    }
     var call = DotCall()
     @ObservationIgnored weak var camera: CameraModel?
     var request: VoiceRequest?
@@ -36,6 +41,7 @@ struct LoginPage: UIViewRepresentable {
 
     func select(_ dot: PersonalDot?) {
         guard !call.busy, dot == nil || !browser.needsLogin else { return }
+        remote.forgetRecovery()
         remote.disarm()
         replaceCall(from: selected, to: dot)
         selected = dot
@@ -62,7 +68,10 @@ struct LoginPage: UIViewRepresentable {
     func wireRemote(_ camera: CameraModel) {
         self.camera = camera
         remote.camera = camera
-        camera.glassesChanged = { [weak self] in self?.refreshRemote() }
+        camera.glassesChanged = { [weak self] in
+            guard let self else { return }
+            if let deviceChanged { deviceChanged() } else { refreshRemote() }
+        }
         bindMetrics()
         remote.start = { [weak self] device in
             guard let self else { return }
@@ -252,9 +261,6 @@ struct VoiceSessionEvents: ViewModifier {
         .onChange(of: canArm, initial: true) { _, ready in
             if ready { account.refreshRemote() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.silenceSecondaryAudioHintNotification)) { _ in
-            if remote.waitingForPlaybackToEnd { account.refreshRemote() }
-        }
         .onChange(of: account.browser.needsLogin) { _, expired in
             if expired && account.browser.needsLogin {
                 if account.browser.lostPage && !call.busy { remote.suspendStandby() }
@@ -283,7 +289,6 @@ struct VoiceSessionEvents: ViewModifier {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { note in
-            account.refreshRemote()
             if call.phase == .live && note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
                 call.end(tr("오디오 기기 연결이 끊겨 통화를 종료했습니다."))
             } else if call.phase == .live {
@@ -451,7 +456,7 @@ struct VoiceView: View {
                                origin: browser.origin, loading: browser.loading, busy: account.busy,
                                issue: browser.issue, retry: { account.notice = nil; browser.open() },
                                fetch: account.find, dismissKeyboard: { view.endEditing(true) }) {
-                        LoginPage(view: view)
+                        LoginPage(view: view).id(ObjectIdentifier(view))
                     }
                     if restoring {
                         VStack(spacing: 18) {

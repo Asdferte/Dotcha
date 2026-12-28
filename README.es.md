@@ -75,6 +75,12 @@ Si apagas el mando, seguirá apagado al reiniciar la app. En espera continua sin
 
 Al cargar tu Dot por primera vez se activa **Mando de gafas**. Al volver a iniciar la app, si la sesión sigue activa y el Dot coincide, se restablece la conexión sin llamar. La espera predeterminada es **Sin límite**. Si eliges otra duración, se conserva. Detén otras reproducciones, selecciona las gafas conectadas como salida de audio y permite el uso del micrófono. Para cambiar la duración, apaga el mando desde la pantalla de inicio, elige 10, 30 o 60 minutos o Sin límite y vuelve a encenderlo. Si quieres, habilita **Inicio automático de manos libres** para esas gafas y ese Dot. Dos toques llaman y otros dos cuelgan. Espera un tono largo y uno corto antes de volver a llamar. Durante la espera, tres toques alternan entre espera continua y una sola llamada. **El botón de pista siguiente del centro de control también puede llamar.** Apaga el mando antes de reproducir música o vídeo.
 
+### Recuperar la espera sin abrir la app
+
+Tras actualizar, abre Dotcha una vez y escucha el tono de espera sin límite. En **Atajos → Automatización → + → Bluetooth**, elige tus gafas y selecciona la ejecución inmediata al conectarse. Añade **Restaurar el control de las gafas** de Dotcha y guarda la automatización.
+
+Solo hace falta configurarlo una vez. Si las gafas siguen conectadas al quitártelas, Dotcha depende de la señal de uso de Meta. Si iOS no activa la app o el bloqueo impide leer el Dot guardado, desbloquea el iPhone y abre Dotcha. Si apagaste el mando, se queda apagado. En los ajustes, **Historial de restauración del control** permite consultar y borrar los últimos 20 eventos. Los avisos de recuperación que requieren atención se limitan a uno cada 15 minutos.
+
 ## Ajustes, problemas y privacidad
 
 - **Ajustes → Envío de fotos** permite elegir el lado largo de las fotos enviadas en manos libres. Estándar usa 1.600 px y Ahorro, 1.280 px. Las preguntas manuales usan Estándar. Consulta los tiempos en **Velocidad y batería**.

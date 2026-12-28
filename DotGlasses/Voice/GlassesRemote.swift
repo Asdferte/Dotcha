@@ -1,5 +1,7 @@
 import AVFoundation
+import UIKit
 import MediaPlayer
+import CryptoKit
 import Observation
 import Speech
 
@@ -96,6 +98,7 @@ struct StandbyReturn {
     private(set) var device = ""
     private(set) var message = ""
     private(set) var returnStatus = ""
+    let recoveryLog: StandbyLog
     private let defaults: UserDefaults
     private var disabledKey: String {
         #if DEBUG && targetEnvironment(simulator)
@@ -112,6 +115,7 @@ struct StandbyReturn {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        recoveryLog = StandbyLog(defaults: defaults)
         standbyLength = StandbyLength(rawValue: defaults.integer(forKey: "standbyMinutes")) ?? .unlimited
     }
 
@@ -168,11 +172,62 @@ struct StandbyReturn {
     // Only a deliberate switch/shortcut action changes the stored preference.
     func setEnabledByUser(_ value: Bool) {
         defaults.set(!value, forKey: disabledKey)
-        if !value { disarm(); return }
+        if !value { forgetRecovery(); disarm(); return }
         if let camera, camera.registered {
             requestStandby()
             armIfReady(camera)
         } else { arm() }
+    }
+
+    // A cold background launch must match both the SDK device and the Bluetooth route.
+    // Keep only a fingerprint. No device names, account identifiers or grants are persisted.
+    private var recoveryKey: String { disabledKey + ".standbyRoute" }
+    private func fingerprint(_ uid: String) -> Data? {
+        guard let id = camera?.glassesID, !id.isEmpty, !uid.isEmpty else { return nil }
+        return Data(SHA256.hash(data: Data((id + "\0" + uid).utf8)))
+    }
+
+    var hasRecoveryRoute: Bool { defaults.data(forKey: recoveryKey) != nil }
+
+    func forgetRecovery() {
+        defaults.removeObject(forKey: recoveryKey)
+        recoveryLog.dismissAlert()
+    }
+
+    private func rememberRoute() {
+        if repeating && deadline == nil {
+            defaults.set(fingerprint(routeID), forKey: recoveryKey)
+        } else { defaults.removeObject(forKey: recoveryKey) }
+        recoveryLog.dismissAlert()
+    }
+
+    // Do not turn expired timers or consumed one-shot reservations into unlimited standby.
+    var allowsBackgroundRestore: Bool {
+        if manuallyDisabled || duringCall || standbyLength != .unlimited { return false }
+        if armed { return repeating && !expired && deadline == nil }
+        if let pendingReturn { return pendingReturn.originalDeadline == nil }
+        return waitingForOutput || hasRecoveryRoute
+    }
+
+    func recoveryObstacle(cold: Bool) -> StandbyLog.Result? {
+        guard let camera, camera.registered, camera.glassesLinked == true,
+              camera.glassesWorn != false else { return .waiting }
+        guard let port = mediaPort else { return .output }
+        if cold {
+            guard let saved = defaults.data(forKey: recoveryKey),
+                  saved == fingerprint(port.uid) else { return .different }
+        } else if !sameGlassesAvailable || (pendingReturn.map { $0.port != port } ?? false) {
+            return .different
+        }
+        #if DEBUG && targetEnvironment(simulator)
+        if camera.simulated { return nil }
+        #endif
+        if pendingReturn == nil && !armed {
+            guard let name = camera.deviceName, Self.matchesGlasses(name, output: port.name) else { return .different }
+        }
+        if otherAudio { return .music }
+        if AVAudioApplication.shared.recordPermission != .granted { return .microphone }
+        return nil
     }
 
     func requestStandby() {
@@ -206,7 +261,7 @@ struct StandbyReturn {
             return
         }
         if AVAudioApplication.shared.recordPermission == .undetermined {
-            guard !camera.backgrounded else { return }
+            guard !camera.backgrounded, UIApplication.shared.applicationState == .active else { return }
             requestingMicrophone = true
             Task {
                 _ = await AVAudioApplication.requestRecordPermission()
@@ -254,6 +309,7 @@ struct StandbyReturn {
             mode = .initial
             deadline = standbyLength.duration.map { ContinuousClock.now + $0 }
             expiresAt = standbyLength.duration.map { Date.now.addingTimeInterval($0 / .seconds(1)) }
+            rememberRoute()
             return
         }
         #endif
@@ -326,6 +382,7 @@ struct StandbyReturn {
         } else {
             deadline = standbyLength.duration.map { ContinuousClock.now + $0 }
         }
+        rememberRoute()
         guard let deadline else {
             expiresAt = nil
             return
@@ -427,6 +484,7 @@ struct StandbyReturn {
         case .end: end?()
         case .repeatToggle:
             mode = repeating ? .once : .continuous
+            rememberRoute()
             publish(rate: 0)
         case .disarm:
             // Auto-pause can arrive just before the SDK reports that the glasses came off.
@@ -486,6 +544,7 @@ struct StandbyReturn {
             disarm()
             mode = .continuous
             deadline = pending.originalDeadline
+            rememberRoute()
             return
         }
         #endif

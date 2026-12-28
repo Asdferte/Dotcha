@@ -157,6 +157,16 @@ The remote uses iOS media commands. **Next Track in Control Center can also plac
 
 In Apple Shortcuts, **Call Dot** calls the last selected Dot and **Prepare glasses remote** prepares the remote without dialing. Both open the app and may require unlocking the phone.
 
+### Restore standby without opening the app
+
+1. After updating, open Dotcha once, choose **No limit** and listen for the ready tone on your glasses. Allow notifications for recovery failures.
+2. In iPhone **Shortcuts → Automation → + → Bluetooth**, select your glasses, **Is Connected** and **Run Immediately**.
+3. Add Dotcha’s **Restore glasses remote** action and save. Replace any existing **Prepare glasses remote** action in that automation. The original action opens the app and explicitly turns the remote on.
+
+Set this up once. A Bluetooth automation runs on a new connection. If the glasses stay connected while off your head, Dotcha relies on wear events from Meta. iOS may suspend delivery. Leave Dotcha in the background. If the saved Dot is locked or audio is unavailable, unlock the phone and open Dotcha. Recovery alerts are limited to one per 15 minutes. Manual off, competing audio and unworn glasses stay quiet.
+
+**Settings → Remote recovery history** shows the last 20 event times, sources and outcomes. You can clear the history. It contains no account or device names. A separate fingerprint matches the previous glasses and audio output and is cleared when you turn off the remote or disconnect your Dot.
+
 ## Settings and diagnostics
 
 - **Settings** is available from the home screen gear. **Photo upload** sets the maximum long edge for hands-free JPEGs. **Standard** uses 1,600 px for finer detail. **Economy** uses 1,280 px and lower JPEG quality. Manual questions use Standard. The original camera capture is unchanged.

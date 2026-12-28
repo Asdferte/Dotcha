@@ -31,7 +31,7 @@ struct CameraView: View {
     @State private var hasSavedDot = SavedDot.load() != nil
     @State private var checkedStartup = false
     @Environment(\.scenePhase) private var scenePhase
-    @State private var account = VoiceAccount()
+    let account: VoiceAccount
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.openURL) private var openURL
     var body: some View {
@@ -75,7 +75,7 @@ struct CameraView: View {
         .background(Color.paper.ignoresSafeArea())
         .background {
             if !connecting, !voice, account.selected != nil || restoring, let web = account.browser.web {
-                LoginPage(view: web).frame(width: 1, height: 1).opacity(0).accessibilityHidden(true).allowsHitTesting(false)
+                LoginPage(view: web).id(ObjectIdentifier(web)).frame(width: 1, height: 1).opacity(0).accessibilityHidden(true).allowsHitTesting(false)
             }
         }
         .tint(.ink)
@@ -234,7 +234,7 @@ struct CameraView: View {
         let browser = account.browser
         if account.request != nil {
             if let web = browser.web {
-                LoginPage(view: web).frame(height: 1).opacity(0).accessibilityHidden(true).allowsHitTesting(false)
+                LoginPage(view: web).id(ObjectIdentifier(web)).frame(height: 1).opacity(0).accessibilityHidden(true).allowsHitTesting(false)
             }
             Spacer()
             ProgressView(tr("최근 Dot 확인 중"))
@@ -245,7 +245,7 @@ struct CameraView: View {
                        busy: account.busy, issue: browser.issue ?? account.notice,
                        retry: { account.notice = nil; browser.open() },
                        fetch: account.find, dismissKeyboard: { web.endEditing(true) }) {
-                LoginPage(view: web)
+                LoginPage(view: web).id(ObjectIdentifier(web))
             }
         } else {
             #if DEBUG && targetEnvironment(simulator)

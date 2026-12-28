@@ -90,6 +90,21 @@ final class CaptureTests: XCTestCase {
         XCTAssertEqual(phone.label, "내 Dot 불러오기")
     }
 
+    func testStandbyHistoryGuidesBluetoothAutomation() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-darkUI"]
+        launch(app)
+        let settings = app.buttons["preferences"]
+        XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 25))
+        settings.tap()
+        let history = app.buttons["standbyHistory"]
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        history.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "안경 리모컨 복구")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["통화 종료"].exists)
+    }
+
     func testDotCallEntryWithoutLogin() {
         continueAfterFailure = false
         let app = XCUIApplication()

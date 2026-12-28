@@ -40,6 +40,7 @@
 		A4E3F29978207EE2F52B6718 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = D6A5A3397D28B6417174B794 /* WebRTC */; };
 		A72D3747F6E5D154765BD3AC /* CameraTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D132A8C5C00652AA4085EC89 /* CameraTests.swift */; };
 		A9C077055CA1FADCF580D6FB /* VoiceShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCFE07102485640CC48BAA2D /* VoiceShortcuts.swift */; };
+		9839E842A127D5FCCA661250 /* StandbyRecoveryController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C327E40FBC609FD50C26D742 /* StandbyRecoveryController.swift */; };
 		B116F8D7D45F2FDB751DE5F8 /* Visual.js in Resources */ = {isa = PBXBuildFile; fileRef = 7FA47718A1EB882F47E7BB7C /* Visual.js */; };
 		BEBDE25419DFE9A7A786F25A /* MetricsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83BD91138E790EE39F40B0EA /* MetricsView.swift */; };
 		C20324B4FB777B9A2FC8ED55 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B19957257E1FB641A86B1961 /* Foundation.framework */; };
@@ -108,6 +109,7 @@
 		B19957257E1FB641A86B1961 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		B4FD7339A99A325DB4BAC5CC /* DotGlassesUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DotGlassesUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BCFE07102485640CC48BAA2D /* VoiceShortcuts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoiceShortcuts.swift; sourceTree = "<group>"; };
+		C327E40FBC609FD50C26D742 /* StandbyRecoveryController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StandbyRecoveryController.swift; sourceTree = "<group>"; };
 		C0F91E0D9A09BAF1557F485A /* ColorBars.mp4 */ = {isa = PBXFileReference; includeInIndex = 1; path = ColorBars.mp4; sourceTree = "<group>"; };
 		C381F7F01DE21A9CEC0698EE /* GlassesRemote.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlassesRemote.swift; sourceTree = "<group>"; };
 		D132A8C5C00652AA4085EC89 /* CameraTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraTests.swift; sourceTree = "<group>"; };
@@ -256,6 +258,7 @@
 				EA0A620EC04EDCED5A61469D /* SystemPhone.swift */,
 				C381F7F01DE21A9CEC0698EE /* GlassesRemote.swift */,
 				BCFE07102485640CC48BAA2D /* VoiceShortcuts.swift */,
+				C327E40FBC609FD50C26D742 /* StandbyRecoveryController.swift */,
 				3781561AF7BE0C599F6EC0BB /* RemoteReady.wav */,
 				24F4064177F839EFA7BA1F81 /* SessionMetrics.swift */,
 				83BD91138E790EE39F40B0EA /* MetricsView.swift */,
@@ -477,6 +480,7 @@
 				DC9D090E0DD42BCC191F670A /* SystemPhone.swift in Sources */,
 				63BCE180E53B165552CB70DE /* GlassesRemote.swift in Sources */,
 				A9C077055CA1FADCF580D6FB /* VoiceShortcuts.swift in Sources */,
+				9839E842A127D5FCCA661250 /* StandbyRecoveryController.swift in Sources */,
 				9EFDBF1E693C06C13092092F /* KoreanCommand.swift in Sources */,
 				CEF306135494D9E2CF28EF4E /* VisualPanel.swift in Sources */,
 				727F34A262FCF471D41E6EF4 /* VisualQuestion.swift in Sources */,
@@ -621,7 +625,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/Aware.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Aware.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
@@ -643,7 +647,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -665,7 +669,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -688,7 +692,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/SoftAP.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/SoftAP.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
@@ -711,7 +715,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -732,7 +736,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -815,7 +819,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -838,7 +842,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/Aware.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Aware.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
@@ -860,7 +864,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;

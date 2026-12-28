@@ -1,2 +1,3 @@
 "Call Dot with ${applicationName}" = "${applicationName}에서 닷에 전화";
 "Prepare remote with ${applicationName}" = "${applicationName} 리모컨 준비";
+"Restore remote with ${applicationName}" = "${applicationName} 리모컨 복구";

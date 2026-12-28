@@ -134,6 +134,35 @@ struct PhotoSizePicker: View {
     }
 }
 
+private struct StandbyHistoryView: View {
+    let log: StandbyLog
+
+    var body: some View {
+        List {
+            Section {
+                Text(tr("단축어 앱에서 Bluetooth로 안경에 연결될 때 ‘안경 리모컨 복구’를 즉시 실행하도록 설정하세요."))
+                    .font(.subheadline)
+            }
+            Section {
+                if log.entries.isEmpty {
+                    Text(tr("아직 복구 기록이 없습니다.")).foregroundStyle(.secondary)
+                }
+                ForEach(log.entries) { entry in
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(entry.result.label).font(.headline)
+                        Text(entry.source.label + (entry.background ? tr(" · 백그라운드") : ""))
+                        Text(entry.date, format: .dateTime.month().day().hour().minute().second())
+                            .monospacedDigit()
+                    }.font(.subheadline).foregroundStyle(.secondary)
+                }
+            } header: { Text(tr("최근 20건")) }
+            if !log.entries.isEmpty {
+                Button(tr("기록 지우기"), role: .destructive) { log.clear() }
+            }
+        }.navigationTitle(tr("리모컨 복구 기록"))
+    }
+}
+
 struct PreferencesView: View {
     let remote: GlassesRemote
     @Bindable var metrics: SessionMetrics
@@ -149,6 +178,11 @@ struct PreferencesView: View {
                     StandbyLengthPicker(remote: remote)
                     if remote.standbyLength == .unlimited { StandbyNotice() }
                     Toggle(tr("대기 안내음 작게"), isOn: $quietStandby).tint(.green)
+                    NavigationLink {
+                        StandbyHistoryView(log: remote.recoveryLog)
+                    } label: {
+                        Label(tr("리모컨 복구 기록"), systemImage: "clock.arrow.circlepath")
+                    }.accessibilityIdentifier("standbyHistory")
                 } header: { Text(tr("안경 리모컨")) } footer: {
                     Text(tr("다음 대기부터 적용됩니다. 리모컨을 직접 끄면 재착용하거나 앱을 다시 열어도 꺼져 있습니다. 핸즈프리 자동 시작은 별도로 허용하세요."))
                 }

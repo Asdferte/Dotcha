@@ -915,6 +915,108 @@ extension VoiceTests {
         remote.disarm()
     }
 
+    func testBackgroundShortcutKeepsManualOffAndHonorsExistingStandby() async throws {
+        let name = "DotGlassesTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let camera = CameraModel()
+        camera.useDemo(true)
+        camera.glassesID = "original"
+        let account = VoiceAccount(defaults: defaults)
+        let controller = StandbyRecoveryController(camera: camera, account: account)
+        account.selected = .demo
+        let remote = account.remote
+        camera.updateGlasses(battery: 70, linked: true, wear: .donned, hinge: .open)
+        XCTAssertTrue(remote.unlimitedStandby)
+        XCTAssertTrue(remote.hasRecoveryRoute)
+        remote.suspendStandby()
+        await controller.restoreFromShortcut()
+        XCTAssertTrue(remote.unlimitedStandby)
+        XCTAssertEqual(remote.recoveryLog.entries.first?.source, .shortcut)
+        XCTAssertEqual(remote.recoveryLog.entries.first?.result, .ready)
+        XCTAssertFalse(remote.autoEnabled)
+        XCTAssertFalse(account.call.busy)
+        XCTAssertNil(VoiceLaunch.shared.pending)
+        XCTAssertNil(account.request)
+        XCTAssertFalse(camera.active)
+
+        remote.suspendStandby()
+        camera.glassesID = "another"
+        XCTAssertEqual(remote.recoveryObstacle(cold: true), .different)
+        XCTAssertEqual(remote.recoveryObstacle(cold: false), .different)
+        camera.glassesID = "original"
+        XCTAssertNil(remote.recoveryObstacle(cold: true))
+        remote.setEnabledByUser(false)
+        await controller.restoreFromShortcut()
+        XCTAssertFalse(remote.enabled)
+        XCTAssertFalse(remote.hasRecoveryRoute)
+        XCTAssertEqual(remote.recoveryLog.entries.first?.result, .disabled)
+        XCTAssertTrue(GlassesRemote(defaults: defaults).manuallyDisabled)
+        XCTAssertNil(VoiceLaunch.shared.pending)
+    }
+
+    func testBackgroundShortcutRejectsExpiredLoginAndPreservesTimers() async throws {
+        let name = "DotGlassesTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let camera = CameraModel()
+        camera.useDemo(true)
+        camera.glassesID = "one"
+        let account = VoiceAccount(defaults: defaults)
+        let controller = StandbyRecoveryController(camera: camera, account: account)
+        let remote = account.remote
+        await controller.restoreFromShortcut()
+        XCTAssertEqual(remote.recoveryLog.entries.first?.result, .skipped)
+        XCTAssertNil(account.selected)
+        remote.standbyLength = .ten
+        account.selected = .demo
+        camera.updateGlasses(battery: 70, linked: true, wear: .donned, hinge: .open)
+        remote.suspendStandby()
+        let limit = try XCTUnwrap(remote.pendingReturn?.originalDeadline)
+        remote.standbyLength = .unlimited
+        await controller.restoreFromShortcut()
+        XCTAssertEqual(remote.pendingReturn?.originalDeadline, limit)
+        XCTAssertFalse(remote.armed)
+        remote.setEnabledByUser(false)
+        remote.setEnabledByUser(true)
+        remote.suspendStandby()
+        account.browser.previewLoginExpired(true)
+        await controller.restoreFromShortcut()
+        XCTAssertFalse(remote.armed)
+        XCTAssertEqual(remote.recoveryLog.entries.first?.result, .login)
+        XCTAssertNil(account.browser.web)
+        XCTAssertFalse(account.call.busy)
+        remote.disarm()
+    }
+
+    func testRecoveryHistoryAndAlertPolicy() throws {
+        let name = "DotGlassesTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let log = StandbyLog(defaults: defaults)
+        let now = Date.now
+        for n in 0...25 {
+            let time = now.addingTimeInterval(Double(n) * 3)
+            log.record(.glasses, .waiting, background: true, at: time)
+            log.record(.glasses, .waiting, background: true, at: time)
+        }
+        let next = StandbyLog(defaults: defaults)
+        XCTAssertEqual(next.entries.count, 20)
+        XCTAssertEqual(next.entries.first?.date, now.addingTimeInterval(75))
+        XCTAssertEqual(next.entries.last?.date, now.addingTimeInterval(18))
+        for result: StandbyLog.Result in [.music, .waiting, .ready, .disabled, .different, .skipped] {
+            XCTAssertFalse(next.shouldAlert(result, background: true))
+        }
+        XCTAssertFalse(next.shouldAlert(.audio, background: false))
+        XCTAssertTrue(next.shouldAlert(.unlock, background: true))
+        defaults.set(now, forKey: "standbyRecovery")
+        let cooldown = StandbyLog(defaults: defaults)
+        XCTAssertFalse(cooldown.shouldAlert(.login, background: true, at: now.addingTimeInterval(899)))
+        XCTAssertTrue(cooldown.shouldAlert(.login, background: true, at: now.addingTimeInterval(900)))
+        next.clear()
+        XCTAssertTrue(StandbyLog(defaults: defaults).entries.isEmpty)
+    }
+
     func testManualStopSurvivesRewearAndRestart() throws {
         let name = "DotGlassesTests." + UUID().uuidString
         let storage = try XCTUnwrap(UserDefaults(suiteName: name))

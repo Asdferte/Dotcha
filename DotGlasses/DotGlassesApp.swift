@@ -8,10 +8,11 @@ enum AppIdentity {
 @main
 struct DotGlassesApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    @State private var model = CameraModel()
+    private let standby = StandbyRecoveryController.shared
+    private var model: CameraModel { standby.camera }
     var body: some Scene {
         WindowGroup {
-            CameraView(model: model)
+            CameraView(model: model, account: standby.account)
                 #if DEBUG && targetEnvironment(simulator)
                 .preferredColorScheme(ProcessInfo.processInfo.arguments.contains("-darkUI") ? .dark :
                     ProcessInfo.processInfo.arguments.contains("-lightUI") ? .light : nil)

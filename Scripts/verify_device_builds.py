@@ -1,6 +1,7 @@
 """Check existing local iPhone builds without connecting to a device."""
 
 import argparse
+import json
 import plistlib
 from pathlib import Path
 import subprocess
@@ -58,6 +59,12 @@ def inspect(products, configuration):
     check(not any(app.rglob("*MWDATMock*")), "모의 SDK 포함 여부")
     metadata = app / "Metadata.appintents/extract.actionsdata"
     check(metadata.is_file() and metadata.stat().st_size > 0, "단축어")
+    actions = json.loads(metadata.read_bytes())["actions"]
+    wake = actions.get("RestoreDotRemote", {})
+    check(wake.get("isDiscoverable") and wake.get("openAppWhenRun") is False,
+          "백그라운드 리모컨 복구 단축어")
+    check(all(actions.get(name, {}).get("openAppWhenRun") for name in ("PrepareDotRemote", "CallPersonalDot")),
+          "화면을 여는 리모컨 준비 및 발신 단축어")
     for resource in RESOURCES:
         source = ROOT / "DotGlasses" / resource
         packaged = app / source.name
