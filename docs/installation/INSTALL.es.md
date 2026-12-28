@@ -4,7 +4,7 @@
 
 [← Dotcha](../../README.es.md) · [Instrucciones para un agente de IA](#ai) · [Solución de problemas](#fix) · [Actualizaciones](#update)
 
-Con **Xcode** en un Mac puedes convertir los archivos de GitHub en una app para tu iPhone. No necesitas saber programar. Busca **DotSpecs** al descargar los archivos, **DotGlasses** dentro de Xcode y **Dotcha** en la pantalla del iPhone.
+Con **Xcode** en un Mac puedes convertir los archivos de GitHub en una app para tu iPhone. No necesitas saber programar. El repositorio de GitHub y la app del iPhone se llaman **Dotcha**. En Xcode, el proyecto se llama **DotGlasses**.
 
 ## 1. Elige qué quieres probar
 
@@ -23,20 +23,20 @@ Con **Xcode** en un Mac puedes convertir los archivos de GitHub en una app para 
 ## 2. Descarga los archivos y prueba el simulador
 
 1. En el iPhone mira **Ajustes → General → Información → Versión de iOS**. En el Mac abre ** → Acerca de este Mac** y compara tu versión de macOS con la [tabla de compatibilidad de Xcode][compat]. Instala [Xcode][xcode] desde el Mac App Store. Este proyecto se ha compilado con Xcode 27.1. Ábrelo, revisa las condiciones e instala el soporte para iOS. Para probar el simulador instala también un entorno de iOS 26.5 o posterior en **Xcode → Settings → Components**.
-2. En la [página del proyecto][repo] pulsa el botón verde **Code → Download ZIP**. Haz doble clic en el ZIP en Descargas. Mueve la carpeta extraída `DotSpecs-main` a un lugar fácil de recordar. Dentro verás `Config` junto a `DotGlasses.xcodeproj`.
+2. En la [página del proyecto][repo] pulsa el botón verde **Code → Download ZIP**. Haz doble clic en el ZIP en Descargas. Mueve la carpeta extraída `Dotcha-main` a un lugar fácil de recordar. Dentro verás `Config` junto a `DotGlasses.xcodeproj`.
 3. Abre `DotGlasses.xcodeproj` con doble clic. Acepta solo proyectos de confianza. Espera a que Xcode descargue Meta Wearables DAT 1.2.0 y WebRTC 159.0.0. No tienes que añadirlos a mano.
 4. Para probar la app, en la barra superior de Xcode elige **DotGlasses** como esquema (la configuración que se ejecutará) y un iPhone simulado como destino. Pulsa ▶ o **⌘R**. Toca **Conectar cámara**, confirma el enlace simulado y pulsa el disparador. Si ves una foto con barras de colores, funciona. Pulsa ■ en Xcode para detener la prueba.
 
 <details>
 <summary>Alternativa con Git para facilitar las actualizaciones</summary>
 
-Puedes usar este método en lugar del ZIP. Pulsa **⌘Espacio**, busca Terminal y ábrelo. Si aún no tienes una carpeta DotSpecs en tu carpeta de inicio, ejecuta una vez este comando.
+Puedes usar este método en lugar del ZIP. Pulsa **⌘Espacio**, busca Terminal y ábrelo. Si aún no tienes una carpeta Dotcha en tu carpeta de inicio, ejecuta una vez este comando.
 
 ```sh
-cd ~ && git clone https://github.com/incago/DotSpecs.git
+cd ~ && git clone https://github.com/incago/Dotcha.git
 ```
 
-Pulsa **⇧⌘H** en Finder, entra en `DotSpecs` y abre el archivo del proyecto indicado arriba.
+Pulsa **⇧⌘H** en Finder, entra en `Dotcha` y abre el archivo del proyecto indicado arriba.
 
 </details>
 
@@ -131,7 +131,7 @@ Compila DotGlasses.xcodeproj con el esquema DotGlasses, Debug y firma automátic
 Verifica la firma y el Bundle ID, instala en el teléfono indicado y confirma el nombre Dotcha y su versión desde el dispositivo. Distingue entre simulador e instalación real. Déjame a mí el inicio de sesión en ChatGPT, las llamadas, las fotos y los envíos.
 ```
 
-[repo]: https://github.com/incago/DotSpecs
+[repo]: https://github.com/incago/Dotcha
 [xcode]: https://apps.apple.com/app/xcode/id497799835
 [compat]: https://developer.apple.com/xcode/system-requirements/
 [accounts]: https://developer.apple.com/help/account/basics/about-your-developer-account/

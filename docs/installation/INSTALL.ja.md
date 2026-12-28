@@ -4,7 +4,7 @@
 
 [← Dotcha](../../README.ja.md) · [AIエージェント用の依頼文](#ai) · [困ったとき](#fix) · [アップデート](#update)
 
-Macの **Xcode** でGitHubから取得したファイルを自分のiPhone用のアプリにします。プログラミングの経験は不要です。ダウンロード先では **DotSpecs**、Xcodeでは **DotGlasses**、iPhoneでは **Dotcha** という名前を探してください。
+Macの **Xcode** でGitHubから取得したファイルを自分のiPhone用のアプリにします。プログラミングの経験は不要です。GitHubのリポジトリ名とiPhoneのアプリ名は **Dotcha**、Xcodeのプロジェクト名は **DotGlasses** です。
 
 ## 1. 試したいことを選ぶ
 
@@ -23,20 +23,20 @@ Macの **Xcode** でGitHubから取得したファイルを自分のiPhone用の
 ## 2. ダウンロードと無料体験
 
 1. iPhoneの **設定 → 一般 → 情報 → iOSバージョン** を確認します。Macの ** → このMacについて** でmacOSのバージョンを調べ、[Xcodeの対応表][compat]と照合します。Mac App Storeから [Xcode][xcode] を入れます。このプロジェクトはXcode 27.1でビルド実績があります。初回起動時に規約を確認し、iOS用の追加ファイルを入れます。体験する場合は **Xcode → Settings → Components** でiOS 26.5以降のシミュレータも入れてください。
-2. [GitHubのページ][repo]で **Code → Download ZIP** を選びます。ダウンロードしたZIPをダブルクリックし、展開した `DotSpecs-main` を見つけやすい場所に移します。中に `Config` と `DotGlasses.xcodeproj` があれば正しいフォルダです。
+2. [GitHubのページ][repo]で **Code → Download ZIP** を選びます。ダウンロードしたZIPをダブルクリックし、展開した `Dotcha-main` を見つけやすい場所に移します。中に `Config` と `DotGlasses.xcodeproj` があれば正しいフォルダです。
 3. `DotGlasses.xcodeproj` をダブルクリックします。信頼できるプロジェクトだけ開いてください。Meta Wearables DAT 1.2.0とWebRTC 159.0.0の自動ダウンロードを待ちます。手動で追加する必要はありません。
 4. 体験するには、Xcode上部の実行構成（スキーム）で **DotGlasses**、実行先で仮想iPhoneを選び、▶ または **⌘R** で起動します。**カメラに接続** をタップして模擬ペアリングを承認し、シャッターを押します。カラーバーの写真が出たら成功です。Xcodeの ■ で停止します。
 
 <details>
 <summary>更新しやすいGitでの取得方法（任意）</summary>
 
-ZIPの代わりに使えます。ホームに既存のDotSpecsフォルダがない場合に限り、**⌘Space** で「ターミナル」を開いて一度だけ実行してください。
+ZIPの代わりに使えます。ホームに既存のDotchaフォルダがない場合に限り、**⌘Space** で「ターミナル」を開いて一度だけ実行してください。
 
 ```sh
-cd ~ && git clone https://github.com/incago/DotSpecs.git
+cd ~ && git clone https://github.com/incago/Dotcha.git
 ```
 
-Finderで **⇧⌘H** を押して `DotSpecs` を開き、上記のプロジェクトファイルを開きます。
+Finderで **⇧⌘H** を押して `Dotcha` を開き、上記のプロジェクトファイルを開きます。
 
 </details>
 
@@ -131,7 +131,7 @@ DotGlasses.xcodeproj の DotGlasses スキームをDebugと自動署名でビル
 署名とBundle IDを検証し、指定した実機に入れてDotchaの名前とバージョンを端末上で確認してください。シミュレータと実機の結果を区別し、ChatGPTログイン、通話、撮影、送信は私に任せてください。
 ```
 
-[repo]: https://github.com/incago/DotSpecs
+[repo]: https://github.com/incago/Dotcha
 [xcode]: https://apps.apple.com/app/xcode/id497799835
 [compat]: https://developer.apple.com/xcode/system-requirements/
 [accounts]: https://developer.apple.com/help/account/basics/about-your-developer-account/

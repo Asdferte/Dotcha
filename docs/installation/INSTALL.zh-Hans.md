@@ -4,7 +4,7 @@
 
 [← Dotcha](../../README.zh-Hans.md) · [AI 助手安装提示词](#ai) · [常见问题](#fix) · [更新](#update)
 
-你将用 Mac 上的 **Xcode** 把 GitHub 上的文件制作成自己 iPhone 上的 App，无需编程经验。下载时找 **DotSpecs**，在 Xcode 里找 **DotGlasses**，安装后在手机上找 **Dotcha**。
+你可以用 Mac 上的 **Xcode** 把从 GitHub 下载的文件制作成 iPhone App，无需编程经验。GitHub 仓库和 iPhone 上的 App 都叫 **Dotcha**，Xcode 中的项目名是 **DotGlasses**。
 
 ## 1. 先决定想试什么
 
@@ -23,20 +23,20 @@
 ## 2. 下载并免费体验
 
 1. 打开 iPhone 的 **设置 → 通用 → 关于本机 → iOS 版本**。在 Mac 上点 ** → 关于本机**，对照 [Xcode 兼容性表][compat]检查 macOS 版本。从 Mac App Store 安装 [Xcode][xcode]。本项目已用 Xcode 27.1 构建成功。首次打开时阅读条款并安装 iOS 支持组件。要试用模拟器，请在 **Xcode → Settings → Components** 中安装 iOS 26.5 或更新版本的模拟器运行环境。
-2. 前往 [GitHub 项目页][repo]，点绿色的 **Code → Download ZIP**。双击下载的 ZIP 文件，把解压得到的 `DotSpecs-main` 文件夹移到容易找到的位置。打开后，应当同时看到 `Config` 和 `DotGlasses.xcodeproj`。
+2. 前往 [GitHub 项目页][repo]，点绿色的 **Code → Download ZIP**。双击下载的 ZIP 文件，把解压得到的 `Dotcha-main` 文件夹移到容易找到的位置。打开后，应当同时看到 `Config` 和 `DotGlasses.xcodeproj`。
 3. 双击 `DotGlasses.xcodeproj`。只允许打开你信任的项目。等待 Xcode 自动下载 Meta Wearables DAT 1.2.0 和 WebRTC 159.0.0，无需手动添加。
 4. 体验时，在 Xcode 顶部的运行方案（Scheme）中选 **DotGlasses**，运行目标选一台模拟 iPhone。点 ▶ 或按 **⌘R**。点 **连接相机**，确认模拟配对后按快门。看到彩条照片即表示成功。点 Xcode 的 ■ 停止。
 
 <details>
 <summary>可选方式：用 Git 下载，方便日后更新</summary>
 
-可以用这个方法代替 ZIP。按 **⌘Space**，搜索并打开“终端”。如果个人主文件夹里还没有 DotSpecs 文件夹，执行下面的命令一次。
+可以用这个方法代替 ZIP。按 **⌘Space**，搜索并打开“终端”。如果个人主文件夹里还没有 Dotcha 文件夹，执行下面的命令一次。
 
 ```sh
-cd ~ && git clone https://github.com/incago/DotSpecs.git
+cd ~ && git clone https://github.com/incago/Dotcha.git
 ```
 
-在访达中按 **⇧⌘H**，打开 `DotSpecs` 文件夹，再打开上面提到的项目文件。
+在访达中按 **⇧⌘H**，打开 `Dotcha` 文件夹，再打开上面提到的项目文件。
 
 </details>
 
@@ -131,7 +131,7 @@ git pull --ff-only
 验证签名和 Bundle ID 后安装到指定真机，从设备确认 Dotcha 的名称和版本。区分模拟器和真机结果。ChatGPT 登录、通话、拍摄和发送由我自己操作。
 ```
 
-[repo]: https://github.com/incago/DotSpecs
+[repo]: https://github.com/incago/Dotcha
 [xcode]: https://apps.apple.com/app/xcode/id497799835
 [compat]: https://developer.apple.com/xcode/system-requirements/
 [accounts]: https://developer.apple.com/help/account/basics/about-your-developer-account/

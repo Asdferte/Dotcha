@@ -25,8 +25,8 @@ Dotcha 是一款 iPhone 应用。戴上 Ray-Ban Meta 眼镜，就能与自己的
 准备一台装有 Xcode 的 Mac，以及运行 iOS 26.5 或更高版本的 iPhone 或模拟器。本项目使用 Swift 6，构建环境为 Xcode 27.3。
 
 ```sh
-git clone https://github.com/incago/DotSpecs.git
-cd DotSpecs
+git clone https://github.com/incago/Dotcha.git
+cd Dotcha
 cp -n Config/Local.xcconfig.example Config/Local.xcconfig
 open DotGlasses.xcodeproj
 ```

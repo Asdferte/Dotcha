@@ -40,8 +40,8 @@ The project uses Swift 6 and was built with Xcode 27.3. Swift Package Manager re
 ### 1. Get the project
 
 ```sh
-git clone https://github.com/incago/DotSpecs.git
-cd DotSpecs
+git clone https://github.com/incago/Dotcha.git
+cd Dotcha
 open DotGlasses.xcodeproj
 ```
 
@@ -60,7 +60,7 @@ open DotGlasses.xcodeproj
 
    ```xcconfig
    DEVELOPMENT_TEAM = YOUR_TEAM_ID
-   APP_BUNDLE_ID = com.example.DotSpecs
+   APP_BUNDLE_ID = com.example.Dotcha
    ```
 
 4. In **DotGlasses → Signing & Capabilities**, check that automatic signing is enabled and the correct team and bundle ID appear. Keep the `dotglasses://` callback scheme unchanged. Keep the same team and bundle ID when updating your own build.

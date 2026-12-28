@@ -27,8 +27,8 @@ OpenAI와 Meta의 공식 앱이 아닌 개인 개발용 프로젝트입니다. �
 Mac에서 [개발 환경](#개발-환경)을 확인하고 아래 명령을 실행하세요. 기존 로컬 설정은 그대로 둡니다.
 
 ~~~sh
-git clone https://github.com/incago/DotSpecs.git
-cd DotSpecs
+git clone https://github.com/incago/Dotcha.git
+cd Dotcha
 cp -n Config/Local.xcconfig.example Config/Local.xcconfig
 open DotGlasses.xcodeproj
 ~~~

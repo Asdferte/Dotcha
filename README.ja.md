@@ -25,8 +25,8 @@ Dotchaは、Ray-Ban Metaから自分のChatGPTのDotに電話できるiPhoneア�
 Mac、Xcode、iOS 26.5以降のiPhoneまたはシミュレータを使います。開発環境はXcode 27.3、Swift 6です。
 
 ```sh
-git clone https://github.com/incago/DotSpecs.git
-cd DotSpecs
+git clone https://github.com/incago/Dotcha.git
+cd Dotcha
 cp -n Config/Local.xcconfig.example Config/Local.xcconfig
 open DotGlasses.xcodeproj
 ```

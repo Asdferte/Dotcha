@@ -4,7 +4,7 @@
 
 [← Dotcha](../../README.ko.md) · [AI 에이전트용 설치 프롬프트](#ai) · [문제 해결](#fix) · [업데이트](#update)
 
-Mac에서 **Xcode**라는 도구로 GitHub에 있는 파일을 아이폰 앱으로 만들어 설치합니다. 코드를 작성할 필요는 없습니다. 내려받을 때는 **DotSpecs**, Xcode에서는 **DotGlasses**, 아이폰에서는 **Dotcha**라는 이름을 찾으세요.
+Mac의 **Xcode**로 GitHub에서 내려받은 파일을 아이폰 앱으로 만들어 설치합니다. 코딩 경험은 필요하지 않습니다. GitHub 저장소와 아이폰 앱의 이름은 **Dotcha**이고, Xcode 프로젝트 이름은 **DotGlasses**입니다.
 
 ## 1. 어디까지 해보고 싶으세요?
 
@@ -23,20 +23,20 @@ Mac에서 **Xcode**라는 도구로 GitHub에 있는 파일을 아이폰 앱으�
 ## 2. 파일 받기와 무료 체험
 
 1. iPhone에서 **설정 → 일반 → 정보 → iOS 버전**을 확인하세요. Mac의 ** → 이 Mac에 관하여**에서 macOS 버전을 보고 [Xcode 호환 표][compat]와 비교합니다. Mac App Store에서 [Xcode][xcode]를 설치합니다. 이 프로젝트는 Xcode 27.1에서도 빌드했습니다. 처음 실행하면 약관을 확인하고 iOS 지원 항목을 설치하세요. 체험하려면 **Xcode → Settings → Components**에서 iOS 26.5 이상 시뮬레이터도 설치합니다.
-2. [GitHub 저장소][repo]에서 초록색 **Code → Download ZIP**을 누릅니다. 다운로드 폴더의 ZIP을 두 번 클릭하고 압축이 풀린 `DotSpecs-main` 폴더를 찾기 쉬운 곳으로 옮기세요. 그 안에 `Config`와 `DotGlasses.xcodeproj`가 나란히 보이면 맞습니다.
+2. [GitHub 저장소][repo]에서 초록색 **Code → Download ZIP**을 누릅니다. 다운로드 폴더의 ZIP을 두 번 클릭하고 압축이 풀린 `Dotcha-main` 폴더를 찾기 쉬운 곳으로 옮기세요. 그 안에 `Config`와 `DotGlasses.xcodeproj`가 나란히 보이면 맞습니다.
 3. `DotGlasses.xcodeproj`를 두 번 클릭합니다. 신뢰하는 프로젝트만 열어 주세요. Xcode가 Meta Wearables DAT 1.2.0과 WebRTC 159.0.0을 자동으로 받을 때까지 기다립니다. 직접 패키지를 추가할 필요는 없습니다.
 4. 체험하려면 Xcode 상단의 실행 구성(스킴)을 **DotGlasses**로, 실행 대상을 가상 iPhone으로 선택하세요. ▶ 또는 **⌘R**을 누릅니다. **카메라 연결**을 누르고 모의 페어링을 승인한 뒤 셔터를 누르세요. 색상 막대 사진이 보이면 성공입니다. Xcode의 ■로 종료합니다.
 
 <details>
 <summary>업데이트를 쉽게 하려면 Git으로 받기 (선택)</summary>
 
-ZIP 대신 이 방법을 사용할 수 있습니다. **⌘Space**로 ‘터미널’을 검색해 여세요. 홈 폴더에 기존 DotSpecs 폴더가 없을 때 아래 명령을 한 번 실행합니다.
+ZIP 대신 이 방법을 사용할 수 있습니다. **⌘Space**로 ‘터미널’을 검색해 여세요. 홈 폴더에 기존 Dotcha 폴더가 없을 때 아래 명령을 한 번 실행합니다.
 
 ```sh
-cd ~ && git clone https://github.com/incago/DotSpecs.git
+cd ~ && git clone https://github.com/incago/Dotcha.git
 ```
 
-Finder에서 **⇧⌘H**를 누른 뒤 `DotSpecs` 폴더를 열고 위의 프로젝트 파일을 실행하세요.
+Finder에서 **⇧⌘H**를 누른 뒤 `Dotcha` 폴더를 열고 위의 프로젝트 파일을 실행하세요.
 
 </details>
 
@@ -131,7 +131,7 @@ DotGlasses.xcodeproj의 DotGlasses 스킴을 Debug와 자동 서명으로 빌드
 서명과 번들 ID를 검증하고 지정한 아이폰에 설치한 뒤 기기에서 Dotcha 이름과 버전을 확인해 줘. 시뮬레이터 빌드와 실제 설치 결과를 구분해 줘. ChatGPT 로그인, 통화, 촬영, 전송은 내가 할게.
 ```
 
-[repo]: https://github.com/incago/DotSpecs
+[repo]: https://github.com/incago/Dotcha
 [xcode]: https://apps.apple.com/app/xcode/id497799835
 [compat]: https://developer.apple.com/xcode/system-requirements/
 [accounts]: https://developer.apple.com/help/account/basics/about-your-developer-account/

@@ -4,7 +4,7 @@
 
 [← Dotcha](../../README.md) · [AI installation prompt](#ai) · [Troubleshooting](#fix) · [Updates](#update)
 
-You’ll use **Xcode** on a Mac to turn the files on GitHub into an app for your own iPhone. No coding experience needed. **DotSpecs** is the download folder, **DotGlasses** is the project in Xcode, and **Dotcha** is the icon to look for on your phone.
+You’ll use **Xcode** on a Mac to turn the files on GitHub into an app for your own iPhone. No coding experience needed. Look for **Dotcha** on GitHub and your iPhone. The project in Xcode is called **DotGlasses**.
 
 ## 1. Decide what you want to try
 
@@ -23,20 +23,20 @@ You’ll use **Xcode** on a Mac to turn the files on GitHub into an app for your
 ## 2. Get the files and try the simulator
 
 1. Check **Settings → General → About → iOS Version** on your phone. Compare your Mac’s ** → About This Mac** with [Xcode compatibility][compat]. Install [Xcode][xcode] from the Mac App Store. This project has been built with Xcode 27.1. Open it once, review the terms and install iOS support. For a demo, install an iOS 26.5 or newer simulator runtime under **Xcode → Settings → Components**.
-2. On the [project page][repo], click **Code → Download ZIP**. Double-click the ZIP in Downloads. Move the extracted `DotSpecs-main` folder somewhere you can find later. Open it. You should see `Config` and `DotGlasses.xcodeproj` together.
+2. On the [project page][repo], click **Code → Download ZIP**. Double-click the ZIP in Downloads. Move the extracted `Dotcha-main` folder somewhere you can find later. Open it. You should see `Config` and `DotGlasses.xcodeproj` together.
 3. Double-click `DotGlasses.xcodeproj`. Only approve projects you trust. Let Xcode download Meta Wearables DAT 1.2.0 and WebRTC 159.0.0. You don’t need to add packages yourself.
 4. For a demo, choose **DotGlasses** in the toolbar’s scheme menu (the build to run), then a simulated iPhone. Click ▶ or press **⌘R**. Tap **Connect camera**, confirm mock pairing and try the shutter. A color pattern means the demo works. Click ■ in Xcode to stop.
 
 <details>
 <summary>Optional Git download for easier updates</summary>
 
-Instead of the ZIP, open Terminal with **⌘Space**, type Terminal and press Return. Run this once if you don’t already have a DotSpecs folder in your home directory.
+Instead of the ZIP, open Terminal with **⌘Space**, type Terminal and press Return. Run this once if you don’t already have a Dotcha folder in your home directory.
 
 ```sh
-cd ~ && git clone https://github.com/incago/DotSpecs.git
+cd ~ && git clone https://github.com/incago/Dotcha.git
 ```
 
-Press **⇧⌘H** in Finder and open `DotSpecs`. Continue with the project file above.
+Press **⇧⌘H** in Finder and open `Dotcha`. Continue with the project file above.
 
 </details>
 
@@ -131,7 +131,7 @@ Build DotGlasses.xcodeproj, scheme DotGlasses, Debug, automatic signing. If Wi-F
 Verify signing and the bundle ID, install on the intended phone and confirm Dotcha and its version from the device. Distinguish a simulator build from a real installation. Leave ChatGPT login, calls, camera and sending to me.
 ```
 
-[repo]: https://github.com/incago/DotSpecs
+[repo]: https://github.com/incago/Dotcha
 [xcode]: https://apps.apple.com/app/xcode/id497799835
 [compat]: https://developer.apple.com/xcode/system-requirements/
 [accounts]: https://developer.apple.com/help/account/basics/about-your-developer-account/

@@ -25,8 +25,8 @@ Dotcha utiliza el primer idioma compatible de la lista de preferencias del iPhon
 Necesitas un Mac con Xcode y un iPhone o simulador con iOS 26.5 o posterior. El proyecto utiliza Swift 6 y se ha compilado con Xcode 27.3.
 
 ```sh
-git clone https://github.com/incago/DotSpecs.git
-cd DotSpecs
+git clone https://github.com/incago/Dotcha.git
+cd Dotcha
 cp -n Config/Local.xcconfig.example Config/Local.xcconfig
 open DotGlasses.xcodeproj
 ```
