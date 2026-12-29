@@ -23,7 +23,12 @@ struct RemoteSwitch: View {
     let remote: GlassesRemote
     var showDuration = false
     var body: some View {
-        Toggle(isOn: Binding(get: { remote.enabled }, set: remote.setEnabledByUser)) {
+    Toggle(isOn: Binding(
+        get: { remote.enabled },
+        set: { value in
+            remote.setEnabledByUser(value)
+        }
+    )) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) { title }.fixedSize()
                 VStack(alignment: .leading, spacing: 4) { title }
