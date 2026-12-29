@@ -11,7 +11,7 @@ jobs:
       - name: Configure
         run: cp Config/Local.xcconfig.example Config/Local.xcconfig
       - name: Build
-        run: xcodebuild -project Dotcha.xcodeproj -scheme Dotcha-SoftAP -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+        run: xcodebuild -project Dotcha.xcodeproj -scheme Dotcha-SoftAP -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO SWIFT_OPTIMIZATION_LEVEL=-Onone SWIFT_COMPILATION_MODE=singlefile build
       - name: Package
         run: |
           mkdir -p Payload
