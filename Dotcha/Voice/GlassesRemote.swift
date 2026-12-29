@@ -50,6 +50,10 @@ struct StandbyRecovery {
     enum Decision: Equatable { case busy, activate, waitForRoute, settling, ready }
     let expected: Port
     private var matched = false
+    
+    init(expected: Port){
+        self.expected = expected
+    }
 
     mutating func observe(otherAudio: Bool, activated: Bool, output: Port?) -> Decision {
         guard !otherAudio else { matched = false; return .busy }
