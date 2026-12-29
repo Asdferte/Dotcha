@@ -23,12 +23,98 @@ final class CameraTests: XCTestCase {
         return model
     }
 
+    func testCameraReleaseRequiresStoppedAndBoundsExtraDrainTime() throws {
+        XCTAssertEqual(try CameraModel.releasePollDelay(.stopping, elapsed: .zero), .milliseconds(20))
+        XCTAssertThrowsError(try CameraModel.releasePollDelay(.started, elapsed: .seconds(4)))
+        XCTAssertNotNil(try CameraModel.releasePollDelay(.stopping, elapsed: .seconds(5)))
+        XCTAssertThrowsError(try CameraModel.releasePollDelay(.stopping, elapsed: .seconds(8)))
+        XCTAssertNil(try CameraModel.releasePollDelay(.stopped, elapsed: .seconds(8)))
+    }
+
+    func testTransientStreamResumesWithoutRenewingDeadlineOrTakingPhoto() async throws {
+        let model = try heldCamera()
+        let trace = try XCTUnwrap(model.currentHold)
+        let until = model.holdUntil
+        let token = model.generation
+        model.recoveryGrace = .milliseconds(40)
+        model.checkHeldStream(.waitingForDevice)
+        model.checkHeldStream(.starting)
+        XCTAssertTrue(model.checkingPreview)
+        model.checkHeldStream(.streaming)
+        try await Task.sleep(for: .milliseconds(120))
+        XCTAssertTrue(trace.recovered)
+        XCTAssertFalse(model.checkingPreview)
+        XCTAssertEqual(model.phase, .holding)
+        XCTAssertEqual(model.generation, token)
+        XCTAssertEqual(model.holdUntil, until)
+        XCTAssertEqual(model.measurements.count, 1)
+        model.releasePreview()
+        XCTAssertEqual(trace.end, .closed)
+    }
+
+    func testRequestDuringRecoveryFiresOnceOnlyAfterStreaming() throws {
+        let owner = UUID()
+        let model = try heldCamera(owner: owner)
+        let trace = try XCTUnwrap(model.currentHold)
+        let data = try XCTUnwrap(CameraModel.example().jpegData(compressionQuality: 0.8))
+        let token = model.generation
+        model.checkHeldStream(.starting)
+        var shots = [Shot]()
+        model.takeDotPhoto(allowBackground: true, glasses: "a", captureMode: .preview, keepFor: owner) {
+            if case .success(let shot) = $0 { shots.append(shot) }
+        }
+        XCTAssertEqual(model.phase, .holding)
+        model.checkHeldStream(.streaming)
+        model.checkHeldStream(.streaming)
+        XCTAssertEqual(model.phase, .shooting)
+        model.receive(data, token)
+        model.receive(data, token)
+        XCTAssertEqual(shots.count, 1)
+        XCTAssertTrue(try XCTUnwrap(shots.first).reusedConnection)
+        XCTAssertEqual(trace.end, .reused)
+        XCTAssertTrue(trace.recovered)
+        XCTAssertFalse(trace === model.currentHold)
+        model.releasePreview()
+    }
+
+    func testTransientFailureTimesOutAndPauseStopsImmediately() async throws {
+        let model = try heldCamera()
+        let trace = try XCTUnwrap(model.currentHold)
+        model.recoveryGrace = .milliseconds(40)
+        model.checkHeldStream(.waitingForDevice)
+        try await Task.sleep(for: .milliseconds(120))
+        XCTAssertFalse(model.active)
+        XCTAssertEqual(trace.end, .interrupted)
+        let other = try heldCamera()
+        other.checkHeldStream(.starting)
+        other.checkHeldStream(.paused)
+        XCTAssertFalse(other.active)
+        XCTAssertFalse(other.checkingPreview)
+    }
+
+    func testRecoveryCannotFireAfterRemoval() throws {
+        let owner = UUID()
+        let model = try heldCamera(owner: owner)
+        model.checkHeldStream(.starting)
+        var failed = 0
+        model.takeDotPhoto(allowBackground: true, glasses: "a", captureMode: .preview, keepFor: owner) {
+            if case .failure = $0 { failed += 1 }
+        }
+        model.updateGlasses(battery: 70, linked: true, wear: .doffed, hinge: .unknown)
+        model.checkHeldStream(.streaming)
+        XCTAssertEqual(failed, 1)
+        XCTAssertFalse(model.active)
+        XCTAssertEqual(model.measurements.count, 1)
+    }
+
     func testIdlePreviewClosesWithoutAnotherPhoto() async throws {
         let model = try heldCamera(duration: .milliseconds(80))
+        let trace = try XCTUnwrap(model.currentHold)
         model.capture()
         XCTAssertEqual(model.phase, .holding)
         try await Task.sleep(for: .milliseconds(220))
         XCTAssertNil(model.holdUntil)
+        XCTAssertEqual(trace.end, .expired)
         XCTAssertFalse(model.active)
         XCTAssertFalse(model.mayUseCamera)
         XCTAssertEqual(model.mode, .full)
@@ -466,6 +552,7 @@ extension CameraTests {
             XCTAssertEqual(model.phase, .holding)
             XCTAssertEqual(visual.metrics.photos.first?.reusedConnection, count == 2)
             XCTAssertEqual(visual.metrics.photos.first?.fromShutter, true)
+            XCTAssertEqual(room.primed, room.uploads)
             XCTAssertTrue(visual.recognitionEvents.contains { $0.stage == .shutter })
         }
         visual.metrics.sendWithShutter = false
@@ -549,7 +636,11 @@ extension CameraTests {
             previousDeadline = deadline
             let row = try XCTUnwrap(visual.metrics.photos.first)
             XCTAssertEqual(row.reusedConnection, count == 2)
-            XCTAssertTrue(row.heldOpen)
+            XCTAssertFalse(row.usedPrewarm)
+            XCTAssertNotNil(row.hold)
+            XCTAssertNil(row.hold?.end)
+            XCTAssertEqual(room.primed, room.uploads)
+            if count == 2 { XCTAssertEqual(visual.metrics.photos[1].hold?.end, .reused) }
         }
         let size = visual.metrics.size
         XCTAssertEqual(visual.metrics.photos(for: .preview, size: size).count, 1)
@@ -601,6 +692,7 @@ extension CameraTests {
             XCTAssertEqual(room.uploads.count, sent + 1)
             XCTAssertEqual(room.uploads, room.submissions)
             XCTAssertEqual(visual.metrics.photos.first?.reusedConnection, waitForFirstFrame)
+            XCTAssertEqual(visual.metrics.photos.first?.usedPrewarm, waitForFirstFrame)
             XCTAssertEqual(model.phase, .holding)
             XCTAssertFalse(model.preparingFirstPhoto)
             visual.end()

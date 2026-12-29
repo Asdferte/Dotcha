@@ -11,6 +11,7 @@ const forget = () => {
 };
 if (action === "cancel") {
     forget();
+    globalThis.dotPhotoCall?.cancel(operation);
     outstanding.get(operation)?.abort();
     return { ok: true };
 }
@@ -37,7 +38,7 @@ try {
         if (expired()) throw new Error("expired");
         if (call && call !== globalThis.dotPhotoCall) throw new Error("ended");
         if (action === "post" && body) submitted = true;
-        return fetch(path, { method: body ? "POST" : "GET", body, headers, signal,
+        return fetch(path, { method: body ? "POST" : "GET", body, headers, signal, priority: body ? "high" : "auto",
             cache: "no-store", mode: "same-origin", credentials: "same-origin", redirect: "error" });
     };
     const rejected = res => ({ error: "http", status: res.status });
@@ -60,11 +61,25 @@ try {
     if (expired()) return {error:"expired"};
     if (prior && (action !== "post" || payload.file !== prior.file || payload.room !== prior.room))
         return {error:"changed"};
-    const lookupOnce = action === "upload" ? call?.take()
+    const primed = action === "upload" ? call?.claim(operation, signal) : undefined;
+    const lookupOnce = action === "upload" ? (!primed && call?.take())
         : prior && start < prior.deadline && Date.now() < prior.until ? prior.read : undefined;
-    const read = lookupOnce ? lookupOnce(signal).then(response => ({response, end: performance.now()}))
-        .catch(() => null) : null;
-    const auth = await request("/api/auth/session");
+    const read = primed?.result ?? (lookupOnce && lookupOnce(signal)
+        .then(response => ({response, end: performance.now()})).catch(() => null));
+    // Prepare the multipart body locally while the two read-only checks run.
+    // No image bytes leave this process until the checks below succeed.
+    const sessionRequest = request("/api/auth/session").catch(() => null);
+    let form;
+    if (action === "upload") {
+        if (typeof payload.image !== "string" || payload.image.length > 6000000) return { error: "format" };
+        const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(payload.image)
+            : Uint8Array.from(atob(payload.image), ch => ch.charCodeAt(0));
+        if (bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) return { error: "format" };
+        form = new FormData();
+        form.append("file", new Blob([bytes], { type: "image/jpeg" }), "glasses.jpg");
+    }
+    const auth = await sessionRequest;
+    if (!auth) throw new Error("network");
     if (!auth.ok) return rejected(auth);
     const session = await auth.json();
     if (!session.accessToken || !session.account?.id) return { error: "login" };
@@ -78,7 +93,7 @@ try {
     if (!profile.ok) return rejected(profile);
     const dot = await profile.json();
     if (dot.id !== target.id || !valid(dot.messaging_room_id)) return { error: "changed" };
-    let lookup = reusedRead ? early.end - start : performance.now() - authorized;
+    let lookup = reusedRead ? early.end - (primed?.start ?? start) : performance.now() - authorized;
     if (!dot.active_root_thread_id) {
         const before = performance.now();
         const index = await request("/backend-api/tbo?limit=25&include_room_preview=false", headers);
@@ -92,16 +107,11 @@ try {
     const checked = performance.now();
     const timing = () => payload.measure === "1" ? { timing: {
         auth: (authorized - start) / 1000, profile: lookup / 1000,
-        transfer: (performance.now() - checked) / 1000, parallel: !!reusedRead
+        transfer: (performance.now() - checked) / 1000, parallel: !!reusedRead,
+        ...(primed && reusedRead ? {overlap: Math.max(0, Math.min(start, early.end) - primed.start) / 1000} : {})
     }} : {};
     const root = "/backend-api/messaging/rooms/" + room;
     if (action === "upload") {
-        if (typeof payload.image !== "string" || payload.image.length > 6000000) return { error: "format" };
-        const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(payload.image)
-            : Uint8Array.from(atob(payload.image), ch => ch.charCodeAt(0));
-        if (bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) return { error: "format" };
-        const form = new FormData();
-        form.append("file", new Blob([bytes], { type: "image/jpeg" }), "glasses.jpg");
         const uploaded = await request(root + "/files", headers, form);
         if (!uploaded.ok) return rejected(uploaded);
         const info = await uploaded.json();

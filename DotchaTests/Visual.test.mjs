@@ -286,6 +286,8 @@ function liveCall(t) {
         }
         if (path.endsWith("/dot")) {
             assert.equal(options.method,"GET");
+            state.profileSignal = options.signal;
+            if (state.onProfile) await state.onProfile();
             if (state.reject === options.headers.Authorization) return new Response(null,{status:401});
             return Response.json(state.profile);
         }
@@ -407,4 +409,94 @@ test("cancelling a parallel upload check leaves no pending write or reusable loo
     assert.ok(!c.paths.includes("files"));
     assert.equal(globalThis.dotPhotoCall.take(),undefined);
     assert.equal(globalThis.dotVisualRequests.size,0);
+});
+
+test("preview shutter overlaps a single read with photo delivery and still validates both writes", async t => {
+    const c = liveCall(t);
+    await c.start();
+    c.paths.length = 0;
+    const prime = () => globalThis.dotPhotoCall.prime(target, "live", Date.now()+30000);
+    let ready;
+    c.onProfile = () => new Promise(resolve => { ready = resolve; });
+    prime();
+    prime();
+    assert.deepEqual(c.paths, ["dot"]);
+    await new Promise(resolve => setTimeout(resolve, 15));
+    const upload = c.photo("upload", {image});
+    assert.deepEqual(c.paths, ["dot","session"]);
+    ready();
+    c.onProfile = undefined;
+    const result = await upload;
+    assert.equal(result.file, "f1");
+    assert.ok(result.timing.overlap > 0 && result.timing.overlap <= result.timing.profile);
+    assert.equal((await c.photo("post",input)).confirmed, true);
+    assert.deepEqual(c.paths, ["dot","session","files","dot","session","messages"]);
+});
+
+test("shutter lookup is scoped to one operation, destination and one second", async t => {
+    t.mock.timers.enable({apis:["Date"], now:1000});
+    const c = liveCall(t);
+    await c.start();
+    c.paths.length = 0;
+    const call = globalThis.dotPhotoCall;
+    call.prime({...target, thread:"other"}, "live", 5000);
+    call.prime(target,"live",1000);
+    assert.deepEqual(c.paths,[]);
+    call.prime(target,"live",5000);
+    assert.equal(call.claim("other", new AbortController().signal), undefined);
+    t.mock.timers.tick(1001);
+    c.profile = {...defaultProfile, active_root_thread_id:"changed"};
+    assert.equal((await c.photo("upload",{image})).error, "changed");
+    assert.deepEqual(c.paths, ["dot","session","dot"]);
+});
+
+test("pending preview read is aborted on cancellation and hangup before any upload", async t => {
+    const c = liveCall(t);
+    for (const stop of [false,true]) {
+        await c.start();
+        globalThis.dotPhotoCall.prime(target,"live",Date.now()+30000);
+        const signal = c.profileSignal;
+        assert.equal(signal.aborted,false);
+        if (stop) await c.stop();
+        else await c.photo("cancel",{});
+        assert.equal(signal.aborted,true);
+    }
+    assert.ok(!c.paths.includes("files") && !c.paths.includes("messages"));
+});
+
+test("early lookup never authorizes an upload if the current account changed",async t => {
+    const c = liveCall(t);
+    await c.start();
+    globalThis.dotPhotoCall.prime(target,"live",Date.now()+30000);
+    c.account = "b";
+    assert.equal((await c.photo("upload",{image})).error,"changed");
+    assert.equal(c.profileSignal.aborted,true);
+    assert.ok(!c.paths.includes("files"));
+});
+
+test("shutter lookup falls back to a fresh GET on expired authorization and never repeats a write", async t => {
+    const c = liveCall(t);
+    await c.start();
+    c.paths.length = 0;
+    c.reject = "Bearer k1";
+    globalThis.dotPhotoCall.prime(target,"live",Date.now()+30000);
+    const upload = await c.photo("upload",{image});
+    assert.equal(upload.file, "f1");
+    assert.equal(upload.timing.overlap, undefined);
+    assert.deepEqual(c.paths, ["dot","session","dot","files"]);
+    c.profile = {...defaultProfile, messaging_room_id:"other"};
+    assert.equal((await c.photo("post",input)).error,"changed");
+    assert.ok(!c.paths.includes("messages"));
+});
+
+test("a different photo cannot use the first shutter's lookup", async t => {
+    const c = liveCall(t);
+    await c.start();
+    c.paths.length = 0;
+    globalThis.dotPhotoCall.prime(target,"other-shot",Date.now()+30000);
+    const old = c.profileSignal;
+    c.profile = {...defaultProfile, active_root_thread_id:"other"};
+    assert.equal((await c.photo("upload",{image})).error,"changed");
+    assert.ok(old.aborted);
+    assert.deepEqual(c.paths, ["dot","session","dot"]);
 });

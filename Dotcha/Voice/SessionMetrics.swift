@@ -20,7 +20,8 @@ import MWDATCore
         let captureMode: CaptureMode
         let size: Size
         var reusedConnection = false
-        var heldOpen = false
+        var usedPrewarm = false
+        var hold: PreviewHold?
         var title: String {
             let source = reusedConnection ? tr("빠른 촬영 · 연결 재사용") : captureMode.handsFreeTitle
             return source + " · " + tr(size.rawValue)
@@ -122,10 +123,11 @@ import MWDATCore
 
     // VisualQuestion validates the request token before recording each milestone.
     func received(_ seconds: Double, shutterToPhone: Double? = nil,
-                  reusedConnection: Bool = false, heldOpen: Bool = false) {
+                  reusedConnection: Bool = false, usedPrewarm: Bool = false, hold: PreviewHold? = nil) {
         guard photos.first?.result == .running else { return }
         photos[0].reusedConnection = reusedConnection
-        photos[0].heldOpen = heldOpen
+        photos[0].usedPrewarm = usedPrewarm
+        photos[0].hold = hold
         photos[0].arrival = seconds
         if let shutterToPhone, (0...seconds).contains(shutterToPhone) { photos[0].shutterToPhone = shutterToPhone }
     }

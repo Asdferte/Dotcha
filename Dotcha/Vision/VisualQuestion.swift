@@ -7,6 +7,7 @@ import MWDATCore
 struct WebTiming: Decodable {
     let auth, profile, transfer: Double
     let parallel: Bool
+    var overlap: Double? = nil
 }
 struct RoomPhoto: Decodable {
     let room, file: String
@@ -21,10 +22,15 @@ struct UnknownPhotoReceipt: Error {}
 struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
 
 @MainActor protocol VisualTransport: AnyObject {
+    func primePhotoLookup(_ dot: PersonalDot, id: UUID, expires: Date)
     func upload(_ jpeg: Data, to dot: PersonalDot, id: UUID, expires: Date?) async throws -> RoomPhoto
     func submit(_ photo: RoomPhoto, question: String, to dot: PersonalDot, id: UUID, expires: Date?) async throws -> PhotoReceipt
     func reply(after receipt: PhotoReceipt, from dot: PersonalDot, id: UUID) async throws -> PhotoReply
     func cancelPhoto(_ id: UUID)
+}
+
+extension VisualTransport {
+    func primePhotoLookup(_ dot: PersonalDot, id: UUID, expires: Date) {}
 }
 
 @MainActor @Observable final class VisualQuestion {
@@ -204,7 +210,7 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
         task?.cancel()
         task = nil
         speech.stop()
-        if [.uploading, .posting, .waiting].contains(phase) { transport?.cancelPhoto(old) }
+        if [.capturing, .review, .uploading, .posting, .waiting].contains(phase) { transport?.cancelPhoto(old) }
         if !(handsFree && camera?.buttonOnly == true) &&
             (!preservingPreview || (camera?.phase != .holding && camera?.preparingFirstPhoto != true)) {
             camera?.cancelDotPhoto()
@@ -534,7 +540,13 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
             }
         }
         camera.takeDotPhoto(allowBackground: handsFree, glasses: handsFreeGlassesID,
-                            captureMode: captureMode, keepFor: owner) { [weak self] result in
+                            captureMode: captureMode, keepFor: owner, onPreviewShutter: { [weak self] in
+            guard let self, token == id, phase == .capturing, handsFree, validCamera,
+                  let dot = destination, immediate else { return }
+            let remaining = requestLimit - start.duration(to: .now)
+            guard remaining > .zero else { return }
+            transport?.primePhotoLookup(dot, id: id, expires: .now.addingTimeInterval(remaining / .seconds(1)))
+        }) { [weak self] result in
             guard let self, token == id, phase == .capturing else { return }
             if !handsFree { self.camera = nil }
             switch result {
@@ -547,7 +559,7 @@ struct PhotoReply: Decodable { let text: String?; let linked: Bool? }
                 arrival = seconds
                 if handsFree {
                     metrics.received(seconds, shutterToPhone: shot.elapsed, reusedConnection: shot.reusedConnection,
-                                     heldOpen: self.camera?.phase == .holding)
+                                     usedPrewarm: shot.usedPrewarm, hold: self.camera?.currentHold)
                 }
                 photo = shot
                 phase = .review

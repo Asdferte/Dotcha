@@ -633,3 +633,11 @@
 "촬영 버튼 연결 실패 · 음성으로 요청하세요" = "Button unavailable · Ask by voice";
 "안경 세션 일시 정지 · 버튼 전송 중지" = "Glasses session paused · Button sending stopped";
 "안경 촬영 버튼 · 한 장 요청" = "Glasses button · One photo requested";
+"다음 촬영에 재사용" = "Reused for next photo";
+"대기 시간 만료" = "Standby expired";
+"미리보기 중단" = "Preview interrupted";
+"카메라 닫힘" = "Camera closed";
+"연결 유지 시간" = "Time connected";
+"미리보기 연결 회복" = "Preview resumed";
+"촬영 중 대화방 확인" = "Room check during capture";
+"미리보기 연결 확인 중" = "Checking preview connection";

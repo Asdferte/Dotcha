@@ -238,6 +238,18 @@ extension DotBrowser: VisualTransport {
         return decoded
     }
 
+    func primePhotoLookup(_ dot: PersonalDot, id: UUID, expires: Date) {
+        guard locked, let web, web.url?.host == "chatgpt.com", web.url?.scheme == "https" else { return }
+        // Read-only, best effort. The actual upload still checks the current account.
+        web.callAsyncJavaScript("""
+            if (location.origin === "https://chatgpt.com" && window === window.top)
+                globalThis.dotPhotoCall?.prime(target, operation, expires);
+            """, arguments: ["operation": id.uuidString.lowercased(),
+                              "target": ["workspace": dot.workspace, "id": dot.id, "thread": dot.thread],
+                              "expires": expires.timeIntervalSince1970 * 1000],
+            in: nil, in: world, completionHandler: nil)
+    }
+
     func upload(_ jpeg: Data, to dot: PersonalDot, id: UUID, expires: Date?) async throws -> RoomPhoto {
         let payload = ["image": jpeg.base64EncodedString(), "measure": "1"]
         return try await visual("upload", dot, id, payload, expires: expires)
@@ -255,6 +267,7 @@ extension DotBrowser: VisualTransport {
         // CallKit hang-up and cancellation may arrive while a fetch is in progress.
         guard let web else { return }
         web.callAsyncJavaScript("""
+            globalThis.dotPhotoCall?.cancel(operation);
             globalThis.dotVisualRequests?.get(operation)?.abort();
             const staged = globalThis.dotVisualRooms?.get(operation);
             if (staged) { clearTimeout(staged.timer); globalThis.dotVisualRooms.delete(operation); }

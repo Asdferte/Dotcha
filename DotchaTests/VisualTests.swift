@@ -23,6 +23,13 @@ import UniformTypeIdentifiers
 }
 
 @MainActor final class FakeRoom: VisualTransport {
+    var primed = [UUID]()
+    func primePhotoLookup(_ dot: PersonalDot, id: UUID, expires: Date) {
+        XCTAssertEqual(dot.id, "dot")
+        XCTAssertGreaterThan(expires, .now)
+        XCTAssertFalse(uploads.contains(id))
+        primed.append(id)
+    }
     var validations = [UUID]()
     var validationFailure = false
     var validationDelay: Duration?

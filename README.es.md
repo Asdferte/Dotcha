@@ -96,6 +96,7 @@ Solo hace falta configurarlo una vez. Si las gafas siguen conectadas al quitárt
 ## Ajustes, problemas y privacidad
 
 - **Ajustes → Envío de fotos** permite elegir el lado largo de las fotos enviadas en manos libres. Estándar usa 1.600 px y Ahorro, 1.280 px. Las preguntas manuales usan Estándar. Consulta los tiempos en **Velocidad y batería**.
+- Si la vista previa vuelve al estado de inicio o espera, Dotcha aguarda hasta 1,2 segundos dentro del plazo original de 60 segundos. Abre el registro de la foto anterior para ver cuánto duró la conexión y si se reutilizó. **Verificación del chat durante la captura** indica cuánto tiempo coincidió la comprobación del chat con la preparación de la foto.
 - Si la cámara no conecta, revisa **Diagnóstico de conexión** y el permiso de red local. Detén la cámara y prueba Vista previa. El enlace Wi-Fi Aware por sí solo no confirma la ruta de una foto.
 - Si falla el manos libres, revisa el micrófono, el audio Bluetooth y la disponibilidad del reconocimiento de español en el dispositivo. Puedes hacer la foto y escribir la pregunta a mano. Ante un error 403, comprueba el acceso de la cuenta. Para 409, busca una llamada activa. Para 429, revisa los límites de uso.
 - Si no sabes si se envió la foto, comprueba el chat antes de repetir la operación. Para borrar la sesión local y la selección de Dot, cuelga y toca **… → Desvincular**. Las fotos y los mensajes enviados permanecen en ChatGPT. Omite códigos, identificadores y fotos privadas al comunicar un problema.

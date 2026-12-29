@@ -633,3 +633,11 @@
 "촬영 버튼 연결 실패 · 음성으로 요청하세요" = "Botón no disponible · Usa un comando de voz";
 "안경 세션 일시 정지 · 버튼 전송 중지" = "Sesión de las gafas en pausa · Envío por botón detenido";
 "안경 촬영 버튼 · 한 장 요청" = "Botón de las gafas · Se solicitó una foto";
+"다음 촬영에 재사용" = "Se reutilizó en la siguiente foto";
+"대기 시간 만료" = "Tiempo de espera agotado";
+"미리보기 중단" = "Vista previa interrumpida";
+"카메라 닫힘" = "Cámara cerrada";
+"연결 유지 시간" = "Tiempo de conexión";
+"미리보기 연결 회복" = "Vista previa reanudada";
+"촬영 중 대화방 확인" = "Verificación del chat durante la captura";
+"미리보기 연결 확인 중" = "Comprobando la conexión de la vista previa";

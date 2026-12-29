@@ -290,12 +290,11 @@ extension CameraModel {
             }
         }
         listen(stream.statePublisher, token) { model, state in
-            if state == .paused { model.shutter.interrupted(paused: true) }
             if model.phase == .holding {
-                // SDK events may be queued. Only advertise a live connection.
-                if model.camera?.stream.state != .streaming { model.releasePreview() }
+                model.checkHeldStream(model.camera?.stream.state ?? .stopped)
                 return
             }
+            if state == .paused { model.shutter.interrupted(paused: true) }
             if state == .paused || (state == .stopped && model.phase != .starting) {
                 model.fail(tr("미리보기가 중단됐어요. 다시 연결하세요."))
             }

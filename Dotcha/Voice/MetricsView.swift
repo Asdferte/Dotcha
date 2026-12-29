@@ -159,6 +159,9 @@ struct MetricsView: View {
                         if item.fromShutter {
                             Label(tr("안경 촬영 버튼 · 한 장 요청"), systemImage: "camera.fill")
                         }
+                        if item.usedPrewarm {
+                            Label(tr("첫 촬영 미리 준비"), systemImage: "camera.badge.clock")
+                        }
                         LabeledContent(tr("촬영 요청 → 수신"), value: seconds(item.arrival))
                         if let shutter = item.shutterToPhone, let arrival = item.arrival {
                             VStack(alignment: .leading, spacing: 5) {
@@ -174,8 +177,14 @@ struct MetricsView: View {
                         if let bytes = item.bytes {
                             LabeledContent(tr("전송 사진"), value: ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))
                         }
-                        if item.heldOpen {
-                            LabeledContent(tr("사진 수신 후"), value: tr("카메라 연결 유지"))
+                        if let hold = item.hold {
+                            LabeledContent(tr("사진 수신 후"), value: hold.end?.label ?? tr("카메라 연결 유지"))
+                            if let elapsed = hold.seconds {
+                                LabeledContent(tr("연결 유지 시간"), value: seconds(elapsed))
+                            }
+                            if hold.recovered {
+                                Label(tr("미리보기 연결 회복"), systemImage: "arrow.clockwise")
+                            }
                         } else if let start = item.uploadStarted, let ready = item.prepared {
                             LabeledContent(tr("카메라 종료 대기"), value: seconds(max(0, start - ready)))
                         }
@@ -220,6 +229,9 @@ struct MetricsView: View {
         VStack(alignment: .leading, spacing: 5) {
             LabeledContent(tr("계정 확인"), value: seconds(timing.auth))
             LabeledContent(timing.parallel ? tr("대화방 확인 · 동시 진행") : tr("대화방 확인"), value: seconds(timing.profile))
+            if let overlap = timing.overlap {
+                LabeledContent(tr("촬영 중 대화방 확인"), value: seconds(overlap))
+            }
             LabeledContent(transfer, value: seconds(timing.transfer))
         }.frame(maxWidth: .infinity, alignment: .leading)
         .font(.caption).foregroundStyle(.secondary).padding(.leading, 12)

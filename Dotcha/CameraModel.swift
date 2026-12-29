@@ -10,6 +10,31 @@ enum CaptureMode: String, CaseIterable {
     var handsFreeTitle: String { self == .preview ? tr("빠른 촬영") : tr("고해상도") }
 }
 
+// Shared with just the measurement for this shot. No frames or device identifiers.
+@MainActor @Observable final class PreviewHold {
+    enum End {
+        case reused, expired, interrupted, closed
+        var label: String {
+            switch self {
+            case .reused: tr("다음 촬영에 재사용")
+            case .expired: tr("대기 시간 만료")
+            case .interrupted: tr("미리보기 중단")
+            case .closed: tr("카메라 닫힘")
+            }
+        }
+    }
+    private let began = ContinuousClock.now
+    private(set) var end: End?
+    private(set) var seconds: Double?
+    private(set) var recovered = false
+    func resumed() { recovered = true }
+    func finish(_ reason: End) {
+        guard end == nil else { return }
+        seconds = began.duration(to: .now) / .seconds(1)
+        end = reason
+    }
+}
+
 struct Shot: Identifiable {
     let id = UUID()
     let image: UIImage
@@ -17,6 +42,7 @@ struct Shot: Identifiable {
     let elapsed: Double
     let simulated: Bool
     var reusedConnection = false
+    var usedPrewarm = false
     var dimensions: String {
         "\(Int(image.size.width * image.scale)) × \(Int(image.size.height * image.scale))"
     }
@@ -149,6 +175,12 @@ final class CameraModel {
     @ObservationIgnored private var holdOwner: UUID?
     @ObservationIgnored private var holdTimer: Task<Void, Never>?
     @ObservationIgnored private var reusedConnection = false
+    @ObservationIgnored private var usedPrewarm = false
+    @ObservationIgnored private var recovery: Task<Void, Never>?
+    @ObservationIgnored var recoveryGrace: Duration = .milliseconds(1200)
+    private(set) var checkingPreview = false
+    private(set) var currentHold: PreviewHold?
+    @ObservationIgnored private var onPreviewShutter: (() -> Void)?
     @ObservationIgnored var previewShotListener: (any AnyListenerToken)?
     @ObservationIgnored var previewShotID = UUID()
     @ObservationIgnored var holdDuration: Duration = .seconds(60)
@@ -201,49 +233,116 @@ final class CameraModel {
         start()
     }
 
-    private var previewUsable: Bool {
+    private var previewEligible: Bool {
         guard registered, mode == .preview, let requestedGlassesID, glassesID == requestedGlassesID,
               glassesLinked != false, glassesWorn != false, code == nil else { return false }
         #if DEBUG
         if simulated { return true }
         #endif
-        return session?.state == .started && camera?.stream.state == .streaming &&
+        return session?.state == .started &&
             matchesRequestedGlasses(session?.deviceId)
+    }
+
+    private var livePreviewState: StreamState {
+        #if DEBUG
+        if simulated { return checkingPreview ? .starting : .streaming }
+        #endif
+        return camera?.stream.state ?? .stopped
+    }
+
+    // Read live state, not the queued publisher event. Only tolerate a brief
+    // renegotiation on this exact session. Never start another stream here.
+    func checkHeldStream(_ state: StreamState) {
+        guard phase == .holding else { return }
+        guard let until = holdUntil, .now < until else { releasePreview(.expired); return }
+        guard previewEligible else { releasePreview(.interrupted); return }
+        switch state {
+        case .streaming:
+            guard checkingPreview else { return }
+            if takingDotPhoto { captureHeldPreview() }
+            else {
+                currentHold?.resumed()
+                cancelRecovery()
+            }
+        case .waitingForDevice, .starting:
+            guard !checkingPreview else { return }
+            checkingPreview = true
+            let grace = recoveryGrace
+            let token = generation
+            recovery = Task { [weak self] in
+                do { try await Task.sleep(for: grace) } catch { return }
+                guard let self, !Task.isCancelled, generation == token, phase == .holding,
+                      holdUntil == until, checkingPreview else { return }
+                if camera?.stream.state == .streaming { checkHeldStream(.streaming) }
+                else { releasePreview(.interrupted) }
+            }
+        case .paused, .stopping, .stopped:
+            if state == .paused { shutter.interrupted(paused: true) }
+            releasePreview(.interrupted)
+        }
+    }
+
+    private func cancelRecovery() {
+        recovery?.cancel()
+        recovery = nil
+        checkingPreview = false
+    }
+
+    private func captureHeldPreview() {
+        if checkingPreview { currentHold?.resumed() }
+        clearHoldTimer(.reused)
+        usedPrewarm = preparingFirstPhoto
+        preparingFirstPhoto = false
+        reusedConnection = true
+        phase = .ready
+        capture()
     }
 
     // A hold belongs to one hands-free activation, never to the next call.
     // An expired connection is closed even if iOS delayed the timer while locked.
     private func holdPreview() -> Bool {
-        guard holdOwner != nil, previewUsable else { return false }
+        guard holdOwner != nil, previewEligible else { return false }
+        let state = livePreviewState
+        guard state == .streaming || state == .starting || state == .waitingForDevice else { return false }
+        currentHold = PreviewHold()
         let until = ContinuousClock.now + holdDuration
         holdUntil = until
         phase = .holding
         holdTimer = Task { [weak self] in
             do { try await Task.sleep(until: until, clock: .continuous) } catch { return }
             guard let self, !Task.isCancelled, holdUntil == until else { return }
-            releasePreview()
+            releasePreview(.expired)
         }
-        return true
+        if state != .streaming { checkHeldStream(state) }
+        return phase == .holding
     }
 
-    func releasePreview() {
+    func releasePreview(_ reason: PreviewHold.End = .closed) {
         // Turning off retention during a requested shot lets that one shot finish.
         holdOwner = nil
         if preparingFirstPhoto || phase == .holding {
-            stop()
+            currentHold?.finish(reason)
+            stop(dotError: tr("미리보기가 중단됐어요. 다시 연결하세요."))
             shutter.resume?()
         }
     }
 
-    private func clearHoldTimer() {
+    private func clearHoldTimer(_ reason: PreviewHold.End = .closed) {
+        cancelRecovery()
+        currentHold?.finish(reason)
+        currentHold = nil
         holdTimer?.cancel()
         holdTimer = nil
         holdUntil = nil
     }
 
     func takeDotPhoto(allowBackground: Bool = false, glasses: String? = nil, captureMode: CaptureMode = .full,
-                      keepFor owner: UUID? = nil,
+                      keepFor owner: UUID? = nil, onPreviewShutter: (() -> Void)? = nil,
                       _ completion: @escaping (Result<Shot, VoiceFailure>) -> Void) {
+        guard !takingDotPhoto else {
+            completion(.failure(VoiceFailure(tr("안경 연결을 확인하세요."))))
+            return
+        }
         let eligible = allowBackground && captureMode == .preview && glasses != nil
         if buttonOnly {
             guard allowBackground, glasses == requestedGlassesID, glasses == glassesID, registered,
@@ -251,6 +350,7 @@ final class CameraModel {
                 completion(.failure(VoiceFailure(tr("안경 연결을 확인하세요."))))
                 return
             }
+            self.onPreviewShutter = eligible ? onPreviewShutter : nil
             buttonOnly = false
             previousMode = mode
             mode = captureMode
@@ -281,26 +381,30 @@ final class CameraModel {
             if preparingFirstPhoto && (phase == .permission || phase == .starting) {
                 // The command arrived before the first frame. Use the existing
                 // opening session and let markReady issue the only shutter.
+                self.onPreviewShutter = onPreviewShutter
                 preparingFirstPhoto = false
                 forDot = completion
                 recordDotStage(.firstFrame)
                 return
             }
-            if let until = holdUntil, ContinuousClock.now < until, previewUsable {
-                clearHoldTimer()
-                preparingFirstPhoto = false
-                reusedConnection = true
-                forDot = completion
-                phase = .ready
-                capture()
-                return
+            if let until = holdUntil, ContinuousClock.now < until, previewEligible {
+                let state = livePreviewState
+                if state == .streaming || state == .starting || state == .waitingForDevice {
+                    self.onPreviewShutter = onPreviewShutter
+                    forDot = completion
+                    if state == .streaming { captureHeldPreview() }
+                    else { checkHeldStream(state) }
+                    return
+                }
             }
-            releasePreview()
+            let expired = holdUntil.map { ContinuousClock.now >= $0 } ?? false
+            releasePreview(expired ? .expired : .interrupted)
         }
         guard registered, !active, !backgrounded || allowBackground, !reviewing, !registering else {
             completion(.failure(VoiceFailure(tr("안경 등록과 연결 상태를 확인한 뒤 앱을 열고 다시 시도하세요."))))
             return
         }
+        self.onPreviewShutter = eligible ? onPreviewShutter : nil
         previousMode = mode
         holdOwner = eligible ? owner : nil
         reusedConnection = false
@@ -316,14 +420,22 @@ final class CameraModel {
     // Wi-Fi connection's teardown, even after the UI has returned to idle.
     func waitForCameraRelease() async throws {
         guard let previous = closingSession else { return }
-        let limit = ContinuousClock.now + .seconds(4)
-        while previous.state != .stopped {
-            guard ContinuousClock.now < limit else {
-                throw VoiceFailure(tr("이전 카메라 연결이 종료되지 않았어요. 잠시 후 다시 시도하세요."))
-            }
-            try await Task.sleep(for: .milliseconds(80))
+        let start = ContinuousClock.now
+        while let delay = try Self.releasePollDelay(previous.state, elapsed: start.duration(to: .now)) {
+            try await Task.sleep(for: delay)
         }
         if closingSession === previous { closingSession = nil }
+    }
+
+    static func releasePollDelay(_ state: DeviceSessionState, elapsed: Duration) throws -> Duration? {
+        if state == .stopped { return nil }
+        // Give an already stopping session time to drain. A stuck active session
+        // still fails at four seconds. Never proceed merely because time passed.
+        let limit: Duration = state == .stopping ? .seconds(8) : .seconds(4)
+        guard elapsed < limit else {
+            throw VoiceFailure(tr("이전 카메라 연결이 종료되지 않았어요. 잠시 후 다시 시도하세요."))
+        }
+        return elapsed < .milliseconds(100) ? .milliseconds(20) : .milliseconds(80)
     }
 
     func matchesRequestedGlasses(_ sessionID: String?) -> Bool {
@@ -447,6 +559,9 @@ final class CameraModel {
             if takingDotPhoto { listenForPreviewShot(camera.stream, token) }
             if !camera.stream.capturePhoto(format: .jpeg) {
                 fail(tr("안경에서 촬영을 시작하지 못했어요. 착용 상태를 확인하세요."))
+            } else {
+                onPreviewShutter?()
+                onPreviewShutter = nil
             }
         case .full: camera.photo.capturePhoto(resolution: .full, quality: .high)
         }
@@ -462,7 +577,7 @@ final class CameraModel {
         }
         timeout?.cancel()
         let shot = Shot(image: image, data: data, elapsed: elapsed, simulated: simulated,
-                        reusedConnection: reusedConnection)
+                        reusedConnection: reusedConnection, usedPrewarm: usedPrewarm)
         record(elapsed, data.count)
         if let completion = forDot {
             forDot = nil
@@ -494,6 +609,7 @@ final class CameraModel {
     }
 
     func fail(_ text: String) {
+        currentHold?.finish(.interrupted)
         if dotCameraActive { shutter.interrupted() }
         if phase == .shooting { record(nil, 0) }
         if dotCameraActive { stop(dotError: text); return }
@@ -503,12 +619,14 @@ final class CameraModel {
 
     func stop(dotError: String = tr("촬영을 취소했습니다.")) {
         generation = UUID()
+        onPreviewShutter = nil
         shutter.detach()
         buttonOnly = false
         preparingFirstPhoto = false
         clearHoldTimer()
         holdOwner = nil
         reusedConnection = false
+        usedPrewarm = false
         clearPreviewShotListener()
         timeout?.cancel()
         sessionTasks.forEach { $0.cancel() }

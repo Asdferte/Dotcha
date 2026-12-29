@@ -82,7 +82,9 @@ struct VisualPanel: View {
                     .font(.subheadline.weight(.medium))
                     .accessibilityIdentifier("glassesShutterState")
             }
-            if let until = camera.holdUntil {
+            if camera.checkingPreview {
+                ProgressView(tr("미리보기 연결 확인 중"))
+            } else if let until = camera.holdUntil {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     let remaining = max(0, Int((ContinuousClock.now.duration(to: until) / .seconds(1)).rounded(.up)))
                     Label(camera.preparingFirstPhoto ? tr("첫 촬영 준비 완료 · %@초", remaining) :

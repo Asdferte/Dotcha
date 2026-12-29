@@ -17,12 +17,15 @@ const request = (path, options = {}) => fetch(path, {
 const rejected = status => ({ error: "http", status });
 
 // An attached call may supply one read of its own profile, never a write or
-// a cached room. No network traffic starts until a hands-free photo is ready.
+// a cached room. A confirmed preview shutter can overlap that GET with JPEG
+// delivery. Only this call and this operation may consume the result once.
 function photoLookup(workspace, id, thread) {
-    let pending, timer;
+    let pending, timer, early;
     function clear() {
         clearTimeout(timer);
         pending = undefined;
+        early?.controller.abort();
+        early = undefined;
     }
     return {
         clear,
@@ -37,6 +40,35 @@ function photoLookup(workspace, id, thread) {
                     cache:"no-store", mode:"same-origin", credentials:"same-origin", redirect:"error"})
             };
             timer = setTimeout(clear, lifetime);
+        },
+        prime(t, operation, expires) {
+            if (!this.matches(t) || !validID(operation) || !pending || early ||
+                !Number.isFinite(expires) || expires <= Date.now()) return;
+            const until = Math.min(expires, pending.until, Date.now() + 1000);
+            const deadline = Math.min(pending.deadline, performance.now() + 1000);
+            const read = this.take();
+            if (!read) return;
+            const controller = new AbortController();
+            const start = performance.now();
+            const result = read(controller.signal).then(response => ({ response, end: performance.now() }))
+                .catch(() => null);
+            early = {operation, controller, result, start, until, deadline};
+            timer = setTimeout(clear, Math.max(0, until - Date.now()));
+        },
+        cancel(operation) {
+            if (early?.operation === operation) clear();
+        },
+        claim(operation, signal) {
+            const entry = early;
+            if (!entry || entry.operation !== operation) return;
+            if (Date.now() >= entry.until || performance.now() >= entry.deadline) {
+                clear();
+                return;
+            }
+            early = undefined;
+            clearTimeout(timer);
+            signal.addEventListener("abort", () => entry.controller.abort(), {once:true});
+            return entry;
         },
         take() {
             const entry = pending;
