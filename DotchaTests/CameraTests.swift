@@ -555,11 +555,38 @@ extension CameraTests {
             XCTAssertEqual(room.primed, room.uploads)
             XCTAssertTrue(visual.recognitionEvents.contains { $0.stage == .shutter })
         }
+        // A pause after two photos must only restore the button. Discard any press
+        // during the interruption, even when the phone remains in the background.
+        model.checkHeldStream(.paused)
+        XCTAssertEqual(model.shutter.status, .paused)
+        XCTAssertTrue(visual.recognitionEvents.contains { $0.stage == .shutterPaused })
+        input.capture(pressType: .shortPress)
+        for _ in 0..<150 {
+            if model.shutter.status == .ready { break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertEqual(model.shutter.status, .ready)
+        XCTAssertNotEqual(model.generation, session)
+        XCTAssertEqual(model.phase, .buttonStandby)
+        XCTAssertNil(model.camera)
+        XCTAssertEqual(visual.metrics.photos.count, 2)
+        XCTAssertEqual(room.uploads.count, 2)
+        XCTAssertEqual(room.submissions.count, 2)
+        input.capture(pressType: .shortPress)
+        for _ in 0..<230 {
+            if !visual.handsFree || (visual.sentCount == 3 && visual.armed) { break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertEqual(visual.sentCount, 3, visual.status)
+        XCTAssertEqual(visual.metrics.photos.first?.fromShutter, true)
+        XCTAssertEqual(room.uploads.count, 3)
+        XCTAssertEqual(room.uploads, room.submissions)
+        XCTAssertEqual(model.phase, .holding)
         visual.metrics.sendWithShutter = false
         XCTAssertEqual(model.shutter.status, .off)
         input.capture(pressType: .shortPress)
         try await Task.sleep(for: .milliseconds(250))
-        XCTAssertEqual(visual.metrics.photos.count, 2)
+        XCTAssertEqual(visual.metrics.photos.count, 3)
         XCTAssertTrue(visual.armed)
         // Back to input-only standby, with quick capture disabled. This
         // request must close the camera and rearm buttons without a preview.
@@ -572,10 +599,10 @@ extension CameraTests {
         XCTAssertEqual(model.shutter.status, .ready)
         input.capture(pressType: .shortPress)
         for _ in 0..<230 {
-            if !visual.handsFree || (visual.sentCount == 3 && visual.armed && model.shutter.status == .ready) { break }
+            if !visual.handsFree || (visual.sentCount == 4 && visual.armed && model.shutter.status == .ready) { break }
             try await Task.sleep(for: .milliseconds(100))
         }
-        XCTAssertEqual(visual.sentCount, 3, visual.status)
+        XCTAssertEqual(visual.sentCount, 4, visual.status)
         XCTAssertEqual(visual.metrics.photos.first?.captureMode, .full)
         XCTAssertEqual(model.phase, .buttonStandby)
         XCTAssertNil(model.camera)
@@ -587,7 +614,7 @@ extension CameraTests {
         visual.end()
         input.capture(pressType: .shortPress)
         try await Task.sleep(for: .milliseconds(200))
-        XCTAssertEqual(room.uploads.count, 3)
+        XCTAssertEqual(room.uploads.count, 4)
         XCTAssertEqual(room.uploads, room.submissions)
         XCTAssertFalse(model.active)
         try await model.waitForCameraRelease()

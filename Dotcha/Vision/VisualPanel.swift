@@ -81,6 +81,10 @@ struct VisualPanel: View {
                     .foregroundStyle(camera.shutter.status == .ready ? Color.green : Color.secondary)
                     .font(.subheadline.weight(.medium))
                     .accessibilityIdentifier("glassesShutterState")
+                if camera.shutter.status == .paused || camera.shutter.status == .unavailable {
+                    Button(tr("촬영 버튼 다시 연결")) { visual.reconnectShutter() }
+                        .buttonStyle(.bordered).accessibilityIdentifier("reconnectGlassesShutter")
+                }
             }
             if camera.checkingPreview {
                 ProgressView(tr("미리보기 연결 확인 중"))

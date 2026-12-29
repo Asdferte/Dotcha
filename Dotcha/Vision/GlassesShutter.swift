@@ -20,7 +20,19 @@ import MWDATInputs
         }
     }
 
-    private(set) var status: Status = .off
+    private(set) var status: Status = .off {
+        didSet {
+            guard status != oldValue else { return }
+            if status == .ready, !recovering { canRecover = true }
+            if status == .ready { recovering = false }
+            onStatus?(status)
+        }
+    }
+    @ObservationIgnored private var onStatus: ((Status) -> Void)?
+    @ObservationIgnored private var recovery: Task<Void, Never>?
+    @ObservationIgnored private var canRecover = false
+    @ObservationIgnored private var recovering = false
+    @ObservationIgnored private var retryDue = false
     @ObservationIgnored private var inputs: Inputs?
     @ObservationIgnored private var listening: Task<Void, Never>?
     @ObservationIgnored private var tokens: [any AnyListenerToken] = []
@@ -29,13 +41,21 @@ import MWDATInputs
     @ObservationIgnored private var onPress: (() -> Void)?
     @ObservationIgnored var resume: (() -> Void)?
 
-    func enable(onPress: @escaping () -> Void, resume: @escaping () -> Void) {
+    func enable(onPress: @escaping () -> Void, resume: @escaping () -> Void,
+                onStatus: @escaping (Status) -> Void) {
         self.onPress = onPress
         self.resume = resume
+        self.onStatus = onStatus
         status = .connecting
     }
 
     func disable(session: DeviceSession?) {
+        recovery?.cancel()
+        recovery = nil
+        canRecover = false
+        recovering = false
+        retryDue = false
+        onStatus = nil
         status = .off
         onPress = nil
         resume = nil
@@ -59,8 +79,31 @@ import MWDATInputs
     }
 
     func interrupted(paused: Bool = false) {
-        guard status != .off else { return }
-        if status != .paused { status = paused ? .paused : .unavailable }
+        guard status != .off, status != .paused else { return }
+        status = paused ? .paused : .unavailable
+        // The owning camera tears down the paused session, including its inputs.
+        // Wait for the interruption to settle. Never replay an input or open a camera.
+        guard paused, canRecover else { return }
+        canRecover = false
+        recovery = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(1500)) } catch { return }
+            guard let self, status == .paused, !Task.isCancelled else { return }
+            retryDue = true
+            resume?()
+        }
+    }
+
+    // Called only after the original call, glasses and live listener are rechecked.
+    func resumeAfterPause() {
+        guard status == .paused, retryDue, inputs == nil else { return }
+        retryDue = false
+        recovering = true
+        status = .connecting
+    }
+
+    func acceptedPress() {
+        // A real, accepted press replenishes the single reconnect attempt.
+        if status == .ready { canRecover = true }
     }
 
     func attach(to session: DeviceSession) {

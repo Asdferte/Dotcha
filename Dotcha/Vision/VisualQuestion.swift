@@ -49,6 +49,10 @@ extension VisualTransport {
             case confirm = "확인 대기"
             case capture = "촬영 명령 인식 · 한 장 요청"
             case shutter = "안경 촬영 버튼 · 한 장 요청"
+            case shutterPaused = "안경 세션 일시 정지 · 버튼 전송 중지"
+            case shutterLost = "촬영 버튼 연결 실패 · 음성으로 요청하세요"
+            case shutterReady = "안경 촬영 버튼 준비 완료"
+            case shutterIgnored = "버튼 입력 · 준비 또는 전송 중이라 촬영 안 함"
             case received = "안경 사진 수신"
             case sent = "Dot 메시지 접수"
             case failed = "음성 인식 중단"
@@ -360,16 +364,39 @@ extension VisualTransport {
             }, resume: { [weak self] in
                 guard let self, self.previewOwner == owner else { return }
                 self.syncShutter()
+            }, onStatus: { [weak self] status in
+                guard let self, self.previewOwner == owner else { return }
+                switch status {
+                case .paused: self.note(.shutterPaused)
+                case .unavailable: self.note(.shutterLost)
+                case .ready: self.note(.shutterReady)
+                case .off, .connecting: break
+                }
             })
+        }
+        if !camera.active, camera.glassesLinked == true, !camera.registering, !camera.reviewing {
+            camera.shutter.resumeAfterPause()
         }
         camera.listenForShutter(glasses: glasses)
     }
 
+    func reconnectShutter() {
+        guard handsFree, armed, phase == .ready, metrics.sendWithShutter, validCamera,
+              let camera, camera.glassesLinked == true, !camera.backgrounded,
+              camera.shutter.status == .paused || camera.shutter.status == .unavailable else { return }
+        camera.stopListeningForShutter()
+        camera.releasePreview()
+        syncShutter()
+    }
+
     private func pressedShutter(_ owner: UUID) {
-        guard owner == previewOwner, handsFree, armed, phase == .ready, destination != nil,
-              metrics.sendWithShutter, validCamera, let camera, !camera.simulated,
+        guard owner == previewOwner, handsFree, metrics.sendWithShutter else { return }
+        guard armed, phase == .ready else { note(.shutterIgnored); return }
+        guard destination != nil,
+              validCamera, let camera, !camera.simulated,
               camera.glassesLinked == true, camera.shutter.status == .ready,
               camera.matchesRequestedGlasses(camera.session?.deviceId) else { return }
+        camera.shutter.acceptedPress()
         // A single press consents to one photo and a fixed prompt only.
         // Never append ambient speech or a pending voice confirmation.
         beginCapture(camera, prompt: tr("사진에서 보이는 내용을 한국어로 짧게 설명해 줘."),

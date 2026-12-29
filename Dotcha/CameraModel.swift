@@ -255,6 +255,8 @@ final class CameraModel {
     func checkHeldStream(_ state: StreamState) {
         guard phase == .holding else { return }
         guard let until = holdUntil, .now < until else { releasePreview(.expired); return }
+        // A device pause can make previewEligible false before the stream callback.
+        if state == .paused || session?.state == .paused { shutter.interrupted(paused: true) }
         guard previewEligible else { releasePreview(.interrupted); return }
         switch state {
         case .streaming:
@@ -277,7 +279,6 @@ final class CameraModel {
                 else { releasePreview(.interrupted) }
             }
         case .paused, .stopping, .stopped:
-            if state == .paused { shutter.interrupted(paused: true) }
             releasePreview(.interrupted)
         }
     }
