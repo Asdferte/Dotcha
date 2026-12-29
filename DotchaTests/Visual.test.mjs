@@ -500,3 +500,78 @@ test("a different photo cannot use the first shutter's lookup", async t => {
     assert.ok(old.aborted);
     assert.deepEqual(c.paths, ["dot","session","dot"]);
 });
+
+test("both writes measure headers, body and validation without disclosing response or resource data", async () => {
+    const timed = new (async () => {}).constructor("action","target","operation","payload","location","window","fetch","performance",code);
+    const origin = "https://chatgpt.com";
+    for (const mode of ["valid","missing","duplicate","invalid","throws"]) {
+        let now = 100, sample, writes = 0;
+        const clock = {
+            now: () => now,
+            getEntriesByName(name, type) {
+                if (mode === "throws") throw new Error("not available");
+                if (type !== "resource" || name !== sample.name || mode === "missing") return [];
+                if (mode === "duplicate") return [sample, sample];
+                if (mode === "invalid") return [{...sample,requestStart:0}];
+                return [{...sample,startTime:0},sample];
+            }
+        };
+        const fetch = async (path, {method}) => {
+            if (method === "GET") return Response.json(path.endsWith("/session")
+                ? {accessToken:"private", account:{id:"a"}} : defaultProfile);
+            writes++;
+            const upload = path.endsWith("/files");
+            const delay = upload ? 6000 : 4000;
+            sample = {name:origin+path, initiatorType:"fetch", startTime:now, requestStart:now+100,
+                responseStart:now+delay-10, responseEnd:now+delay+15};
+            now += delay;
+            return {ok:true, text: async () => {
+                now += 25;
+                return JSON.stringify({id:upload ? "f1" : "m1", content:{attachments:[{file_id:"f1"}]}, secret:"private"});
+            }};
+        };
+        const call = (action,payload) => timed(action,target,"timed",{...payload,measure:"1"},{origin},window,fetch,clock);
+        const file = await call("upload",{image});
+        const post = await call("post",input);
+        assert.equal(file.file,"f1");
+        assert.equal(post.confirmed,true);
+        assert.equal(writes,2);
+        for (const [result,headers] of [[file,6],[post,4]]) {
+            assert.deepEqual(result.timing.detail,{
+                headers,body:0.025,validation:0,
+                ...(mode === "valid" ? {beforeRequest:0.1,firstByte:headers === 6 ? 5.89 : 3.89} : {})
+            });
+            assert.equal(result.timing.transfer,headers+0.025);
+            assert.doesNotMatch(JSON.stringify(result),/private|chatgpt|backend-api/);
+        }
+    }
+});
+
+test("a truncated receipt stays uncertain with timing enabled and is never replayed", async () => {
+    const c = client({response:()=>new Response("{")});
+    assert.deepEqual(await c.request("post",{...input,measure:"1"}),{error:"uncertain"});
+    assert.equal(c.traffic.length,1);
+});
+
+test("profile body is consumed while the fresh account is pending and cannot authorize a post", async () => {
+    let reads = 0, writes = 0, release, consumed = false;
+    const blocked = new Promise(resolve => { release = resolve; });
+    const fetch = async (path,{method}) => {
+        if (method === "POST") { writes++; return Response.json({id:"f1"}); }
+        if (path.endsWith("/session")) {
+            if (++reads === 2) await blocked;
+            return Response.json({accessToken:"test", account:{id:reads === 2 ? "changed" : "a"}});
+        }
+        return {ok:true, status:200, json:async () => { consumed = true; return defaultProfile; }};
+    };
+    const call = (action,payload) => run(action,target,"earlybody",{...payload,measure:"1"},{origin:"https://chatgpt.com"},window,fetch);
+    await call("upload",{image});
+    consumed = false;
+    const pending = call("post",input);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(consumed,true);
+    assert.equal(writes,1);
+    release();
+    assert.deepEqual(await pending,{error:"changed"});
+    assert.equal(writes,1);
+});

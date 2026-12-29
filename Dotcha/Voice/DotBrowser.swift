@@ -203,14 +203,16 @@ final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignali
 }
 
 extension DotBrowser: VisualTransport {
+    private static let visualScript = Bundle.main.url(forResource: "Visual", withExtension: "js")
+        .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+
     private func visual<T: Decodable>(_ action: String, _ dot: PersonalDot, _ id: UUID,
                                       _ payload: [String: String], expires: Date? = nil) async throws -> T {
         guard let web, web.url?.host == "chatgpt.com", web.url?.scheme == "https", locked else {
             needsLogin = true
             throw VoiceFailure.response("login", nil)
         }
-        guard let file = Bundle.main.url(forResource: "Visual", withExtension: "js"),
-              let script = try? String(contentsOf: file, encoding: .utf8) else { throw VoiceFailure(tr("사진 전송 모듈이 없습니다.")) }
+        guard let script = Self.visualScript else { throw VoiceFailure(tr("사진 전송 모듈이 없습니다.")) }
         var payload = payload
         if let expires { payload["expires"] = String(expires.timeIntervalSince1970 * 1000) }
         let args: [String: Any] = [

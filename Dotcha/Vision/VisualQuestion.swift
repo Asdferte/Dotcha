@@ -8,6 +8,11 @@ struct WebTiming: Decodable {
     let auth, profile, transfer: Double
     let parallel: Bool
     var overlap: Double? = nil
+    struct Detail: Decodable {
+        let headers, body, validation: Double
+        var beforeRequest, firstByte: Double?
+    }
+    var detail: Detail? = nil
 }
 struct RoomPhoto: Decodable {
     let room, file: String
@@ -570,17 +575,38 @@ extension VisualTransport {
 
     // Downsample and orient before decoding a full-size camera image on the UI thread.
     // Encode just the pixels, never the source metadata dictionary.
-    @concurrent static func jpeg(_ data: Data, size: SessionMetrics.Size = .standard) async -> Data? {
+    struct EncodedPhoto: Sendable {
+        let data: Data
+        let savedBytes: Int
+    }
+
+    @concurrent static func jpeg(_ data: Data, size: SessionMetrics.Size = .standard,
+                                 optimize: Bool = false) async -> EncodedPhoto? {
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                                         kCGImageSourceCreateThumbnailWithTransform: true,
                                         kCGImageSourceThumbnailMaxPixelSize: size.pixels]
-        let output = NSMutableData()
         guard !Task.isCancelled, let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
-              let dest = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil)
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         else { return nil }
-        CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: size.quality] as CFDictionary)
-        return CGImageDestinationFinalize(dest) ? output as Data : nil
+        func encode(progressive: Bool) -> Data? {
+            let output = NSMutableData()
+            guard let dest = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil)
+            else { return nil }
+            var properties: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: size.quality]
+            if progressive {
+                properties[kCGImagePropertyJFIFDictionary] = [kCGImagePropertyJFIFIsProgressive: true]
+            }
+            CGImageDestinationAddImage(dest, image, properties as CFDictionary)
+            return CGImageDestinationFinalize(dest) ? output as Data : nil
+        }
+        guard let baseline = encode(progressive: false) else { return nil }
+        // Both encodings start from the same oriented pixels. Skip extra CPU for small
+        // uploads and never send a larger file if ImageIO ignores the progressive hint.
+        if optimize, baseline.count >= 96 * 1024, !Task.isCancelled,
+           let smaller = encode(progressive: true), smaller.count < baseline.count {
+            return EncodedPhoto(data: smaller, savedBytes: baseline.count - smaller.count)
+        }
+        return EncodedPhoto(data: baseline, savedBytes: 0)
     }
 
     func send() {
@@ -590,20 +616,24 @@ extension VisualTransport {
         let text = trimmed
         let remaining = requestLimit - start.duration(to: .now)
         let expires = handsFree ? Date.now.addingTimeInterval(remaining / .seconds(1)) : nil
+        let optimize = handsFree
         let size = handsFree ? (metrics.photos.first?.size ?? .standard) : .standard
         phase = .uploading
         self.photo = nil
         question = ""
         task = Task { [weak self] in
-            let jpeg = await Self.jpeg(data, size: size)
+            let encoded = await Self.jpeg(data, size: size, optimize: optimize)
             guard let self, token == id, !Task.isCancelled else { return }
             guard validCamera else { stopHandsFree(tr("안경 연결이 바뀌어 전송을 중단했습니다.")); return }
-            guard let jpeg, jpeg.count <= 4_500_000 else {
+            guard let encoded, encoded.data.count <= 4_500_000 else {
                 let error = tr("사진을 전송용 JPEG로 변환하지 못했습니다.")
                 if handsFree { stopHandsFree(error) } else { cancel(error) }
                 return
             }
-            if handsFree { metrics.prepared(start.duration(to: .now) / .seconds(1), bytes: jpeg.count) }
+            let jpeg = encoded.data
+            if handsFree {
+                metrics.prepared(start.duration(to: .now) / .seconds(1), bytes: jpeg.count, savedBytes: encoded.savedBytes)
+            }
             var preparing = true
             do {
                 // Wait only for teardown already underway. A held preview is

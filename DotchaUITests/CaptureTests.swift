@@ -542,6 +542,22 @@ extension CaptureTests {
         for _ in 0..<3 where !camera.exists { app.swipeUp() }
         XCTAssertTrue(camera.exists)
         snapshot(app, "LargeTiming")
+        let top = app.navigationBars["속도와 배터리"].frame.maxY
+        let bottom = app.frame.maxY - 34
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.76))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.47))
+        for label in ["JPEG 최적화로 절약", "파일 전송", "전송 시작 → 첫 응답", "응답 해석·확인", "메시지 등록"] {
+            let detail = app.staticTexts[label].firstMatch
+            for _ in 0..<8 {
+                if detail.exists && detail.frame.maxY <= bottom { break }
+                from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.25)
+            }
+            XCTAssertTrue(detail.exists, label)
+            XCTAssertGreaterThanOrEqual(detail.frame.minY, top, label)
+            XCTAssertLessThanOrEqual(detail.frame.maxY, bottom, label)
+            XCTAssertLessThanOrEqual(detail.frame.maxX, app.frame.maxX)
+        }
+        snapshot(app, "LargeTransferTiming")
     }
 
     func testLargeCallAndBatteryHistoryOffline() {

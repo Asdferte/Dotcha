@@ -177,6 +177,10 @@ struct MetricsView: View {
                         if let bytes = item.bytes {
                             LabeledContent(tr("전송 사진"), value: ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))
                         }
+                        if item.savedBytes > 0 {
+                            LabeledContent(tr("JPEG 최적화로 절약"), value: ByteCountFormatter.string(
+                                fromByteCount: Int64(item.savedBytes), countStyle: .file))
+                        }
                         if let hold = item.hold {
                             LabeledContent(tr("사진 수신 후"), value: hold.end?.label ?? tr("카메라 연결 유지"))
                             if let elapsed = hold.seconds {
@@ -225,6 +229,11 @@ struct MetricsView: View {
         }
     }
 
+    private func durationLabel(_ seconds: Double) -> String {
+        if seconds >= 1 { return self.seconds(seconds) }
+        return seconds < 0.001 ? tr("1밀리초 미만") : String(format: tr("%.0f밀리초"), seconds * 1000)
+    }
+
     private func webSteps(_ timing: WebTiming, transfer: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             LabeledContent(tr("계정 확인"), value: seconds(timing.auth))
@@ -233,6 +242,19 @@ struct MetricsView: View {
                 LabeledContent(tr("촬영 중 대화방 확인"), value: seconds(overlap))
             }
             LabeledContent(transfer, value: seconds(timing.transfer))
+            if let detail = timing.detail {
+                VStack(alignment: .leading, spacing: 5) {
+                    LabeledContent(tr("요청 시작 → 응답 헤더"), value: durationLabel(detail.headers))
+                    if let before = detail.beforeRequest, let first = detail.firstByte {
+                        Group {
+                            LabeledContent(tr("전송 전 대기·연결"), value: durationLabel(before))
+                            LabeledContent(tr("전송 시작 → 첫 응답"), value: durationLabel(first))
+                        }.padding(.leading, 12)
+                    }
+                    LabeledContent(tr("응답 본문 읽기"), value: durationLabel(detail.body))
+                    LabeledContent(tr("응답 해석·확인"), value: durationLabel(detail.validation))
+                }.padding(.leading, 12).monospacedDigit()
+            }
         }.frame(maxWidth: .infinity, alignment: .leading)
         .font(.caption).foregroundStyle(.secondary).padding(.leading, 12)
     }

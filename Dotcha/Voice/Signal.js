@@ -35,7 +35,7 @@ function photoLookup(workspace, id, thread) {
             const lifetime = 60000;
             pending = {
                 until: Date.now() + lifetime, deadline: performance.now() + lifetime,
-                read: signal => fetch("/backend-api/tbo/" + id, {method:"GET", signal,
+                read: signal => fetch("/backend-api/tbo/" + id, {method:"GET", signal, priority:"high",
                     headers:{Authorization:authorization, "ChatGPT-Account-Id":workspace},
                     cache:"no-store", mode:"same-origin", credentials:"same-origin", redirect:"error"})
             };
@@ -50,7 +50,9 @@ function photoLookup(workspace, id, thread) {
             if (!read) return;
             const controller = new AbortController();
             const start = performance.now();
-            const result = read(controller.signal).then(response => ({ response, end: performance.now() }))
+            const result = read(controller.signal).then(async response => ({
+                response, dot: response.ok ? await response.json().catch(() => null) : null, end: performance.now()
+            }))
                 .catch(() => null);
             early = {operation, controller, result, start, until, deadline};
             timer = setTimeout(clear, Math.max(0, until - Date.now()));

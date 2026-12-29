@@ -296,6 +296,41 @@ extension VisualTests {
         XCTAssertNil(listener.callback)
     }
 
+    func testTransferDetailDecodingWithAndWithoutResourceTiming() throws {
+        let data = Data(#"{"room":"r","file":"f","timing":{"auth":0.2,"profile":0.4,"parallel":true,"transfer":6.48,"detail":{"headers":6.4,"beforeRequest":0.1,"firstByte":6.27,"body":0.079,"validation":0.001}}}"#.utf8)
+        let file = try JSONDecoder().decode(RoomPhoto.self, from: data)
+        XCTAssertEqual(file.timing?.detail?.firstByte, 6.27)
+        XCTAssertEqual(file.timing?.detail?.beforeRequest, 0.1)
+        let post = Data(#"{"room":"r","id":"m","confirmed":true,"timing":{"auth":0.2,"profile":0.4,"parallel":true,"transfer":4.07,"detail":{"headers":4,"body":0.06,"validation":0.01}}}"#.utf8)
+        let message = try JSONDecoder().decode(PhotoReceipt.self, from: post)
+        XCTAssertTrue(message.confirmed)
+        XCTAssertNil(message.timing?.detail?.firstByte)
+        XCTAssertEqual(message.timing?.detail?.body, 0.06)
+        XCTAssertEqual(message.timing?.detail?.validation, 0.01)
+    }
+
+    func testOptimizedJPEGKeepsSizeAndNeverIncreasesPayload() async throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let pixels = UIGraphicsImageRenderer(size: CGSize(width: 1200, height: 900), format: format).image { ctx in
+            for i in 0..<15000 {
+                UIColor(hue: CGFloat(i % 13) / 13, saturation: 0.8, brightness: 0.9, alpha: 1).setFill()
+                ctx.fill(CGRect(x: i % 150 * 8, y: i / 150 * 9, width: 7, height: 8))
+            }
+        }
+        let source = try XCTUnwrap(pixels.jpegData(compressionQuality: 0.95))
+        let original = await VisualQuestion.jpeg(source)
+        let optimized = await VisualQuestion.jpeg(source, optimize: true)
+        let baseline = try XCTUnwrap(original)
+        let sent = try XCTUnwrap(optimized)
+        XCTAssertGreaterThan(baseline.data.count, 96 * 1024)
+        XCTAssertLessThanOrEqual(sent.data.count, baseline.data.count)
+        XCTAssertEqual(sent.savedBytes, baseline.data.count - sent.data.count)
+        let decoded = try XCTUnwrap(UIImage(data: sent.data)?.cgImage)
+        XCTAssertEqual(decoded.width, 1200)
+        XCTAssertEqual(decoded.height, 900)
+    }
+
     func testUploadImageUprightDownsampledAndNoOriginalMetadata() async throws {
         let source = NSMutableData()
         let format = UIGraphicsImageRendererFormat()
@@ -311,14 +346,14 @@ extension VisualTests {
         CGImageDestinationAddImage(destination, try XCTUnwrap(pixels.cgImage), properties as CFDictionary)
         XCTAssertTrue(CGImageDestinationFinalize(destination))
         let smaller = await VisualQuestion.jpeg(source as Data, size: .compact)
-        let compact = try XCTUnwrap(CGImageSourceCreateWithData(try XCTUnwrap(smaller) as CFData, nil))
+        let compact = try XCTUnwrap(CGImageSourceCreateWithData(try XCTUnwrap(smaller).data as CFData, nil))
         let reduced = try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(compact, 0, nil) as? [CFString: Any])
         XCTAssertEqual(reduced[kCGImagePropertyPixelWidth] as? Int, 640)
         XCTAssertEqual(reduced[kCGImagePropertyPixelHeight] as? Int, 1280)
         XCTAssertNil(reduced[kCGImagePropertyGPSDictionary])
         XCTAssertNil((reduced[kCGImagePropertyExifDictionary] as? [CFString: Any])?[kCGImagePropertyExifUserComment])
         let converted = await VisualQuestion.jpeg(source as Data)
-        let image = try XCTUnwrap(CGImageSourceCreateWithData(try XCTUnwrap(converted) as CFData, nil))
+        let image = try XCTUnwrap(CGImageSourceCreateWithData(try XCTUnwrap(converted).data as CFData, nil))
         let props = try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(image, 0, nil) as? [CFString: Any])
         XCTAssertEqual(props[kCGImagePropertyPixelWidth] as? Int, 800)
         XCTAssertEqual(props[kCGImagePropertyPixelHeight] as? Int, 1600)

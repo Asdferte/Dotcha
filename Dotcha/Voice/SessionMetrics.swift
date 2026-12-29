@@ -33,6 +33,7 @@ import MWDATCore
         var arrival, prepared, uploaded, accepted, output: Double?
         var estimatedOutput: Double?
         var bytes: Int?
+        var savedBytes = 0
         var shutterToPhone: Double?
         var uploadStarted: Double?
         var upload, post: WebTiming?
@@ -102,13 +103,14 @@ import MWDATCore
     // Local comparison data. Never switch or persist the user's selected photo size.
     func previewPhotoHistory() {
         guard photos.isEmpty else { return }
-        let sample = WebTiming(auth: 0.25, profile: 0.4, transfer: 0.7, parallel: true)
+        let detail = WebTiming.Detail(headers: 0.68, body: 0.018, validation: 0.002, beforeRequest: 0.02, firstByte: 0.65)
+        let sample = WebTiming(auth: 0.25, profile: 0.4, transfer: 0.7, parallel: true, detail: detail)
         let now = Date()
         photos = [
             Photo(time: now, captureMode: .full, size: .standard, background: true, start: .now,
                   result: .attached, arrival: 5.4, prepared: 5.5, uploaded: 7, accepted: 8.3,
-                  bytes: 325000, shutterToPhone: 1.5, uploadStarted: 5.6,
-                  upload: .init(auth: 0.25, profile: 0.4, transfer: 0.7, parallel: false), post: sample),
+                  bytes: 325000, savedBytes: 14000, shutterToPhone: 1.5, uploadStarted: 5.6,
+                  upload: .init(auth: 0.25, profile: 0.4, transfer: 0.7, parallel: false, detail: detail), post: sample),
             Photo(time: now.addingTimeInterval(-60), captureMode: .full, size: .compact, background: true, start: .now,
                   result: .stopped),
             Photo(time: now.addingTimeInterval(-120), captureMode: .full, size: .compact, background: true, start: .now,
@@ -131,10 +133,11 @@ import MWDATCore
         photos[0].arrival = seconds
         if let shutterToPhone, (0...seconds).contains(shutterToPhone) { photos[0].shutterToPhone = shutterToPhone }
     }
-    func prepared(_ seconds: Double, bytes: Int) {
+    func prepared(_ seconds: Double, bytes: Int, savedBytes: Int = 0) {
         guard photos.first?.result == .running else { return }
         photos[0].prepared = seconds
         photos[0].bytes = bytes
+        photos[0].savedBytes = savedBytes
     }
     func beginUpload(after seconds: Double) {
         guard photos.first?.result == .running else { return }

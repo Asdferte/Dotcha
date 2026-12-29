@@ -38,7 +38,7 @@ try {
         if (expired()) throw new Error("expired");
         if (call && call !== globalThis.dotPhotoCall) throw new Error("ended");
         if (action === "post" && body) submitted = true;
-        return fetch(path, { method: body ? "POST" : "GET", body, headers, signal, priority: body ? "high" : "auto",
+        return fetch(path, { method: body ? "POST" : "GET", body, headers, signal, priority: action === "reply" ? "auto" : "high",
             cache: "no-store", mode: "same-origin", credentials: "same-origin", redirect: "error" });
     };
     const rejected = res => ({ error: "http", status: res.status });
@@ -52,7 +52,7 @@ try {
         const entry = {workspace: target.workspace, dot: target.id, thread: target.thread, room, file, call,
             until: Math.min(Date.now() + lifetime, Number(payload.expires) || Infinity),
             deadline: performance.now() + lifetime,
-            read: nextSignal => fetch(profilePath, {method:"GET", headers, signal:nextSignal,
+            read: nextSignal => fetch(profilePath, {method:"GET", headers, signal:nextSignal, priority:"high",
                 cache:"no-store", mode:"same-origin", credentials:"same-origin", redirect:"error"})};
         entry.timer = setTimeout(() => { if (prepared.get(operation) === entry) forget(); }, lifetime);
         prepared.set(operation, entry);
@@ -64,8 +64,11 @@ try {
     const primed = action === "upload" ? call?.claim(operation, signal) : undefined;
     const lookupOnce = action === "upload" ? (!primed && call?.take())
         : prior && start < prior.deadline && Date.now() < prior.until ? prior.read : undefined;
+    // Consume the profile body immediately, including while the session is still pending.
     const read = primed?.result ?? (lookupOnce && lookupOnce(signal)
-        .then(response => ({response, end: performance.now()})).catch(() => null));
+        .then(async response => ({
+            response, dot: response.ok ? await response.json().catch(() => null) : null, end: performance.now()
+        })).catch(() => null));
     // Prepare the multipart body locally while the two read-only checks run.
     // No image bytes leave this process until the checks below succeed.
     const sessionRequest = request("/api/auth/session").catch(() => null);
@@ -91,7 +94,7 @@ try {
     const reusedRead = early && ![401,403].includes(early.response.status);
     const profile = reusedRead ? early.response : await request(profilePath, headers);
     if (!profile.ok) return rejected(profile);
-    const dot = await profile.json();
+    const dot = reusedRead ? early.dot : await profile.json();
     if (dot.id !== target.id || !valid(dot.messaging_room_id)) return { error: "changed" };
     let lookup = reusedRead ? early.end - (primed?.start ?? start) : performance.now() - authorized;
     if (!dot.active_root_thread_id) {
@@ -105,16 +108,50 @@ try {
     } else if (dot.active_root_thread_id !== target.thread) return { error: "changed" };
     const room = dot.messaging_room_id;
     const checked = performance.now();
-    const timing = () => payload.measure === "1" ? { timing: {
-        auth: (authorized - start) / 1000, profile: lookup / 1000,
-        transfer: (performance.now() - checked) / 1000, parallel: !!reusedRead,
-        ...(primed && reusedRead ? {overlap: Math.max(0, Math.min(start, early.end) - primed.start) / 1000} : {})
-    }} : {};
+    let path, sent, headersAt, bodyAt;
+    const write = async (endpoint, fields, body) => {
+        path = endpoint;
+        sent = performance.now();
+        const response = await request(path, fields, body);
+        headersAt = performance.now();
+        return response;
+    };
+    const decode = async response => {
+        const text = await response.text();
+        bodyAt = performance.now();
+        return JSON.parse(text);
+    };
+    // Resource Timing is optional in an isolated web world. Ignore unavailable,
+    // rounded-out-of-order or ambiguous samples. Never export URLs or headers.
+    const network = () => {
+        try {
+            const matches = performance.getEntriesByName(location.origin + path, "resource")
+                .filter(e => e.initiatorType === "fetch" && e.startTime >= sent && e.startTime <= headersAt);
+            if (matches.length !== 1) return {};
+            const {startTime, requestStart, responseStart, responseEnd} = matches[0];
+            if (!(requestStart > 0 && startTime <= requestStart && requestStart <= responseStart &&
+                  responseStart <= headersAt && responseStart <= responseEnd && responseEnd <= bodyAt)) return {};
+            return {beforeRequest: (requestStart - sent) / 1000, firstByte: (responseStart - requestStart) / 1000};
+        } catch { return {}; }
+    };
+    const timing = () => {
+        if (payload.measure !== "1") return {};
+        const end = performance.now();
+        return { timing: {
+            auth: (authorized - start) / 1000, profile: lookup / 1000,
+            transfer: (end - checked) / 1000, parallel: !!reusedRead,
+            detail: {
+                headers: (headersAt - sent) / 1000, body: (bodyAt - headersAt) / 1000,
+                validation: (end - bodyAt) / 1000, ...network()
+            },
+            ...(primed && reusedRead ? {overlap: Math.max(0, Math.min(start, early.end) - primed.start) / 1000} : {})
+        }};
+    };
     const root = "/backend-api/messaging/rooms/" + room;
     if (action === "upload") {
-        const uploaded = await request(root + "/files", headers, form);
+        const uploaded = await write(root + "/files", headers, form);
         if (!uploaded.ok) return rejected(uploaded);
-        const info = await uploaded.json();
+        const info = await decode(uploaded);
         if (!valid(info.id) || (info.room_id && info.room_id !== room)) return { error: "format" };
         if (payload.measure === "1") schedulePostRead(headers, room, info.id);
         return { room, file: info.id, ...timing() };
@@ -125,9 +162,9 @@ try {
             !payload.question.trim() || payload.question.length > 2000) return { error: "format" };
         const data = { content: { text: payload.question, attachments: [{ type: "file", file_id: payload.file }] },
                        request_id: operation, idempotency_token: operation };
-        const post = await request(root + "/messages", { ...headers, "Content-Type": "application/json" }, JSON.stringify(data));
+        const post = await write(root + "/messages", { ...headers, "Content-Type": "application/json" }, JSON.stringify(data));
         if (!post.ok) return post.status >= 500 || post.status === 408 ? { error: "uncertain" } : rejected(post);
-        const receipt = await post.json();
+        const receipt = await decode(post);
         const id = receipt.id ?? receipt.message_id;
         if (!valid(id) || (receipt.room_id && receipt.room_id !== room)) return { error: "uncertain" };
         const files = receipt.content?.attachments;

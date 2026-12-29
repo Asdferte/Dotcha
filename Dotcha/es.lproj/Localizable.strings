@@ -641,3 +641,11 @@
 "미리보기 연결 회복" = "Vista previa reanudada";
 "촬영 중 대화방 확인" = "Verificación del chat durante la captura";
 "미리보기 연결 확인 중" = "Comprobando la conexión de la vista previa";
+"JPEG 최적화로 절약" = "Ahorro al optimizar JPEG";
+"1밀리초 미만" = "<1 ms";
+"%.0f밀리초" = "%.0f ms";
+"요청 시작 → 응답 헤더" = "Solicitud → cabeceras de respuesta";
+"전송 전 대기·연결" = "Espera y conexión";
+"전송 시작 → 첫 응답" = "Inicio del envío → primer byte";
+"응답 본문 읽기" = "Lectura de la respuesta";
+"응답 해석·확인" = "Análisis y verificación";
